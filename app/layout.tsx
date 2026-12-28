@@ -5,7 +5,7 @@ import './globals.css';
 const rubik = Rubik({ subsets: ['latin'], variable: '--font-rubik', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'Konter POS',
+  title: 'POS (Point of Sale) ADA CELL',
   description: 'Point of Sale konter HP & pulsa - stok, transaksi, laba, dan kontrol owner.',
 };
 

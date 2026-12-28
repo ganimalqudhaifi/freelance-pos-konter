@@ -33,7 +33,7 @@ export default function Shell({ user, children }: { user: SessionUser; children:
             key={n.href} href={n.href} onClick={() => setOpen(false)}
             aria-current={active ? 'page' : undefined}
             className={`flex items-center gap-3 h-11 px-3 rounded-lg text-sm font-medium transition-colors ${
-              active ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+              active ? 'bg-red-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
             }`}
           >
             <Icon className="w-5 h-5 shrink-0" aria-hidden />
@@ -47,12 +47,12 @@ export default function Shell({ user, children }: { user: SessionUser; children:
   const sidebarInner = (
     <>
       <div className="h-16 px-5 flex items-center gap-3 border-b border-slate-800">
-        <div className="w-9 h-9 rounded-lg bg-emerald-500 grid place-items-center text-slate-950">
+        <div className="w-9 h-9 rounded-lg bg-red-600 grid place-items-center text-white">
           <Store className="w-5 h-5" aria-hidden />
         </div>
         <div>
-          <p className="text-sm font-semibold text-white leading-tight">Konter POS</p>
-          <p className="text-[11px] text-slate-400">Satu toko</p>
+          <p className="text-sm font-semibold text-white leading-tight">POS (Point of Sale) ADA CELL</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">Satu toko</p>
         </div>
       </div>
       {nav}
@@ -112,10 +112,10 @@ export default function Shell({ user, children }: { user: SessionUser; children:
           >
             <Menu className="w-5 h-5" aria-hidden />
           </button>
-          <div className="w-8 h-8 rounded-lg bg-emerald-500 grid place-items-center text-slate-950">
+          <div className="w-8 h-8 rounded-lg bg-red-600 grid place-items-center text-white">
             <Store className="w-4 h-4" aria-hidden />
           </div>
-          <span className="text-sm font-semibold">Konter POS</span>
+          <span className="text-sm font-semibold leading-tight">POS (Point of Sale) ADA CELL</span>
         </header>
         <main className="p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto">{children}</main>
       </div>

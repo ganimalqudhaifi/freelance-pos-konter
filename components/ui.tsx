@@ -22,7 +22,7 @@ export function StatCard({
     default: 'bg-slate-100 text-slate-700',
     owner: 'bg-amber-100 text-amber-700',
     warn: 'bg-red-100 text-red-700',
-    positive: 'bg-emerald-100 text-emerald-700',
+    positive: 'bg-red-100 text-red-700',
   }[tone];
   return (
     <div className="rounded-xl bg-white border border-slate-200 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">

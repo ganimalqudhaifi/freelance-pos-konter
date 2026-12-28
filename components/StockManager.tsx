@@ -2,9 +2,10 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, PackagePlus, ArrowDownToLine, ArrowUpFromLine, RotateCcw, Pencil, Loader2, Power, AlertTriangle, Lock } from 'lucide-react';
-import { upsertProductAction, toggleProductActiveAction, adjustStockAction } from '@/lib/actions';
-import Modal, { Field, inputCls, btnPrimary, btnSecondary, Notice } from './Modal';
+import { Search, PackagePlus, ArrowDownToLine, ArrowUpFromLine, RotateCcw, Pencil, Loader2, Power, AlertTriangle, Lock, Trash2 } from 'lucide-react';
+import { upsertProductAction, toggleProductActiveAction, adjustStockAction, deleteProductAction } from '@/lib/actions';
+import { filterProducts, qtyInput, qtyOk, nextStatus, StockStatus } from '@/lib/pos-rules';
+import Modal, { Field, inputCls, btnPrimary, btnSecondary, btnDanger, Notice } from './Modal';
 import { Badge, EmptyState } from './ui';
 
 type Product = {
@@ -18,11 +19,11 @@ export default function StockManager({ products, isOwner }: { products: Product[
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('Semua');
-  const [onlyLow, setOnlyLow] = useState(false);
+  const [status, setStatus] = useState<StockStatus>('Semua');
 
   const [stockTarget, setStockTarget] = useState<Product | null>(null);
   const [stockKind, setStockKind] = useState<'in' | 'out' | 'return'>('in');
-  const [stockQty, setStockQty] = useState(1);
+  const [stockQty, setStockQty] = useState('1');
   const [stockNote, setStockNote] = useState('');
   const [stockMsg, setStockMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -30,29 +31,48 @@ export default function StockManager({ products, isOwner }: { products: Product[
   const [editMsg, setEditMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [form, setForm] = useState({ name: '', category: '', provider: '', cost_price: '', sell_price: '', stock: '', min_stock: '3' });
 
+  const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
+  const [deleteMsg, setDeleteMsg] = useState<string | null>(null);
+
   const [pending, startTransition] = useTransition();
 
   const categories = useMemo(() => Array.from(new Set(products.map((p) => p.category))).sort(), [products]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return products.filter((p) => {
-      if (category !== 'Semua' && p.category !== category) return false;
-      if (onlyLow && !(p.active && p.stock <= p.min_stock)) return false;
-      if (q && !(p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q))) return false;
-      return true;
-    });
-  }, [products, query, category, onlyLow]);
+  const stats = useMemo(() => ({
+    total: products.length,
+    active: products.filter((p) => p.active).length,
+    low: products.filter((p) => p.active && p.stock <= p.min_stock).length,
+    inactive: products.filter((p) => !p.active).length,
+  }), [products]);
+
+  const cards: { key: StockStatus; label: string; value: number; warn?: boolean }[] = [
+    { key: 'Semua', label: 'Total barang', value: stats.total },
+    { key: 'Aktif', label: 'Aktif dijual', value: stats.active },
+    { key: 'Menipis', label: 'Stok menipis', value: stats.low, warn: stats.low > 0 },
+    { key: 'Nonaktif', label: 'Nonaktif', value: stats.inactive },
+  ];
+
+  const filtered = useMemo(
+    () => filterProducts(products, { query, category, status }),
+    [products, query, category, status],
+  );
+
+  const pickStatus = (key: StockStatus) => {
+    setStatus((cur) => nextStatus(cur, key));
+  };
 
   const openStock = (p: Product, kind: 'in' | 'out' | 'return') => {
-    setStockTarget(p); setStockKind(kind); setStockQty(1); setStockNote(''); setStockMsg(null);
+    setStockTarget(p); setStockKind(kind); setStockQty('1'); setStockNote(''); setStockMsg(null);
   };
+
+  const stockQtyNum = Number(stockQty) || 0;
+  const stockSubmitOk = qtyOk(stockQty) && !(stockKind === 'out' && stockTarget !== null && stockQtyNum > stockTarget.stock);
 
   const submitStock = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!stockTarget) return;
+    if (!stockTarget || !stockSubmitOk) return;
     const fd = new FormData();
-    fd.set('id', String(stockTarget.id)); fd.set('kind', stockKind); fd.set('qty', String(stockQty)); fd.set('note', stockNote);
+    fd.set('id', String(stockTarget.id)); fd.set('kind', stockKind); fd.set('qty', String(stockQtyNum)); fd.set('note', stockNote);
     startTransition(async () => {
       const res = await adjustStockAction(fd);
       if (res.ok) { setStockTarget(null); router.refresh(); }
@@ -87,10 +107,36 @@ export default function StockManager({ products, isOwner }: { products: Product[
     });
   };
 
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    startTransition(async () => {
+      const res = await deleteProductAction(deleteTarget.id);
+      if (res.ok) { setDeleteTarget(null); router.refresh(); }
+      else setDeleteMsg(res.error);
+    });
+  };
+
   const stockTitle = stockKind === 'in' ? 'Tambah stok masuk' : stockKind === 'return' ? 'Catat return' : 'Kurangi stok';
 
   return (
     <>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 p-4 sm:p-5 border-b border-slate-200">
+        {cards.map((c) => {
+          const on = status === c.key;
+          return (
+            <button
+              key={c.key} type="button" onClick={() => pickStatus(c.key)} aria-pressed={on}
+              className={`text-left rounded-xl border px-4 py-3 cursor-pointer transition-colors ${
+                on ? 'bg-red-50 border-red-400 ring-1 ring-red-400' : 'bg-white border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <p className={`text-xs font-medium uppercase tracking-wide ${on ? 'text-red-700' : 'text-slate-500'}`}>{c.label}</p>
+              <p className={`mt-1 text-xl font-semibold tabular ${c.warn ? 'text-red-700' : on ? 'text-red-800' : 'text-slate-900'}`}>{c.value}</p>
+            </button>
+          );
+        })}
+      </div>
+
       <div className="flex flex-wrap items-center gap-3 px-4 sm:px-5 py-4 border-b border-slate-200">
         <div className="relative flex-1 min-w-[220px]">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden />
@@ -103,10 +149,6 @@ export default function StockManager({ products, isOwner }: { products: Product[
           <option value="Semua">Semua kategori ({products.length})</option>
           {categories.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
-        <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer select-none">
-          <input type="checkbox" checked={onlyLow} onChange={(e) => setOnlyLow(e.target.checked)} className="w-4 h-4 accent-emerald-600" />
-          Stok menipis
-        </label>
         {isOwner && (
           <button type="button" onClick={() => openEdit('new')} className={btnPrimary}>
             <PackagePlus className="w-4 h-4" aria-hidden /> Tambah barang
@@ -115,7 +157,7 @@ export default function StockManager({ products, isOwner }: { products: Product[
       </div>
 
       {filtered.length === 0 ? (
-        <EmptyState icon={<AlertTriangle className="w-6 h-6" aria-hidden />} title="Tidak ada barang" text="Coba ubah kata kunci atau filter kategori." />
+        <EmptyState icon={<AlertTriangle className="w-6 h-6" aria-hidden />} title="Tidak ada barang" text="Coba ubah kata kunci atau filter." />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm min-w-[780px]">
@@ -153,13 +195,14 @@ export default function StockManager({ products, isOwner }: { products: Product[
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
-                        <button type="button" onClick={() => openStock(p, 'in')} title="Tambah stok" aria-label={`Tambah stok ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors"><ArrowDownToLine className="w-4 h-4" aria-hidden /></button>
+                        <button type="button" onClick={() => openStock(p, 'in')} title="Tambah stok" aria-label={`Tambah stok ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-red-700 hover:bg-red-50 cursor-pointer transition-colors"><ArrowDownToLine className="w-4 h-4" aria-hidden /></button>
                         <button type="button" onClick={() => openStock(p, 'out')} title="Kurangi stok" aria-label={`Kurangi stok ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><ArrowUpFromLine className="w-4 h-4" aria-hidden /></button>
                         <button type="button" onClick={() => openStock(p, 'return')} title="Return" aria-label={`Return ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"><RotateCcw className="w-4 h-4" aria-hidden /></button>
                         {isOwner && (
                           <>
                             <button type="button" onClick={() => openEdit(p)} title="Edit barang" aria-label={`Edit ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><Pencil className="w-4 h-4" aria-hidden /></button>
                             <button type="button" onClick={() => toggleActive(p)} disabled={pending} title={p.active ? 'Nonaktifkan' : 'Aktifkan'} aria-label={`${p.active ? 'Nonaktifkan' : 'Aktifkan'} ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer transition-colors disabled:opacity-50"><Power className="w-4 h-4" aria-hidden /></button>
+                            <button type="button" onClick={() => { setDeleteTarget(p); setDeleteMsg(null); }} title="Hapus barang" aria-label={`Hapus ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-red-600 hover:bg-red-50 cursor-pointer transition-colors"><Trash2 className="w-4 h-4" aria-hidden /></button>
                           </>
                         )}
                       </div>
@@ -195,19 +238,26 @@ export default function StockManager({ products, isOwner }: { products: Product[
               </select>
             </Field>
             <Field label="Jumlah">
-              <input type="number" min={1} required value={stockQty} onChange={(e) => setStockQty(Math.max(1, Math.floor(Number(e.target.value) || 1)))} className={inputCls} />
+              <input
+                type="number" min={0} inputMode="numeric" value={stockQty}
+                onChange={(e) => { const v = qtyInput(e.target.value); if (v !== null) setStockQty(v); }}
+                className={inputCls}
+              />
             </Field>
             <Field label="Catatan (opsional)">
               <input type="text" maxLength={200} value={stockNote} onChange={(e) => setStockNote(e.target.value)} placeholder="Contoh: kiriman distributor, barang rusak" className={inputCls} />
             </Field>
             <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2.5 text-sm text-slate-700 flex justify-between">
               <span>Stok setelah perubahan</span>
-              <span className="font-semibold tabular">{stockTarget.stock + (stockKind === 'out' ? -stockQty : stockQty)}</span>
+              <span className="font-semibold tabular">{stockTarget.stock + (stockKind === 'out' ? -(qtyOk(stockQty) ? stockQtyNum : 0) : (qtyOk(stockQty) ? stockQtyNum : 0))}</span>
             </div>
+            {stockKind === 'out' && qtyOk(stockQty) && stockQtyNum > stockTarget.stock && (
+              <Notice kind="error">Jumlah melebihi stok saat ini ({stockTarget.stock}).</Notice>
+            )}
             {stockMsg && <Notice kind="error">{stockMsg.text}</Notice>}
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
               <button type="button" onClick={() => setStockTarget(null)} className={btnSecondary}>Batal</button>
-              <button type="submit" disabled={pending} className={btnPrimary}>
+              <button type="submit" disabled={pending || !stockSubmitOk} className={btnPrimary}>
                 {pending && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />} Simpan
               </button>
             </div>
@@ -263,6 +313,28 @@ export default function StockManager({ products, isOwner }: { products: Product[
               </button>
             </div>
           </form>
+        )}
+      </Modal>
+
+      {/* owner delete product modal */}
+      <Modal
+        open={!!deleteTarget} onClose={() => setDeleteTarget(null)}
+        title={deleteTarget ? `Hapus ${deleteTarget.name}?` : 'Hapus barang?'}
+        subtitle="Barang dihapus permanen dari daftar stok. Riwayat penjualan dan perubahan stok tetap tersimpan."
+      >
+        {deleteTarget && (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-700">
+              <span className="font-medium">{deleteTarget.name}</span> - stok saat ini {deleteTarget.stock}, harga jual {rupiah(deleteTarget.sell_price)}.
+            </p>
+            {deleteMsg && <Notice kind="error">{deleteMsg}</Notice>}
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+              <button type="button" onClick={() => setDeleteTarget(null)} className={btnSecondary}>Batal</button>
+              <button type="button" onClick={confirmDelete} disabled={pending} className={btnDanger}>
+                {pending && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />} Ya, hapus
+              </button>
+            </div>
+          </div>
         )}
       </Modal>
     </>

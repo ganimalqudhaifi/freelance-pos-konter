@@ -67,7 +67,7 @@ export default async function DashboardPage() {
         actions={
           <Link
             href="/kasir"
-            className="inline-flex items-center gap-2 h-11 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium transition-colors"
+            className="inline-flex items-center gap-2 h-11 px-4 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium transition-colors"
           >
             <ReceiptText className="w-4 h-4" aria-hidden /> Catat Transaksi
           </Link>
@@ -126,7 +126,7 @@ export default async function DashboardPage() {
       {isOwner && stockValue && (
         <div className="mt-4 rounded-xl bg-slate-950 text-slate-100 p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-lg bg-slate-800 grid place-items-center text-emerald-400">
+            <span className="w-10 h-10 rounded-lg bg-slate-800 grid place-items-center text-red-400">
               <Boxes className="w-5 h-5" aria-hidden />
             </span>
             <div>
@@ -136,14 +136,14 @@ export default async function DashboardPage() {
           </div>
           <div className="text-right">
             <p className="text-xs uppercase tracking-wide text-slate-400">Potensi omzet</p>
-            <p className="text-xl font-semibold tabular text-emerald-400">{rupiah(Number(stockValue.jual))}</p>
+            <p className="text-xl font-semibold tabular text-red-400">{rupiah(Number(stockValue.jual))}</p>
           </div>
         </div>
       )}
 
       <div className="mt-4 grid grid-cols-1 xl:grid-cols-3 gap-4">
         {isOwner && (
-          <Card title="Penjualan 7 Hari Terakhir" subtitle="Batang hijau = omzet, angka di bawah = laba bersih" className="xl:col-span-2">
+          <Card title="Penjualan 7 Hari Terakhir" subtitle="Batang merah = omzet, angka di bawah = laba bersih" className="xl:col-span-2">
             <div className="p-4 sm:p-5">
               <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-52">
                 {series.map((s) => {
@@ -153,7 +153,7 @@ export default async function DashboardPage() {
                     <div key={s.day} className="flex flex-col items-center justify-end h-full gap-1.5 group">
                       <span className="text-[11px] text-slate-500 tabular opacity-0 group-hover:opacity-100 transition-opacity">{fmtShort(rev)}</span>
                       <div
-                        className="w-full max-w-10 rounded-t-md bg-emerald-500 group-hover:bg-emerald-600 transition-colors"
+                        className="w-full max-w-10 rounded-t-md bg-red-500 group-hover:bg-red-600 transition-colors"
                         style={{ height: `${h}%` }}
                         title={`${s.day}: ${rupiah(rev)}`}
                       />
@@ -171,7 +171,7 @@ export default async function DashboardPage() {
           title="Stok Menipis"
           subtitle="Barang aktif dengan stok di bawah atau sama dengan batas minimum"
           className={isOwner ? '' : 'xl:col-span-2'}
-          actions={<Link href="/stok" className="text-sm font-medium text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1">Kelola stok <ArrowRight className="w-4 h-4" aria-hidden /></Link>}
+          actions={<Link href="/stok" className="text-sm font-medium text-red-700 hover:text-red-800 inline-flex items-center gap-1">Kelola stok <ArrowRight className="w-4 h-4" aria-hidden /></Link>}
         >
           {lowStock.length === 0 ? (
             <EmptyState icon={<Package className="w-6 h-6" aria-hidden />} title="Semua stok aman" text="Tidak ada barang yang menipis saat ini." />
@@ -194,11 +194,11 @@ export default async function DashboardPage() {
         title="Transaksi Terbaru"
         subtitle="8 transaksi terakhir"
         className="mt-4"
-        actions={<Link href="/kasir" className="text-sm font-medium text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1">Lihat semua <ArrowRight className="w-4 h-4" aria-hidden /></Link>}
+        actions={<Link href="/kasir" className="text-sm font-medium text-red-700 hover:text-red-800 inline-flex items-center gap-1">Lihat semua <ArrowRight className="w-4 h-4" aria-hidden /></Link>}
       >
         {recent.length === 0 ? (
           <EmptyState icon={<ReceiptText className="w-6 h-6" aria-hidden />} title="Belum ada transaksi" text="Transaksi yang dicatat karyawan atau owner akan muncul di sini.">
-            <Link href="/kasir" className="inline-flex items-center gap-2 h-11 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium">Catat transaksi pertama</Link>
+            <Link href="/kasir" className="inline-flex items-center gap-2 h-11 px-4 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium">Catat transaksi pertama</Link>
           </EmptyState>
         ) : (
           <div className="overflow-x-auto">

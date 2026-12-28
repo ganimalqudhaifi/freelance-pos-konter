@@ -35,9 +35,9 @@ export default function SettingsClient({ allowEdit, staff }: { allowEdit: boolea
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
       <Card title="Izin Edit Transaksi Karyawan" subtitle="Default: nonaktif. Karyawan hanya bisa melihat transaksi sampai kamu aktifkan.">
         <div className="p-4 sm:p-5 space-y-4">
-          <div className={`rounded-xl border p-4 flex items-start justify-between gap-4 transition-colors ${enabled ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200 bg-slate-50'}`}>
+          <div className={`rounded-xl border p-4 flex items-start justify-between gap-4 transition-colors ${enabled ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-slate-50'}`}>
             <div className="flex items-start gap-3">
-              <span className={`w-10 h-10 rounded-lg grid place-items-center shrink-0 ${enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}`}>
+              <span className={`w-10 h-10 rounded-lg grid place-items-center shrink-0 ${enabled ? 'bg-red-100 text-red-700' : 'bg-slate-200 text-slate-600'}`}>
                 {enabled ? <ShieldCheck className="w-5 h-5" aria-hidden /> : <ShieldOff className="w-5 h-5" aria-hidden />}
               </span>
               <div>
@@ -52,7 +52,7 @@ export default function SettingsClient({ allowEdit, staff }: { allowEdit: boolea
             <button
               type="button" role="switch" aria-checked={enabled} aria-label="Izin karyawan mengubah transaksi"
               onClick={toggle} disabled={pending}
-              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full cursor-pointer transition-colors disabled:opacity-60 ${enabled ? 'bg-emerald-600' : 'bg-slate-300'}`}
+              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full cursor-pointer transition-colors disabled:opacity-60 ${enabled ? 'bg-red-600' : 'bg-slate-300'}`}
             >
               <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${enabled ? 'translate-x-6' : 'translate-x-1'}`} />
             </button>

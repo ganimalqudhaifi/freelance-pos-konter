@@ -7,6 +7,7 @@ import {
   sql, currentUser, requireUser, requireOwner, verifyLogin, createSession,
   allowEmployeeEditSales, logActivity, SessionUser,
 } from './db';
+import { parseQty } from './pos-rules';
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };
 
@@ -108,15 +109,27 @@ export async function toggleProductActiveAction(id: number, active: boolean): Pr
   } catch (e) { return fail(e); }
 }
 
+export async function deleteProductAction(id: number): Promise<Result> {
+  try {
+    const u = await requireOwner();
+    if (!id) return { ok: false, error: 'Barang tidak valid.' };
+    const rows = await sql`DELETE FROM products WHERE id=${id} RETURNING name, stock`;
+    if (!rows[0]) return { ok: false, error: 'Barang tidak ditemukan.' };
+    await logActivity(u, 'hapus_barang', `${rows[0].name} dihapus (stok ${rows[0].stock})`);
+    refresh();
+    return { ok: true, message: `Barang ${rows[0].name} dihapus.` };
+  } catch (e) { return fail(e); }
+}
+
 export async function adjustStockAction(formData: FormData): Promise<Result> {
   try {
     const u = await requireUser();
     const id = Number(formData.get('id') || 0);
     const kind = String(formData.get('kind') || 'in');
-    const qty = Math.round(Number(formData.get('qty') || 0));
+    const qty = parseQty(formData.get('qty'));
     const note = String(formData.get('note') || '').trim();
     if (!id || !['in', 'out', 'return'].includes(kind)) return { ok: false, error: 'Data tidak valid.' };
-    if (!qty || qty <= 0) return { ok: false, error: 'Jumlah harus lebih dari 0.' };
+    if (qty === null) return { ok: false, error: 'Jumlah harus lebih dari 0.' };
     const delta = kind === 'in' || kind === 'return' ? qty : -qty;
     const rows = await sql`
       WITH upd AS (
@@ -142,11 +155,11 @@ export async function createSaleAction(formData: FormData): Promise<Result> {
   try {
     const u = await requireUser();
     const productId = Number(formData.get('product_id') || 0);
-    const qty = Math.round(Number(formData.get('qty') || 0));
+    const qty = parseQty(formData.get('qty'));
     const priceRaw = formData.get('unit_price');
     const note = String(formData.get('note') || '').trim();
     if (!productId) return { ok: false, error: 'Pilih barang dulu.' };
-    if (qty <= 0) return { ok: false, error: 'Jumlah harus lebih dari 0.' };
+    if (qty === null) return { ok: false, error: 'Jumlah harus lebih dari 0.' };
 
     const prod = (await sql`SELECT id, name, sell_price FROM products WHERE id=${productId} AND active=TRUE`)[0];
     if (!prod) return { ok: false, error: 'Barang tidak ditemukan atau nonaktif.' };
@@ -187,10 +200,10 @@ export async function updateSaleAction(formData: FormData): Promise<Result> {
       return { ok: false, error: 'Izin mengubah transaksi sedang dinonaktifkan oleh owner.' };
     }
     const id = Number(formData.get('id') || 0);
-    const qty = Math.round(Number(formData.get('qty') || 0));
+    const qty = parseQty(formData.get('qty'));
     const price = Math.max(0, Math.round(Number(formData.get('unit_price') || 0)));
     const note = String(formData.get('note') || '').trim();
-    if (!id || qty <= 0) return { ok: false, error: 'Jumlah harus lebih dari 0.' };
+    if (!id || qty === null) return { ok: false, error: 'Jumlah harus lebih dari 0.' };
 
     const sale = (await sql`SELECT id, product_id, product_name, qty, unit_price, total, note FROM sales WHERE id=${id}`)[0];
     if (!sale) return { ok: false, error: 'Transaksi tidak ditemukan.' };

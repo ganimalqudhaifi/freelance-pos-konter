@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Pencil, Trash2, Loader2, ShieldOff, ReceiptText } from 'lucide-react';
 import { updateSaleAction, deleteSaleAction } from '@/lib/actions';
+import { qtyInput, priceInput, qtyOk, priceOk } from '@/lib/pos-rules';
 import Modal, { Field, inputCls, btnPrimary, btnSecondary, btnDanger, Notice } from './Modal';
 import { EmptyState } from './ui';
 
@@ -32,23 +33,27 @@ export default function SalesTable({
   const router = useRouter();
   const [editing, setEditing] = useState<SaleRow | null>(null);
   const [deleting, setDeleting] = useState<SaleRow | null>(null);
-  const [qty, setQty] = useState(1);
-  const [price, setPrice] = useState(0);
+  const [qty, setQty] = useState('1');
+  const [price, setPrice] = useState('0');
   const [note, setNote] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
 
+  const qtyNum = Number(qty) || 0;
+  const priceNum = Number(price) || 0;
+  const editOk = qtyOk(qty) && priceOk(price);
+
   const openEdit = (s: SaleRow) => {
-    setEditing(s); setQty(s.qty); setPrice(s.unit_price); setNote(s.note); setMsg(null);
+    setEditing(s); setQty(String(s.qty)); setPrice(String(s.unit_price)); setNote(s.note); setMsg(null);
   };
 
   const saveEdit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editing) return;
+    if (!editing || !editOk) return;
     const fd = new FormData();
     fd.set('id', String(editing.id));
-    fd.set('qty', String(qty));
-    fd.set('unit_price', String(price));
+    fd.set('qty', String(qtyNum));
+    fd.set('unit_price', String(priceNum));
     fd.set('note', note);
     startTransition(async () => {
       const res = await updateSaleAction(fd);
@@ -142,24 +147,24 @@ export default function SalesTable({
           <form onSubmit={saveEdit} className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <Field label="Jumlah">
-                <input type="number" min={1} required value={qty} onChange={(e) => setQty(Math.max(1, Math.floor(Number(e.target.value) || 1)))} className={inputCls} />
+                <input type="number" min={0} inputMode="numeric" value={qty} onChange={(e) => { const v = qtyInput(e.target.value); if (v !== null) setQty(v); }} className={inputCls} />
               </Field>
               <Field label="Harga jual / unit">
-                <input type="number" min={0} step={500} required value={price} onChange={(e) => setPrice(Math.max(0, Math.floor(Number(e.target.value) || 0)))} className={inputCls} />
+                <input type="number" min={0} step={500} value={price} onChange={(e) => { const v = priceInput(e.target.value); if (v !== null) setPrice(v); }} className={inputCls} />
               </Field>
             </div>
             <Field label="Catatan transaksi">
-              <textarea rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition resize-none" />
+              <textarea rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none transition resize-none" />
             </Field>
             <div className="flex items-center justify-between rounded-lg bg-slate-50 border border-slate-200 px-3 py-2.5">
               <span className="text-sm text-slate-600">Total baru</span>
-              <span className="text-lg font-semibold text-slate-900 tabular">{rupiah(price * qty)}</span>
+              <span className="text-lg font-semibold text-slate-900 tabular">{rupiah(priceNum * qtyNum)}</span>
             </div>
             <p className="text-xs text-slate-500">Stok barang menyesuaikan otomatis. Perubahan tercatat atas nama {currentUserName}.</p>
             {msg && <Notice kind={msg.ok ? 'ok' : 'error'}>{msg.text}</Notice>}
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
               <button type="button" onClick={() => setEditing(null)} className={btnSecondary}>Batal</button>
-              <button type="submit" disabled={pending} className={btnPrimary}>
+              <button type="submit" disabled={pending || !editOk} className={btnPrimary}>
                 {pending && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />} Simpan perubahan
               </button>
             </div>

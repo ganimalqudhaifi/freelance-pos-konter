@@ -1,0 +1,9 @@
+ts	id	event	commit	hash	note	result
+2026-12-28T17:04:38Z	pos-qty-filter	add	d980763	ced80cbd99badb98	The stock status filter always shows exactly the rows matching status+category+search, and sale/stock forms keep typed digits including 0 or empty while submit and server accept only qty >= 1 with a valid price.	unchecked
+2026-12-28T17:04:40Z	pos-rules	add	d980763	ced80cbd99badb98	Typing in the sale or stock qty/price field keeps the typed text (2 stays 2, 0 and empty stay editable); submit is enabled only for whole qty >= 1 within stock and a whole price; the server parses qty to a whole number >= 1 or refuses.	unchecked
+2026-12-28T17:04:41Z	pos-qty-filter	run	d980763	ced80cbd99badb98	exit 0, 2.8 s	holds
+2026-12-28T17:04:44Z	pos-rules	run	d980763	ced80cbd99badb98	exit 0, 2.8 s	holds
+2026-12-28T17:08:31Z	pos-qty-filter	mutate	d980763	ced80cbd99badb98	killed 60, survived 24, invalid 0. 84 planted. Report in verify/mutation/pos-qty-filter.txt	killed 60 of 84
+2026-12-28T17:12:36Z	pos-qty-filter	run	d980763	ced80cbd99badb98	exit 0, 4.8 s	holds
+2026-12-28T17:12:41Z	pos-rules	run	d980763	ced80cbd99badb98	exit 0, 4.3 s	holds
+2026-12-28T17:18:13Z	pos-qty-filter	mutate	d980763	ced80cbd99badb98	killed 60, survived 24, invalid 0. 84 planted. Report in verify/mutation/pos-qty-filter.txt	killed 60 of 84

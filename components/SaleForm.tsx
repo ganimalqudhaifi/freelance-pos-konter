@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, ReceiptText, Loader2, CheckCircle2 } from 'lucide-react';
 import { createSaleAction } from '@/lib/actions';
+import { qtyInput, priceInput, qtyOk, priceOk } from '@/lib/pos-rules';
 import { Field, inputCls, btnPrimary, Notice } from './Modal';
 
 type Product = { id: number; name: string; category: string; sell_price: number; stock: number };
@@ -14,7 +15,7 @@ export default function SaleForm({ products }: { products: Product[] }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [productId, setProductId] = useState<number | null>(null);
-  const [qty, setQty] = useState(1);
+  const [qty, setQty] = useState('1');
   const [price, setPrice] = useState('');
   const [note, setNote] = useState('');
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
@@ -31,23 +32,25 @@ export default function SaleForm({ products }: { products: Product[] }) {
   }, [products, query]);
 
   const selected = productId ? products.find((p) => p.id === productId) ?? null : null;
+  const qtyNum = Number(qty) || 0;
+  const canSubmit = !!productId && qtyOk(qty, selected ? selected.stock : undefined) && priceOk(price);
 
   const pick = (p: Product) => {
     setProductId(p.id);
     setPrice(String(p.sell_price));
-    setQty(1);
+    setQty('1');
     setResult(null);
   };
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!productId) { setResult({ ok: false, text: 'Pilih barang dulu.' }); return; }
+    if (!canSubmit) { setResult({ ok: false, text: 'Jumlah harus minimal 1 dan harga jual tidak boleh kosong.' }); return; }
     const fd = new FormData(e.currentTarget);
     startTransition(async () => {
       const res = await createSaleAction(fd);
       if (res.ok) {
         setResult({ ok: true, text: res.message || 'Transaksi tersimpan.' });
-        setProductId(null); setQuery(''); setQty(1); setPrice(''); setNote('');
+        setProductId(null); setQuery(''); setQty('1'); setPrice(''); setNote('');
         router.refresh();
       } else {
         setResult({ ok: false, text: res.error });
@@ -77,7 +80,7 @@ export default function SaleForm({ products }: { products: Product[] }) {
               <button
                 key={p.id} type="button" disabled={out} onClick={() => pick(p)}
                 className={`w-full text-left px-3 py-2.5 flex items-center justify-between gap-3 transition-colors cursor-pointer ${
-                  active ? 'bg-emerald-50 ring-1 ring-inset ring-emerald-400' : 'hover:bg-slate-50'
+                  active ? 'bg-red-50 ring-1 ring-inset ring-red-400' : 'hover:bg-slate-50'
                 } ${out ? 'opacity-50 cursor-not-allowed' : ''}`}
               >
                 <span className="min-w-0">
@@ -105,39 +108,42 @@ export default function SaleForm({ products }: { products: Product[] }) {
         <div className="grid grid-cols-2 gap-3">
           <Field label="Jumlah">
             <input
-              name="qty" type="number" min={1} max={selected ? selected.stock : undefined} required
-              value={qty} onChange={(e) => setQty(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+              name="qty" type="number" min={0} max={selected ? selected.stock : undefined} inputMode="numeric" required
+              value={qty} onChange={(e) => { const v = qtyInput(e.target.value); if (v !== null) setQty(v); }}
               className={inputCls}
             />
           </Field>
           <Field label="Harga jual / unit">
             <input
               name="unit_price" type="number" min={0} step={500} required
-              value={price} onChange={(e) => setPrice(e.target.value)}
+              value={price} onChange={(e) => { const v = priceInput(e.target.value); if (v !== null) setPrice(v); }}
               placeholder={selected ? String(selected.sell_price) : '0'}
               className={inputCls}
             />
           </Field>
         </div>
+        {selected && qtyOk(qty) && qtyNum > selected.stock && (
+          <Notice kind="error">Jumlah melebihi stok ({selected.stock}).</Notice>
+        )}
 
         <Field label="Catatan transaksi (opsional)">
           <textarea
             name="note" rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)}
             placeholder="Contoh: pelanggan langganan, nomor HP, dll."
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition resize-none"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none transition resize-none"
           />
         </Field>
 
         {selected && (
-          <div className="flex items-center justify-between rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2.5">
-            <span className="text-sm text-emerald-800">Total</span>
-            <span className="text-lg font-semibold text-emerald-900 tabular">{rupiah((Number(price) || 0) * qty)}</span>
+          <div className="flex items-center justify-between rounded-lg bg-red-50 border border-red-200 px-3 py-2.5">
+            <span className="text-sm text-red-800">Total</span>
+            <span className="text-lg font-semibold text-red-900 tabular">{rupiah((Number(price) || 0) * qtyNum)}</span>
           </div>
         )}
 
         {result && <Notice kind={result.ok ? 'ok' : 'error'}>{result.text}</Notice>}
 
-        <button type="submit" disabled={pending || !productId} className={`${btnPrimary} w-full`}>
+        <button type="submit" disabled={pending || !canSubmit} className={`${btnPrimary} w-full`}>
           {pending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : result?.ok ? <CheckCircle2 className="w-4 h-4" aria-hidden /> : <ReceiptText className="w-4 h-4" aria-hidden />}
           {pending ? 'Menyimpan...' : 'Simpan transaksi'}
         </button>

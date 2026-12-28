@@ -90,11 +90,11 @@ export default async function LaporanPage({ searchParams }: { searchParams: Prom
         <form method="GET" className="p-4 sm:p-5 flex flex-wrap items-end gap-3">
           <label className="block">
             <span className="block text-sm font-medium text-slate-700 mb-1.5">Dari tanggal</span>
-            <input type="date" name="dari" defaultValue={fromDay} max={today} className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none" />
+            <input type="date" name="dari" defaultValue={fromDay} max={today} className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none" />
           </label>
           <label className="block">
             <span className="block text-sm font-medium text-slate-700 mb-1.5">Sampai tanggal</span>
-            <input type="date" name="sampai" defaultValue={toDay} max={today} className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none" />
+            <input type="date" name="sampai" defaultValue={toDay} max={today} className="h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none" />
           </label>
           <button type="submit" className="h-11 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium cursor-pointer transition-colors">Tampilkan</button>
           <div className="flex items-center gap-2 ml-auto">
@@ -163,7 +163,7 @@ export default async function LaporanPage({ searchParams }: { searchParams: Prom
                     {perDay.map((r) => (
                       <tr key={r.day as string} className="hover:bg-slate-50 transition-colors">
                         <td className="px-4 sm:px-5 py-3 text-slate-800 whitespace-nowrap">
-                          <Link href={`/laporan?dari=${r.day}&sampai=${r.day}`} className="hover:text-emerald-700 underline-offset-2 hover:underline">
+                          <Link href={`/laporan?dari=${r.day}&sampai=${r.day}`} className="hover:text-red-700 underline-offset-2 hover:underline">
                             {new Date((r.day as string) + 'T12:00:00').toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short' })}
                           </Link>
                         </td>

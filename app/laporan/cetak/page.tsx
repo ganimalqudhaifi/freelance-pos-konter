@@ -49,7 +49,7 @@ export default async function CetakLaporanPage({ searchParams }: { searchParams:
 
         <article className="bg-white rounded-xl border border-slate-200 p-8 print:border-0 print:rounded-none print:p-0">
           <header className="border-b-2 border-slate-900 pb-4 mb-6">
-            <h1 className="text-2xl font-bold text-slate-900">Laporan Penjualan - Konter POS</h1>
+            <h1 className="text-2xl font-bold text-slate-900">Laporan Penjualan - POS (Point of Sale) ADA CELL</h1>
             <p className="text-sm text-slate-600 mt-1">
               Periode {fromDay === toDay ? fmtDate(fromDay) : `${fmtDate(fromDay)} s/d ${fmtDate(toDay)}`}
             </p>

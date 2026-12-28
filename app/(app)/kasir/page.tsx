@@ -41,7 +41,7 @@ export default async function KasirPage() {
         actions={
           <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 h-11 text-sm">
             {canEdit ? (
-              <><ShieldCheck className="w-4 h-4 text-emerald-600" aria-hidden /><span className="text-slate-700">Edit transaksi: <b>aktif</b></span></>
+              <><ShieldCheck className="w-4 h-4 text-red-600" aria-hidden /><span className="text-slate-700">Edit transaksi: <b>aktif</b></span></>
             ) : (
               <><ShieldOff className="w-4 h-4 text-slate-400" aria-hidden /><span className="text-slate-600">Edit transaksi: <b>nonaktif</b> (diatur owner)</span></>
             )}
