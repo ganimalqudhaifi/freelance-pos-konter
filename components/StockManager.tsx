@@ -244,7 +244,7 @@ export default function StockManager({ products, isOwner }: { products: Product[
             <Field label="Jumlah">
               <input
                 type="text" inputMode="numeric" value={stockQty}
-                onChange={(e) => { const v = qtyInput(e.target.value); if (v !== null) setStockQty(v); }}
+                onChange={(e) => setStockQty(qtyInput(e.target.value))}
                 className={inputCls}
               />
             </Field>
@@ -290,18 +290,18 @@ export default function StockManager({ products, isOwner }: { products: Product[
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Harga modal (Rp)">
-                <input type="text" inputMode="numeric" value={form.cost_price} onChange={(e) => { const v = priceInput(e.target.value); if (v !== null) setForm({ ...form, cost_price: v }); }} className={inputCls} />
+                <input type="text" inputMode="numeric" value={form.cost_price} onChange={(e) => setForm({ ...form, cost_price: priceInput(e.target.value) })} className={inputCls} />
               </Field>
               <Field label="Harga jual (Rp)">
-                <input type="text" inputMode="numeric" value={form.sell_price} onChange={(e) => { const v = priceInput(e.target.value); if (v !== null) setForm({ ...form, sell_price: v }); }} className={inputCls} />
+                <input type="text" inputMode="numeric" value={form.sell_price} onChange={(e) => setForm({ ...form, sell_price: priceInput(e.target.value) })} className={inputCls} />
               </Field>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Field label={editProduct === 'new' ? 'Stok awal' : 'Stok saat ini'}>
-                <input type="text" inputMode="numeric" value={form.stock} onChange={(e) => { const v = qtyInput(e.target.value); if (v !== null) setForm({ ...form, stock: v }); }} className={inputCls} />
+                <input type="text" inputMode="numeric" value={form.stock} onChange={(e) => setForm({ ...form, stock: qtyInput(e.target.value) })} className={inputCls} />
               </Field>
               <Field label="Batas stok menipis" hint="Barang ditandai menipis jika stok <= angka ini.">
-                <input type="text" inputMode="numeric" value={form.min_stock} onChange={(e) => { const v = qtyInput(e.target.value); if (v !== null) setForm({ ...form, min_stock: v }); }} className={inputCls} />
+                <input type="text" inputMode="numeric" value={form.min_stock} onChange={(e) => setForm({ ...form, min_stock: qtyInput(e.target.value) })} className={inputCls} />
               </Field>
             </div>
             {Number(form.sell_price) > 0 && Number(form.cost_price) > 0 && (

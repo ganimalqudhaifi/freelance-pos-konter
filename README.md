@@ -1,6 +1,6 @@
 # POS (Point of Sale) ADA CELL
 
-Point of Sale untuk konter HP & pulsa. Satu toko, dua peran: **Owner** dan **Karyawan**.
+Point of Sale untuk HP & pulsa. Dua peran: **Owner** dan **Karyawan**.
 
 Stack: Next.js 16 (App Router, Server Actions) + Tailwind CSS v4 + Neon Postgres (`@neondatabase/serverless`).
 

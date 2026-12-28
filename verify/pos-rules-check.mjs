@@ -87,25 +87,23 @@ const model = {
     },
     {
       name: 'typeQty',
-      params: () => ['', '0', '2', '5', '12', '-1', '1.5', 'abc'],
-      pre: (s, p) => !s.submitted && typeof p === 'string' && specDigits(p),
+      params: () => ['', '0', '2', '5', '12', '-1', '-2', '1.5', 'abc', '007'],
+      pre: (s, p) => !s.submitted && typeof p === 'string',
       apply: (s, p) => {
-        const v = qtyInput(p);
-        if (s.submitted || v === null) throw new Error('qty refused');
-        return { ...s, qty: v };
+        if (s.submitted) throw new Error('form already submitted');
+        return { ...s, qty: qtyInput(p) };
       },
-      post: (b, a, p) => a.qty === p || 'qty must keep the typed digits, including 0 and empty',
+      post: (b, a, p) => a.qty === p || 'qty must keep the exact typed text, including typos, 0 and empty',
     },
     {
       name: 'typePrice',
-      params: () => ['', '0', '5000', '-5', 'abc'],
-      pre: (s, p) => !s.submitted && typeof p === 'string' && specDigits(p),
+      params: () => ['', '0', '5000', '-5', '1.5', 'abc'],
+      pre: (s, p) => !s.submitted && typeof p === 'string',
       apply: (s, p) => {
-        const v = priceInput(p);
-        if (s.submitted || v === null) throw new Error('price refused');
-        return { ...s, price: v };
+        if (s.submitted) throw new Error('form already submitted');
+        return { ...s, price: priceInput(p) };
       },
-      post: (b, a, p) => a.price === p || 'price must keep the typed digits, including 0 and empty',
+      post: (b, a, p) => a.price === p || 'price must keep the exact typed text, including typos, 0 and empty',
     },
     {
       name: 'submitSale',

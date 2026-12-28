@@ -28,9 +28,9 @@ assert(qtyInput('') === '', 'clearing qty keeps empty');
 assert(qtyInput('2') === '2', 'typing 2 yields 2, not 12');
 assert(qtyInput('0') === '0', 'typing 0 yields 0');
 assert(qtyInput('12') === '12', 'typing 12 yields 12');
-assert(qtyInput('-1') === null, 'negative rejected');
-assert(qtyInput('1.5') === null, 'fraction rejected');
-assert(qtyInput('abc') === null, 'text rejected');
+assert(qtyInput('-1') === '-1', 'negative text kept raw for editing');
+assert(qtyInput('1.5') === '1.5', 'fraction text kept raw for editing');
+assert(qtyInput('abc') === 'abc', 'text kept raw for editing');
 assert(qtyOk('', undefined) === false, 'empty submit disabled');
 assert(qtyOk('0', undefined) === false, 'zero submit disabled');
 assert(qtyOk('2', undefined) === true, 'two allowed');
@@ -39,6 +39,8 @@ assert(qtyOk('12', undefined) === true, '12 allowed');
 
 // price input accepts clearing and 0
 assert(priceOk('0') === true, 'price 0 allowed');
+assert(priceOk('1.5') === false, 'fraction price disables submit');
+assert(priceOk('-5') === false, 'negative price disables submit');
 assert(priceOk('5000') === true, 'price digits kept');
 assert(priceOk('-5') === false, 'negative price rejected');
 assert(priceOk('') === false, 'empty price disabled');

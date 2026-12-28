@@ -25,7 +25,7 @@ export default function LoginForm() {
           </div>
           <div>
             <p className="font-semibold text-lg leading-tight">POS (Point of Sale) ADA CELL</p>
-            <p className="text-xs text-slate-400">Point of Sale konter HP &amp; pulsa</p>
+            <p className="text-xs text-slate-400">Point of Sale HP &amp; pulsa</p>
           </div>
         </div>
 
@@ -41,7 +41,7 @@ export default function LoginForm() {
           </ul>
         </div>
 
-        <p className="relative text-xs text-slate-500">Satu toko. Data tersimpan aman di Neon Postgres.</p>
+        <p className="relative text-xs text-slate-500">Data toko tersimpan aman di database.</p>
       </section>
 
       <section className="flex items-center justify-center p-6 sm:p-10">

@@ -109,14 +109,14 @@ export default function SaleForm({ products }: { products: Product[] }) {
           <Field label="Jumlah">
             <input
               name="qty" type="text" inputMode="numeric"
-              value={qty} onChange={(e) => { const v = qtyInput(e.target.value); if (v !== null) setQty(v); }}
+              value={qty} onChange={(e) => setQty(qtyInput(e.target.value))}
               className={inputCls}
             />
           </Field>
           <Field label="Harga jual / unit">
             <input
               name="unit_price" type="text" inputMode="numeric"
-              value={price} onChange={(e) => { const v = priceInput(e.target.value); if (v !== null) setPrice(v); }}
+              value={price} onChange={(e) => setPrice(priceInput(e.target.value))}
               placeholder={selected ? String(selected.sell_price) : '0'}
               className={inputCls}
             />

@@ -148,10 +148,10 @@ export default function SalesTable({
           <form onSubmit={saveEdit} noValidate className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <Field label="Jumlah">
-                <input type="text" inputMode="numeric" value={qty} onChange={(e) => { const v = qtyInput(e.target.value); if (v !== null) setQty(v); }} className={inputCls} />
+                <input type="text" inputMode="numeric" value={qty} onChange={(e) => setQty(qtyInput(e.target.value))} className={inputCls} />
               </Field>
               <Field label="Harga jual / unit">
-                <input type="text" inputMode="numeric" value={price} onChange={(e) => { const v = priceInput(e.target.value); if (v !== null) setPrice(v); }} className={inputCls} />
+                <input type="text" inputMode="numeric" value={price} onChange={(e) => setPrice(priceInput(e.target.value))} className={inputCls} />
               </Field>
             </div>
             <Field label="Catatan transaksi">

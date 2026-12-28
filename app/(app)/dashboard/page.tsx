@@ -142,7 +142,7 @@ export default async function DashboardPage() {
               <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-52">
                 {series.map((s) => {
                   const rev = Number(s.revenue);
-                  const h = Math.max(4, Math.round((rev / maxRev) * 100));
+                  const h = rev > 0 ? Math.max(4, Math.round((rev / maxRev) * 100)) : 0;
                   return (
                     <div key={s.day} className="flex flex-col items-center justify-end h-full gap-1.5 group">
                       <span className="text-[11px] text-slate-500 tabular opacity-0 group-hover:opacity-100 transition-opacity">{fmtShort(rev)}</span>

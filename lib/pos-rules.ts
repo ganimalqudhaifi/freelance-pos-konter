@@ -23,9 +23,9 @@ export function filterProducts<T extends StockProduct>(
   });
 }
 
-// Raw text as typed; empty and zero allowed while editing, submit decides.
-export function qtyInput(next: string): string | null {
-  return /^\d*$/.test(next) ? next : null;
+// Raw text as typed, including a typo; submit stays disabled until qtyOk passes.
+export function qtyInput(next: string): string {
+  return next;
 }
 
 export function qtyOk(text: string, max?: number): boolean {
@@ -34,8 +34,8 @@ export function qtyOk(text: string, max?: number): boolean {
   return n >= 1 && (max === undefined || n <= max);
 }
 
-export function priceInput(next: string): string | null {
-  return /^\d*$/.test(next) ? next : null;
+export function priceInput(next: string): string {
+  return next;
 }
 
 export function countOk(text: string): boolean {
