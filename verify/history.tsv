@@ -34,3 +34,4 @@ ts	id	event	commit	hash	note	result
 2026-12-28T19:04:10Z	pos-rules	run	33593f8	4e9c123f058ccd02	exit 0, 6.3 s	holds
 2026-12-28T19:04:18Z	pos-qty-filter	sync	33593f8	4e9c123f058ccd02	added countOk for whole-number stock/min fields; priceOk/qtyOk unchanged, model still passes	holds
 2026-12-28T19:04:19Z	pos-rules	sync	33593f8	4e9c123f058ccd02	added countOk; gates unchanged	holds
+2026-12-28T19:12:43Z	waived-scripts-seed-mjs	waive	dbc9c2b		Demo seed script inserts fixed rows; no product logic, the quantity and filter rules live in lib/pos-rules.ts	waived
