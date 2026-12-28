@@ -38,6 +38,10 @@ export function priceInput(next: string): string | null {
   return /^\d*$/.test(next) ? next : null;
 }
 
+export function countOk(text: string): boolean {
+  return /^\d+$/.test(text);
+}
+
 export function priceOk(text: string): boolean {
   return /^\d+$/.test(text);
 }

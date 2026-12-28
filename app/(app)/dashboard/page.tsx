@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import {
-  Wallet, TrendingUp, ReceiptText, Package, AlertTriangle, ArrowRight, ShieldCheck, ShieldOff, Coins, Boxes,
+  Wallet, TrendingUp, ReceiptText, Package, AlertTriangle, ArrowRight, ShieldCheck, ShieldOff, Boxes,
 } from 'lucide-react';
 import { sql, currentUser, allowEmployeeEditSales, rupiah } from '@/lib/db';
 import { PageHeader, StatCard, Card, EmptyState, Badge } from '@/components/ui';
@@ -83,12 +83,6 @@ export default async function DashboardPage() {
         />
         {isOwner ? (
           <>
-            <StatCard
-              label="Total Omzet Hari Ini"
-              value={rupiah(Number(today.revenue))}
-              sub="Total nilai penjualan"
-              icon={<Coins className="w-5 h-5" aria-hidden />}
-            />
             <StatCard
               label="Laba Bersih Hari Ini"
               value={rupiah(Number(today.profit))}

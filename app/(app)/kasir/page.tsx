@@ -78,7 +78,10 @@ export default async function KasirPage() {
           </p>
         )}
         <div className="mt-3">
-          <SalesTable sales={sales} canEdit={canEdit} isOwner={isOwner} currentUserName={user.name} />
+          <SalesTable
+            sales={sales.map((s) => ({ ...s, unit_cost: isOwner ? Number(s.unit_cost) : 0 }))}
+            canEdit={canEdit} isOwner={isOwner} currentUserName={user.name}
+          />
         </div>
       </Card>
     </>

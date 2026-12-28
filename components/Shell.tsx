@@ -52,7 +52,7 @@ export default function Shell({ user, children }: { user: SessionUser; children:
         </div>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-white leading-tight">POS (Point of Sale) ADA CELL</p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Satu toko</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">Kasir &amp; stok</p>
         </div>
       </div>
       {nav}

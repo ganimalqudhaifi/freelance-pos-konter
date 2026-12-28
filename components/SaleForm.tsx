@@ -59,7 +59,7 @@ export default function SaleForm({ products }: { products: Product[] }) {
   };
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+    <form ref={formRef} onSubmit={onSubmit} noValidate className="grid grid-cols-1 lg:grid-cols-5 gap-4">
       <div className="lg:col-span-3">
         <label htmlFor="sale-search" className="block text-sm font-medium text-slate-700 mb-1.5">Pilih barang</label>
         <div className="relative">
@@ -108,14 +108,14 @@ export default function SaleForm({ products }: { products: Product[] }) {
         <div className="grid grid-cols-2 gap-3">
           <Field label="Jumlah">
             <input
-              name="qty" type="number" min={0} max={selected ? selected.stock : undefined} inputMode="numeric" required
+              name="qty" type="text" inputMode="numeric"
               value={qty} onChange={(e) => { const v = qtyInput(e.target.value); if (v !== null) setQty(v); }}
               className={inputCls}
             />
           </Field>
           <Field label="Harga jual / unit">
             <input
-              name="unit_price" type="number" min={0} step={1} required
+              name="unit_price" type="text" inputMode="numeric"
               value={price} onChange={(e) => { const v = priceInput(e.target.value); if (v !== null) setPrice(v); }}
               placeholder={selected ? String(selected.sell_price) : '0'}
               className={inputCls}

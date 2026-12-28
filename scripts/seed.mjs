@@ -9,11 +9,11 @@ const hash = (pw) => bcrypt.hashSync(pw, 10);
 
 const owner = await sql`
   INSERT INTO users (email, name, password_hash, role)
-  VALUES ('owner@konter.test', 'Owner Konter', ${hash('owner123')}, 'owner')
+  VALUES ('owner@konter.test', 'Owner ADA CELL', ${hash('owner123')}, 'owner')
   ON CONFLICT (email) DO NOTHING RETURNING id`;
 const emp = await sql`
   INSERT INTO users (email, name, password_hash, role)
-  VALUES ('karyawan@konter.test', 'Karyawan Konter', ${hash('karyawan123')}, 'employee')
+  VALUES ('karyawan@konter.test', 'Karyawan ADA CELL', ${hash('karyawan123')}, 'employee')
   ON CONFLICT (email) DO NOTHING RETURNING id`;
 console.log('users:', owner.length, emp.length);
 

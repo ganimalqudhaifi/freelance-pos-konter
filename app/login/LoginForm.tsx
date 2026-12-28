@@ -6,7 +6,7 @@ import { Loader2, LockKeyhole, Mail, Store } from 'lucide-react';
 
 const DEMO = [
   { role: 'Owner', email: 'owner@konter.test', password: 'owner123', desc: 'Akses penuh: stok, transaksi, modal, laba, izin karyawan' },
-  { role: 'Karyawan', email: 'karyawan@konter.test', password: 'karyawan123', desc: 'Catat transaksi, ubah stok, tambah barang' },
+  { role: 'Karyawan', email: 'karyawan@konter.test', password: 'karyawan123', desc: 'Catat transaksi dan ubah stok masuk, keluar, return' },
 ];
 
 export default function LoginForm() {

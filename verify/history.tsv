@@ -30,3 +30,7 @@ ts	id	event	commit	hash	note	result
 2026-12-28T17:46:00Z	pos-qty-filter	run	609e67c	ced80cbd99badb98	exit 0, 6 s	holds
 2026-12-28T17:46:06Z	pos-rules	run	8adcd85	ced80cbd99badb98	exit 0, 7.8 s	holds
 2026-12-28T17:56:22Z	pos-rules	mutate	bb7e48a	ced80cbd99badb98	killed 70, survived 14, invalid 0. 84 planted. Report in verify/mutation/pos-rules.txt	killed 70 of 84
+2026-12-28T19:04:04Z	pos-qty-filter	run	33593f8	4e9c123f058ccd02	exit 0, 6 s	holds
+2026-12-28T19:04:10Z	pos-rules	run	33593f8	4e9c123f058ccd02	exit 0, 6.3 s	holds
+2026-12-28T19:04:18Z	pos-qty-filter	sync	33593f8	4e9c123f058ccd02	added countOk for whole-number stock/min fields; priceOk/qtyOk unchanged, model still passes	holds
+2026-12-28T19:04:19Z	pos-rules	sync	33593f8	4e9c123f058ccd02	added countOk; gates unchanged	holds

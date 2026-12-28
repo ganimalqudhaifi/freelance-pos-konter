@@ -39,7 +39,7 @@ Di halaman login ada tombol **Isi otomatis** untuk kedua akun.
 
 ```bash
 npm run build     # build produksi
-npm run seed      # isi ulang akun demo + 127 barang dari 19 NOVEMBER 2026.xlsx (hanya jika tabel products kosong)
+npm run seed      # isi akun demo + 127 barang dari scripts/items.json (hanya jika tabel products kosong)
 ```
 
-Data awal 127 barang berasal dari `../19 NOVEMBER 2026.xlsx` (nama, kategori, modal, harga jual).
+Data awal 127 barang ada di `scripts/items.json` (nama, kategori, modal, harga jual).

@@ -145,13 +145,13 @@ export default function SalesTable({
         subtitle={editing ? `${editing.product_name} - dicatat ${editing.created_by_name}` : undefined}
       >
         {editing && (
-          <form onSubmit={saveEdit} className="space-y-4">
+          <form onSubmit={saveEdit} noValidate className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <Field label="Jumlah">
-                <input type="number" min={0} inputMode="numeric" value={qty} onChange={(e) => { const v = qtyInput(e.target.value); if (v !== null) setQty(v); }} className={inputCls} />
+                <input type="text" inputMode="numeric" value={qty} onChange={(e) => { const v = qtyInput(e.target.value); if (v !== null) setQty(v); }} className={inputCls} />
               </Field>
               <Field label="Harga jual / unit">
-                <input type="number" min={0} step={1} value={price} onChange={(e) => { const v = priceInput(e.target.value); if (v !== null) setPrice(v); }} className={inputCls} />
+                <input type="text" inputMode="numeric" value={price} onChange={(e) => { const v = priceInput(e.target.value); if (v !== null) setPrice(v); }} className={inputCls} />
               </Field>
             </div>
             <Field label="Catatan transaksi">

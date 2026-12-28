@@ -28,7 +28,7 @@ export default async function StokPage() {
           isOwner={isOwner}
           products={products.map((p) => ({
             id: p.id as number, name: p.name as string, category: p.category as string, provider: p.provider as string,
-            cost_price: Number(p.cost_price), sell_price: Number(p.sell_price),
+            cost_price: isOwner ? Number(p.cost_price) : 0, sell_price: Number(p.sell_price),
             stock: p.stock as number, min_stock: p.min_stock as number, active: p.active as boolean,
           }))}
         />

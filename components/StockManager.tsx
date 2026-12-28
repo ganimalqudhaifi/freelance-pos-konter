@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, PackagePlus, ArrowDownToLine, ArrowUpFromLine, RotateCcw, Pencil, Loader2, Power, AlertTriangle, Lock, Trash2 } from 'lucide-react';
 import { upsertProductAction, toggleProductActiveAction, adjustStockAction, deleteProductAction } from '@/lib/actions';
-import { filterProducts, qtyInput, qtyOk, nextStatus, StockStatus } from '@/lib/pos-rules';
+import { filterProducts, qtyInput, priceInput, countOk, qtyOk, priceOk, nextStatus, StockStatus } from '@/lib/pos-rules';
 import Modal, { Field, inputCls, btnPrimary, btnSecondary, btnDanger, Notice } from './Modal';
 import { Badge, EmptyState } from './ui';
 
@@ -86,8 +86,12 @@ export default function StockManager({ products, isOwner }: { products: Product[
     else setForm({ name: p.name, category: p.category, provider: p.provider, cost_price: String(p.cost_price), sell_price: String(p.sell_price), stock: String(p.stock), min_stock: String(p.min_stock) });
   };
 
+  const editOk = form.name.trim() !== '' && form.category.trim() !== ''
+    && priceOk(form.cost_price) && priceOk(form.sell_price) && countOk(form.stock) && countOk(form.min_stock);
+
   const submitEdit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!editOk) return;
     const fd = new FormData();
     if (editProduct && editProduct !== 'new') fd.set('id', String(editProduct.id));
     fd.set('name', form.name); fd.set('category', form.category); fd.set('provider', form.provider);
@@ -229,7 +233,7 @@ export default function StockManager({ products, isOwner }: { products: Product[
         subtitle={stockTarget ? `${stockTarget.name} - stok saat ini ${stockTarget.stock}` : undefined}
       >
         {stockTarget && (
-          <form onSubmit={submitStock} className="space-y-4">
+          <form onSubmit={submitStock} noValidate className="space-y-4">
             <Field label="Jenis perubahan">
               <select value={stockKind} onChange={(e) => setStockKind(e.target.value as 'in' | 'out' | 'return')} className={inputCls}>
                 <option value="in">Tambah stok masuk (+)</option>
@@ -239,7 +243,7 @@ export default function StockManager({ products, isOwner }: { products: Product[
             </Field>
             <Field label="Jumlah">
               <input
-                type="number" min={0} inputMode="numeric" value={stockQty}
+                type="text" inputMode="numeric" value={stockQty}
                 onChange={(e) => { const v = qtyInput(e.target.value); if (v !== null) setStockQty(v); }}
                 className={inputCls}
               />
@@ -272,7 +276,7 @@ export default function StockManager({ products, isOwner }: { products: Product[
         subtitle="Harga modal hanya terlihat oleh owner."
       >
         {editProduct && (
-          <form onSubmit={submitEdit} className="space-y-4">
+          <form onSubmit={submitEdit} noValidate className="space-y-4">
             <Field label="Nama barang">
               <input type="text" required maxLength={160} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Contoh: V. TELKOMSEL 10 GB" className={inputCls} />
             </Field>
@@ -286,18 +290,18 @@ export default function StockManager({ products, isOwner }: { products: Product[
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Harga modal (Rp)">
-                <input type="number" required min={0} step={1} value={form.cost_price} onChange={(e) => setForm({ ...form, cost_price: e.target.value })} className={inputCls} />
+                <input type="text" inputMode="numeric" value={form.cost_price} onChange={(e) => { const v = priceInput(e.target.value); if (v !== null) setForm({ ...form, cost_price: v }); }} className={inputCls} />
               </Field>
               <Field label="Harga jual (Rp)">
-                <input type="number" required min={0} step={1} value={form.sell_price} onChange={(e) => setForm({ ...form, sell_price: e.target.value })} className={inputCls} />
+                <input type="text" inputMode="numeric" value={form.sell_price} onChange={(e) => { const v = priceInput(e.target.value); if (v !== null) setForm({ ...form, sell_price: v }); }} className={inputCls} />
               </Field>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Field label={editProduct === 'new' ? 'Stok awal' : 'Stok saat ini'}>
-                <input type="number" required min={0} value={form.stock} onChange={(e) => setForm({ ...form, stock: e.target.value })} className={inputCls} />
+                <input type="text" inputMode="numeric" value={form.stock} onChange={(e) => { const v = qtyInput(e.target.value); if (v !== null) setForm({ ...form, stock: v }); }} className={inputCls} />
               </Field>
               <Field label="Batas stok menipis" hint="Barang ditandai menipis jika stok <= angka ini.">
-                <input type="number" required min={0} value={form.min_stock} onChange={(e) => setForm({ ...form, min_stock: e.target.value })} className={inputCls} />
+                <input type="text" inputMode="numeric" value={form.min_stock} onChange={(e) => { const v = qtyInput(e.target.value); if (v !== null) setForm({ ...form, min_stock: v }); }} className={inputCls} />
               </Field>
             </div>
             {Number(form.sell_price) > 0 && Number(form.cost_price) > 0 && (
@@ -308,7 +312,7 @@ export default function StockManager({ products, isOwner }: { products: Product[
             {editMsg && <Notice kind="error">{editMsg.text}</Notice>}
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
               <button type="button" onClick={() => setEditProduct(null)} className={btnSecondary}>Batal</button>
-              <button type="submit" disabled={pending} className={btnPrimary}>
+              <button type="submit" disabled={pending || !editOk} className={btnPrimary}>
                 {pending && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />} Simpan barang
               </button>
             </div>
