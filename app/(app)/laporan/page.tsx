@@ -106,7 +106,7 @@ export default async function LaporanPage({ searchParams }: { searchParams: Prom
       </Card>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard label="Laba Kotor" value={rupiah(revenue)} sub="Total omzet penjualan" icon={<Coins className="w-5 h-5" aria-hidden />} />
+        <StatCard label="Total Omzet" value={rupiah(revenue)} sub="Total omzet penjualan" icon={<Coins className="w-5 h-5" aria-hidden />} />
         <StatCard label="Total Modal (HPP)" value={rupiah(cost)} sub="Modal barang yang terjual" icon={<Package className="w-5 h-5" aria-hidden />} />
         <StatCard label="Laba Bersih" value={rupiah(profit)} sub={`Margin ${margin}%`} tone="positive" icon={<TrendingUp className="w-5 h-5" aria-hidden />} />
         <StatCard label="Transaksi" value={String(summary.count)} sub={`${summary.units} unit terjual`} icon={<Wallet className="w-5 h-5" aria-hidden />} />

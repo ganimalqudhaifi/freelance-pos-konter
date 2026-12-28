@@ -10,6 +10,7 @@ import { EmptyState } from './ui';
 
 export type SaleRow = {
   id: number;
+  product_id: number | null;
   product_name: string;
   qty: number;
   unit_cost: number;
@@ -111,7 +112,7 @@ export default function SalesTable({
                 {(canEdit || isOwner) && (
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-1">
-                      {canEdit ? (
+                      {canEdit && s.product_id != null ? (
                         <button
                           type="button" onClick={() => openEdit(s)} aria-label={`Edit transaksi #${s.id}`} title="Edit"
                           className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer transition-colors"
@@ -119,7 +120,7 @@ export default function SalesTable({
                           <Pencil className="w-4 h-4" aria-hidden />
                         </button>
                       ) : (
-                        <span title="Edit dinonaktifkan owner" className="w-11 h-11 grid place-items-center text-slate-300"><ShieldOff className="w-4 h-4" aria-hidden /></span>
+                        <span title={s.product_id == null ? 'Barang sudah dihapus, transaksi tidak bisa diubah' : 'Edit dinonaktifkan owner'} className="w-11 h-11 grid place-items-center text-slate-300"><ShieldOff className="w-4 h-4" aria-hidden /></span>
                       )}
                       {isOwner && (
                         <button
@@ -150,7 +151,7 @@ export default function SalesTable({
                 <input type="number" min={0} inputMode="numeric" value={qty} onChange={(e) => { const v = qtyInput(e.target.value); if (v !== null) setQty(v); }} className={inputCls} />
               </Field>
               <Field label="Harga jual / unit">
-                <input type="number" min={0} step={500} value={price} onChange={(e) => { const v = priceInput(e.target.value); if (v !== null) setPrice(v); }} className={inputCls} />
+                <input type="number" min={0} step={1} value={price} onChange={(e) => { const v = priceInput(e.target.value); if (v !== null) setPrice(v); }} className={inputCls} />
               </Field>
             </div>
             <Field label="Catatan transaksi">
@@ -160,7 +161,7 @@ export default function SalesTable({
               <span className="text-sm text-slate-600">Total baru</span>
               <span className="text-lg font-semibold text-slate-900 tabular">{rupiah(priceNum * qtyNum)}</span>
             </div>
-            <p className="text-xs text-slate-500">Stok barang menyesuaikan otomatis. Perubahan tercatat atas nama {currentUserName}.</p>
+            <p className="text-xs text-slate-500">{editing.product_id ? 'Stok barang menyesuaikan otomatis.' : 'Barang sudah dihapus, stok tidak berubah.'} Perubahan tercatat atas nama {currentUserName}.</p>
             {msg && <Notice kind={msg.ok ? 'ok' : 'error'}>{msg.text}</Notice>}
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
               <button type="button" onClick={() => setEditing(null)} className={btnSecondary}>Batal</button>

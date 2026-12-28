@@ -46,11 +46,11 @@ export default function Shell({ user, children }: { user: SessionUser; children:
 
   const sidebarInner = (
     <>
-      <div className="h-16 px-5 flex items-center gap-3 border-b border-slate-800">
+      <div className="h-16 px-5 pr-16 flex items-center gap-3 border-b border-slate-800">
         <div className="w-9 h-9 rounded-lg bg-red-600 grid place-items-center text-white">
           <Store className="w-5 h-5" aria-hidden />
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="text-sm font-semibold text-white leading-tight">POS (Point of Sale) ADA CELL</p>
           <p className="text-[11px] text-slate-400 mt-0.5">Satu toko</p>
         </div>

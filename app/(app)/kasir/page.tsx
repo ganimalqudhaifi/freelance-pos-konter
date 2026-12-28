@@ -20,7 +20,7 @@ export default async function KasirPage() {
     FROM products WHERE active = TRUE ORDER BY category, name`;
 
   const sales = (await sql`
-    SELECT id, product_name, qty, unit_cost::bigint AS unit_cost, unit_price::bigint AS unit_price,
+    SELECT id, product_id, product_name, qty, unit_cost::bigint AS unit_cost, unit_price::bigint AS unit_price,
            total::bigint AS total, note, created_by_name, created_at, edited_by_name, edited_at
     FROM sales
     WHERE (created_at AT TIME ZONE ${TZ})::date = (now() AT TIME ZONE ${TZ})::date

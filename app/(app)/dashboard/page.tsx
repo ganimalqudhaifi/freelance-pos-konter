@@ -84,7 +84,7 @@ export default async function DashboardPage() {
         {isOwner ? (
           <>
             <StatCard
-              label="Laba Kotor Hari Ini"
+              label="Total Omzet Hari Ini"
               value={rupiah(Number(today.revenue))}
               sub="Total nilai penjualan"
               icon={<Coins className="w-5 h-5" aria-hidden />}

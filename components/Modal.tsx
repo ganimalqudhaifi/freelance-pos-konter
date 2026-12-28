@@ -18,7 +18,7 @@ export default function Modal({
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current(); };
     document.addEventListener('keydown', onKey);
     const t = window.setTimeout(() => {
-      const first = ref.current?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea, button');
+      const first = ref.current?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea, button:not([aria-label="Tutup"])');
       first?.focus();
     }, 30);
     return () => {

@@ -1,0 +1,79 @@
+-- POS (Point of Sale) ADA CELL schema for Neon Postgres.
+-- Run once on a fresh database, then `npm run seed` to create the demo users and products.
+
+CREATE TABLE IF NOT EXISTS users (
+  id serial PRIMARY KEY,
+  email text NOT NULL UNIQUE,
+  name text NOT NULL,
+  password_hash text NOT NULL,
+  role text NOT NULL CHECK (role IN ('owner', 'employee')),
+  active boolean DEFAULT true NOT NULL,
+  created_at timestamptz DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token text PRIMARY KEY,
+  user_id integer REFERENCES users(id) ON DELETE CASCADE,
+  expires_at timestamptz NOT NULL,
+  created_at timestamptz DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+  key text PRIMARY KEY,
+  value text NOT NULL,
+  updated_at timestamptz DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS products (
+  id serial PRIMARY KEY,
+  name text NOT NULL,
+  category text DEFAULT 'Lainnya' NOT NULL,
+  provider text DEFAULT '' NOT NULL,
+  cost_price bigint DEFAULT 0 NOT NULL,
+  sell_price bigint DEFAULT 0 NOT NULL,
+  stock integer DEFAULT 0 NOT NULL,
+  min_stock integer DEFAULT 3 NOT NULL,
+  active boolean DEFAULT true NOT NULL,
+  created_at timestamptz DEFAULT now() NOT NULL,
+  updated_at timestamptz DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sales (
+  id serial PRIMARY KEY,
+  product_id integer REFERENCES products(id) ON DELETE SET NULL,
+  product_name text NOT NULL,
+  qty integer NOT NULL CHECK (qty > 0),
+  unit_cost bigint DEFAULT 0 NOT NULL,
+  unit_price bigint DEFAULT 0 NOT NULL,
+  total bigint DEFAULT 0 NOT NULL,
+  note text DEFAULT '' NOT NULL,
+  created_by integer REFERENCES users(id),
+  created_by_name text DEFAULT '' NOT NULL,
+  created_at timestamptz DEFAULT now() NOT NULL,
+  edited_at timestamptz,
+  edited_by integer REFERENCES users(id),
+  edited_by_name text
+);
+
+CREATE TABLE IF NOT EXISTS stock_movements (
+  id serial PRIMARY KEY,
+  product_id integer REFERENCES products(id) ON DELETE SET NULL,
+  product_name text NOT NULL,
+  kind text NOT NULL CHECK (kind IN ('in', 'out', 'return', 'sale', 'sale_edit', 'sale_void', 'create', 'adjust')),
+  qty integer NOT NULL,
+  stock_before integer,
+  stock_after integer,
+  note text DEFAULT '' NOT NULL,
+  actor_id integer REFERENCES users(id),
+  actor_name text DEFAULT '' NOT NULL,
+  created_at timestamptz DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS activity_log (
+  id serial PRIMARY KEY,
+  actor_id integer REFERENCES users(id),
+  actor_name text DEFAULT '' NOT NULL,
+  action text NOT NULL,
+  detail text DEFAULT '' NOT NULL,
+  created_at timestamptz DEFAULT now() NOT NULL
+);

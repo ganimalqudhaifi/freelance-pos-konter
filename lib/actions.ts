@@ -207,33 +207,24 @@ export async function updateSaleAction(formData: FormData): Promise<Result> {
 
     const sale = (await sql`SELECT id, product_id, product_name, qty, unit_price, total, note FROM sales WHERE id=${id}`)[0];
     if (!sale) return { ok: false, error: 'Transaksi tidak ditemukan.' };
+    if (!sale.product_id) return { ok: false, error: 'Barang sudah dihapus, transaksi ini tidak bisa diubah.' };
     const delta = Number(sale.qty) - qty; // positive = stock returns to shelf
-    let updated = false;
-    if (sale.product_id) {
-      const rows = await sql`
-        WITH upd AS (
-          UPDATE products SET stock = stock + ${delta}, updated_at = now()
-          WHERE id = ${sale.product_id} AND stock + ${delta} >= 0
-          RETURNING id, name, stock AS stock_after
-        ), s AS (
-          UPDATE sales SET qty=${qty}, unit_price=${price}, total=${price * qty}, note=${note},
-            edited_at=now(), edited_by=${u.id}, edited_by_name=${u.name}
-          WHERE id=${id} AND EXISTS (SELECT 1 FROM upd)
-          RETURNING id
-        ), mv AS (
-          INSERT INTO stock_movements (product_id, product_name, kind, qty, stock_before, stock_after, note, actor_id, actor_name)
-          SELECT upd.id, upd.name, 'sale_edit', ${delta}, upd.stock_after - ${delta}, upd.stock_after, 'Edit transaksi #' || s.id, ${u.id}, ${u.name} FROM upd, s
-        )
-        SELECT s.id FROM s`;
-      updated = Boolean(rows[0]);
-    } else {
-      const rows = await sql`
+    const rows = await sql`
+      WITH upd AS (
+        UPDATE products SET stock = stock + ${delta}, updated_at = now()
+        WHERE id = ${sale.product_id} AND stock + ${delta} >= 0
+        RETURNING id, name, stock AS stock_after
+      ), s AS (
         UPDATE sales SET qty=${qty}, unit_price=${price}, total=${price * qty}, note=${note},
           edited_at=now(), edited_by=${u.id}, edited_by_name=${u.name}
-        WHERE id=${id} RETURNING id`;
-      updated = Boolean(rows[0]);
-    }
-    if (!updated) return { ok: false, error: 'Stok tidak cukup untuk perubahan jumlah ini.' };
+        WHERE id=${id} AND EXISTS (SELECT 1 FROM upd)
+        RETURNING id
+      ), mv AS (
+        INSERT INTO stock_movements (product_id, product_name, kind, qty, stock_before, stock_after, note, actor_id, actor_name)
+        SELECT upd.id, upd.name, 'sale_edit', ${delta}, upd.stock_after - ${delta}, upd.stock_after, 'Edit transaksi #' || s.id, ${u.id}, ${u.name} FROM upd, s
+      )
+      SELECT s.id FROM s`;
+    if (!rows[0]) return { ok: false, error: 'Stok tidak cukup untuk perubahan jumlah ini.' };
     await logActivity(u, 'edit_transaksi', `#${id} ${sale.product_name}: qty ${sale.qty} -> ${qty}, harga ${sale.unit_price} -> ${price}, total ${sale.total} -> ${price * qty}${note ? `, catatan: ${note}` : ''}`);
     refresh();
     return { ok: true, message: `Transaksi #${id} diperbarui.` };
@@ -260,7 +251,7 @@ export async function deleteSaleAction(id: number): Promise<Result> {
     await sql`DELETE FROM sales WHERE id=${id}`;
     await logActivity(u, 'hapus_transaksi', `#${id} ${sale.product_name} x${sale.qty} @ ${sale.unit_price} = ${sale.total} dihapus`);
     refresh();
-    return { ok: true, message: `Transaksi #${id} dihapus, stok dikembalikan.` };
+    return { ok: true, message: `Transaksi #${id} dihapus${sale.product_id ? ', stok dikembalikan.' : '.'}` };
   } catch (e) { return fail(e); }
 }
 

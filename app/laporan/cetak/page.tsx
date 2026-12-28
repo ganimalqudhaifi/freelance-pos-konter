@@ -58,7 +58,7 @@ export default async function CetakLaporanPage({ searchParams }: { searchParams:
 
           <section className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
             {[
-              ['Laba Kotor', rupiah(Number(summary.revenue))],
+              ['Total Omzet', rupiah(Number(summary.revenue))],
               ['Total Modal', rupiah(Number(summary.cost))],
               ['Laba Bersih', rupiah(Number(summary.profit))],
               ['Transaksi', `${summary.count} (${summary.units} unit)`],

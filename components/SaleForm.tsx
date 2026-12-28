@@ -115,7 +115,7 @@ export default function SaleForm({ products }: { products: Product[] }) {
           </Field>
           <Field label="Harga jual / unit">
             <input
-              name="unit_price" type="number" min={0} step={500} required
+              name="unit_price" type="number" min={0} step={1} required
               value={price} onChange={(e) => { const v = priceInput(e.target.value); if (v !== null) setPrice(v); }}
               placeholder={selected ? String(selected.sell_price) : '0'}
               className={inputCls}

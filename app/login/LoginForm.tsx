@@ -108,7 +108,7 @@ export default function LoginForm() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-medium text-slate-900">{d.role}</span>
-                    <span className="text-[11px] font-medium text-red-700 bg-red-100 rounded-full px-2 py-0.5">Isi otomatis</span>
+                    <span className="text-xs font-medium text-red-700 bg-red-100 rounded-full px-2 py-0.5">Isi otomatis</span>
                   </div>
                   <p className="text-xs text-slate-600 mt-0.5 font-mono break-all">{d.email} / {d.password}</p>
                   <p className="text-xs text-slate-500 mt-1">{d.desc}</p>

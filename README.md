@@ -11,7 +11,9 @@ npm install
 npm run dev
 ```
 
-Buka http://localhost:3000. Koneksi database ada di `.env.local` (`DATABASE_URL`, project Neon `pos-konter`).
+Buka http://localhost:3000. Salin `.env.example` ke `.env.local` lalu isi `DATABASE_URL` dengan connection string Neon Postgres. Untuk database baru, jalankan `scripts/schema.sql` sekali (mis. lewat SQL Editor Neon), lalu `npm run seed` untuk akun demo dan data awal.
+
+`npm test` menjalankan pemeriksaan aturan filter dan input jumlah (`verify/pos-rules-check.mjs`, `verify/filter-qty-check.mjs`). Pemeriksaan alur browser lengkap ada di skrip `.100x/`.
 
 ## Akun demo
 

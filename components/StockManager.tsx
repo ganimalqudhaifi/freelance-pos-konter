@@ -286,10 +286,10 @@ export default function StockManager({ products, isOwner }: { products: Product[
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Harga modal (Rp)">
-                <input type="number" required min={0} step={500} value={form.cost_price} onChange={(e) => setForm({ ...form, cost_price: e.target.value })} className={inputCls} />
+                <input type="number" required min={0} step={1} value={form.cost_price} onChange={(e) => setForm({ ...form, cost_price: e.target.value })} className={inputCls} />
               </Field>
               <Field label="Harga jual (Rp)">
-                <input type="number" required min={0} step={500} value={form.sell_price} onChange={(e) => setForm({ ...form, sell_price: e.target.value })} className={inputCls} />
+                <input type="number" required min={0} step={1} value={form.sell_price} onChange={(e) => setForm({ ...form, sell_price: e.target.value })} className={inputCls} />
               </Field>
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -320,7 +320,7 @@ export default function StockManager({ products, isOwner }: { products: Product[
       <Modal
         open={!!deleteTarget} onClose={() => setDeleteTarget(null)}
         title={deleteTarget ? `Hapus ${deleteTarget.name}?` : 'Hapus barang?'}
-        subtitle="Barang dihapus permanen dari daftar stok. Riwayat penjualan dan perubahan stok tetap tersimpan."
+        subtitle={deleteTarget ? `Barang dihapus permanen dari daftar stok. Stok tersisa (${deleteTarget.stock}) tidak lagi dihitung di nilai stok. Riwayat penjualan dan perubahan stok tetap tersimpan.` : undefined}
       >
         {deleteTarget && (
           <div className="space-y-4">
