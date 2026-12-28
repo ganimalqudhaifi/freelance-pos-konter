@@ -9,11 +9,13 @@ export default function Modal({
   open: boolean; onClose: () => void; title: string; subtitle?: string; children: ReactNode; wide?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeRef.current(); };
     document.addEventListener('keydown', onKey);
     const t = window.setTimeout(() => {
       const first = ref.current?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea, button');
@@ -24,7 +26,7 @@ export default function Modal({
       window.clearTimeout(t);
       prev?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
