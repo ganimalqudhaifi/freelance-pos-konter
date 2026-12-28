@@ -1,0 +1,120 @@
+$ node verify/pos-rules-check.mjs
+mutate pos-rules
+files lib/pos-rules.ts
+planted 84 edits, every one this command can make here.
+killed    67 (1 by a timeout). The check failed on a planted defect.
+survived  17. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     67 of 84 caught of the defects that ran, 79.8%. Without the 1 that only ran out of time: 66 of 84, 78.6%.
+
+survivors. Each is a defect the check did not notice.
+  lib/pos-rules.ts:1  word: 'Semua' becomes 'Aktif'
+  lib/pos-rules.ts:1  word: 'Semua' becomes 'Menipis'
+  lib/pos-rules.ts:1  word: 'Semua' becomes 'Nonaktif'
+  lib/pos-rules.ts:1  word: 'Aktif' becomes 'Semua'
+  lib/pos-rules.ts:1  word: 'Aktif' becomes 'Menipis'
+  lib/pos-rules.ts:1  word: 'Aktif' becomes 'Nonaktif'
+  lib/pos-rules.ts:1  word: 'Menipis' becomes 'Semua'
+  lib/pos-rules.ts:1  word: 'Menipis' becomes 'Aktif'
+  lib/pos-rules.ts:1  word: 'Menipis' becomes 'Nonaktif'
+  lib/pos-rules.ts:1  word: 'Nonaktif' becomes 'Semua'
+  lib/pos-rules.ts:1  word: 'Nonaktif' becomes 'Aktif'
+  lib/pos-rules.ts:1  word: 'Nonaktif' becomes 'Menipis'
+  lib/pos-rules.ts:21  operand: delete q &&
+  lib/pos-rules.ts:32  condition: !/^\d+$/.test(text) becomes false
+  lib/pos-rules.ts:34  compare: <= becomes <
+  lib/pos-rules.ts:46  condition: clicked === 'Semua' becomes false
+  lib/pos-rules.ts:53  compare: >= becomes >
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  survived  lib/pos-rules.ts:1  word: 'Semua' becomes 'Aktif'
+  survived  lib/pos-rules.ts:1  word: 'Semua' becomes 'Menipis'
+  survived  lib/pos-rules.ts:1  word: 'Semua' becomes 'Nonaktif'
+  survived  lib/pos-rules.ts:1  word: 'Aktif' becomes 'Semua'
+  survived  lib/pos-rules.ts:1  word: 'Aktif' becomes 'Menipis'
+  survived  lib/pos-rules.ts:1  word: 'Aktif' becomes 'Nonaktif'
+  survived  lib/pos-rules.ts:1  word: 'Menipis' becomes 'Semua'
+  survived  lib/pos-rules.ts:1  word: 'Menipis' becomes 'Aktif'
+  survived  lib/pos-rules.ts:1  word: 'Menipis' becomes 'Nonaktif'
+  survived  lib/pos-rules.ts:1  word: 'Nonaktif' becomes 'Semua'
+  survived  lib/pos-rules.ts:1  word: 'Nonaktif' becomes 'Aktif'
+  survived  lib/pos-rules.ts:1  word: 'Nonaktif' becomes 'Menipis'
+  killed    lib/pos-rules.ts:8  condition: status === 'Aktif' becomes true. exit 1
+  killed    lib/pos-rules.ts:8  condition: status === 'Aktif' becomes false. exit 1
+  killed    lib/pos-rules.ts:8  compare: === becomes !==. exit 1
+  killed    lib/pos-rules.ts:8  word: 'Aktif' becomes 'Semua'. exit 1
+  killed    lib/pos-rules.ts:8  word: 'Aktif' becomes 'Menipis'. exit 1
+  killed    lib/pos-rules.ts:8  word: 'Aktif' becomes 'Nonaktif'. exit 1
+  killed    lib/pos-rules.ts:9  condition: status === 'Nonaktif' becomes true. exit 1
+  killed    lib/pos-rules.ts:9  condition: status === 'Nonaktif' becomes false. exit 1
+  killed    lib/pos-rules.ts:9  compare: === becomes !==. exit 1
+  killed    lib/pos-rules.ts:9  word: 'Nonaktif' becomes 'Semua'. exit 1
+  killed    lib/pos-rules.ts:9  word: 'Nonaktif' becomes 'Aktif'. timed out after 27 s
+  killed    lib/pos-rules.ts:9  word: 'Nonaktif' becomes 'Menipis'. exit 1
+  killed    lib/pos-rules.ts:10  condition: status === 'Menipis' becomes true. exit 1
+  killed    lib/pos-rules.ts:10  condition: status === 'Menipis' becomes false. exit 1
+  killed    lib/pos-rules.ts:10  compare: === becomes !==. exit 1
+  killed    lib/pos-rules.ts:10  word: 'Menipis' becomes 'Semua'. exit 1
+  killed    lib/pos-rules.ts:10  word: 'Menipis' becomes 'Aktif'. exit 1
+  killed    lib/pos-rules.ts:10  word: 'Menipis' becomes 'Nonaktif'. exit 1
+  killed    lib/pos-rules.ts:10  logic: && becomes ||. exit 1
+  killed    lib/pos-rules.ts:10  compare: <= becomes <. exit 1
+  killed    lib/pos-rules.ts:11  boolean: true becomes false. exit 1
+  killed    lib/pos-rules.ts:14  compare: < becomes <=. exit 1
+  killed    lib/pos-rules.ts:14  compare: > becomes >=. exit 1
+  killed    lib/pos-rules.ts:19  condition: category !== 'Semua' && p.category !== category becomes true. exit 1
+  killed    lib/pos-rules.ts:19  condition: category !== 'Semua' && p.category !== category becomes false. exit 1
+  killed    lib/pos-rules.ts:19  operand: delete category !== 'Semua' &&. exit 1
+  killed    lib/pos-rules.ts:19  operand: delete && p.category !== category. exit 1
+  killed    lib/pos-rules.ts:19  compare: !== becomes ===. exit 1
+  killed    lib/pos-rules.ts:19  word: 'Semua' becomes 'Aktif'. exit 1
+  killed    lib/pos-rules.ts:19  word: 'Semua' becomes 'Menipis'. exit 1
+  killed    lib/pos-rules.ts:19  word: 'Semua' becomes 'Nonaktif'. exit 1
+  killed    lib/pos-rules.ts:19  logic: && becomes ||. exit 1
+  killed    lib/pos-rules.ts:19  compare: !== becomes ===. exit 1
+  killed    lib/pos-rules.ts:19  boolean: false becomes true. exit 1
+  killed    lib/pos-rules.ts:20  condition: !matchesStatus(p, status) becomes true. exit 1
+  killed    lib/pos-rules.ts:20  condition: !matchesStatus(p, status) becomes false. exit 1
+  killed    lib/pos-rules.ts:20  boolean: false becomes true. exit 1
+  killed    lib/pos-rules.ts:21  condition: q && !(p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)) becomes true. exit 1
+  killed    lib/pos-rules.ts:21  condition: q && !(p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)) becomes false. exit 1
+  survived  lib/pos-rules.ts:21  operand: delete q &&
+  killed    lib/pos-rules.ts:21  operand: delete && !(p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)). exit 1
+  killed    lib/pos-rules.ts:21  logic: && becomes ||. exit 1
+  killed    lib/pos-rules.ts:21  logic: || becomes &&. exit 1
+  killed    lib/pos-rules.ts:21  boolean: false becomes true. exit 1
+  killed    lib/pos-rules.ts:22  boolean: true becomes false. exit 1
+  killed    lib/pos-rules.ts:32  condition: !/^\d+$/.test(text) becomes true. exit 1
+  survived  lib/pos-rules.ts:32  condition: !/^\d+$/.test(text) becomes false
+  killed    lib/pos-rules.ts:32  boolean: false becomes true. exit 1
+  killed    lib/pos-rules.ts:34  compare: >= becomes >. exit 1
+  killed    lib/pos-rules.ts:34  number: 1 becomes 0. exit 1
+  killed    lib/pos-rules.ts:34  logic: && becomes ||. exit 1
+  killed    lib/pos-rules.ts:34  compare: === becomes !==. exit 1
+  killed    lib/pos-rules.ts:34  logic: || becomes &&. exit 1
+  survived  lib/pos-rules.ts:34  compare: <= becomes <
+  killed    lib/pos-rules.ts:46  condition: clicked === 'Semua' becomes true. exit 1
+  survived  lib/pos-rules.ts:46  condition: clicked === 'Semua' becomes false
+  killed    lib/pos-rules.ts:46  compare: === becomes !==. exit 1
+  killed    lib/pos-rules.ts:46  word: 'Semua' becomes 'Aktif'. exit 1
+  killed    lib/pos-rules.ts:46  word: 'Semua' becomes 'Menipis'. exit 1
+  killed    lib/pos-rules.ts:46  word: 'Semua' becomes 'Nonaktif'. exit 1
+  killed    lib/pos-rules.ts:46  word: 'Semua' becomes 'Aktif'. exit 1
+  killed    lib/pos-rules.ts:46  word: 'Semua' becomes 'Menipis'. exit 1
+  killed    lib/pos-rules.ts:46  word: 'Semua' becomes 'Nonaktif'. exit 1
+  killed    lib/pos-rules.ts:47  compare: === becomes !==. exit 1
+  killed    lib/pos-rules.ts:47  word: 'Semua' becomes 'Aktif'. exit 1
+  killed    lib/pos-rules.ts:47  word: 'Semua' becomes 'Menipis'. exit 1
+  killed    lib/pos-rules.ts:47  word: 'Semua' becomes 'Nonaktif'. exit 1
+  killed    lib/pos-rules.ts:52  logic: || becomes &&. exit 1
+  killed    lib/pos-rules.ts:52  number: 0 becomes 1. exit 1
+  killed    lib/pos-rules.ts:53  logic: && becomes ||. exit 1
+  survived  lib/pos-rules.ts:53  compare: >= becomes >
+  killed    lib/pos-rules.ts:53  number: 1 becomes 0. exit 1

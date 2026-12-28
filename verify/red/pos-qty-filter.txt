@@ -2,9 +2,9 @@
 # command: node verify/pos-rules-check.mjs
 # defect: lib/pos-rules.ts:8 condition: status === 'Aktif' becomes true
 # exit: 1
-# digest: 67e26336efc3d39a
+# digest: 7c87c88d55f387ed
 FAIL  pos-qty-filter. a planted defect made the check fail at lib/pos-rules.ts:8: condition: status === 'Aktif' becomes true (exit 1)
-(node:14652) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<project>/lib/pos-rules.ts is not specified and it doesn't parse as CommonJS.
+(node:14760) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<project>/lib/pos-rules.ts is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to \\?\<project>\package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)

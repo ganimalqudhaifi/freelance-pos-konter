@@ -22,3 +22,9 @@ ts	id	event	commit	hash	note	result
 2026-12-28T17:24:40Z	waived-components-stockmanager-tsx	waive	ddde258		Layout, copy and theme markup; their qty/filter logic is in lib/pos-rules.ts (checked by pos-qty-filter and pos-rules), verified in browser by .100x/e2e.mjs and .100x/e2e-delete.mjs	waived
 2026-12-28T17:24:40Z	waived-components-ui-tsx	waive	ddde258		Layout, copy and theme markup; their qty/filter logic is in lib/pos-rules.ts (checked by pos-qty-filter and pos-rules), verified in browser by .100x/e2e.mjs and .100x/e2e-delete.mjs	waived
 2026-12-28T17:24:46Z	waived-lib-actions-ts	waive	ddde258		Server actions run Neon SQL; qty parsing is delegated to parseQty in lib/pos-rules.ts (checked), and delete/stock flow is verified end to end against the live database in .100x/e2e-delete.mjs	waived
+2026-12-28T17:27:40Z	pos-qty-filter	mutate	609e67c	ced80cbd99badb98	killed 60, survived 24, invalid 0. 84 planted. Report in verify/mutation/pos-qty-filter.txt	killed 60 of 84
+2026-12-28T17:31:01Z	pos-rules	mutate	609e67c	ced80cbd99badb98	killed 60, survived 24, invalid 0. 84 planted. Report in verify/mutation/pos-rules.txt	killed 60 of 84
+2026-12-28T17:32:18Z	pos-qty-filter	run	609e67c	ced80cbd99badb98	exit 0, 6.7 s	holds
+2026-12-28T17:32:25Z	pos-rules	run	609e67c	ced80cbd99badb98	exit 0, 6.4 s	holds
+2026-12-28T17:42:20Z	pos-rules	mutate	609e67c	ced80cbd99badb98	killed 67 (1 by a timeout), survived 17, invalid 0. 84 planted. Report in verify/mutation/pos-rules.txt	killed 67 of 84
+2026-12-28T17:46:00Z	pos-qty-filter	run	609e67c	ced80cbd99badb98	exit 0, 6 s	holds

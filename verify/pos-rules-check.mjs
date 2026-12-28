@@ -87,7 +87,7 @@ const model = {
     },
     {
       name: 'typeQty',
-      params: () => ['', '0', '2', '12', '-1', '1.5', 'abc'],
+      params: () => ['', '0', '2', '5', '12', '-1', '1.5', 'abc'],
       pre: (s, p) => !s.submitted && typeof p === 'string' && specDigits(p),
       apply: (s, p) => {
         const v = qtyInput(p);
@@ -112,13 +112,25 @@ const model = {
       params: () => [undefined],
       pre: (s) => !s.submitted && specQty(s.qty, s.max) && specPrice(s.price),
       apply: (s) => {
-        if (s.submitted || !specQty(s.qty, s.max) || !specPrice(s.price)) throw new Error('submit is disabled');
+        if (s.submitted || !qtyOk(s.qty, s.max) || !priceOk(s.price)) throw new Error('submit is disabled');
         return { ...s, submitted: true, total: Number(s.qty) * Number(s.price) };
       },
       post: [
         (b, a) => a.submitted === true || 'submit must mark submitted',
         (b, a) => a.total === Number(b.qty) * Number(b.price) || 'total must be qty times price',
       ],
+    },
+    {
+      name: 'checkGates',
+      params: () => ['', '0', '1', '5', '12', '-1', '1.5', 'abc', '007'],
+      pre: (s, p) => typeof p === 'string',
+      apply: (s, p) => {
+        if (typeof p !== 'string') throw new Error('gate needs text');
+        if (qtyOk(p, 5) !== specQty(p, 5)) throw new Error('qtyOk disagrees with the spec on ' + p);
+        if (priceOk(p) !== specPrice(p)) throw new Error('priceOk disagrees with the spec on ' + p);
+        return { ...s };
+      },
+      post: (b, a, p) => (qtyOk(p, 5) === specQty(p, 5) && priceOk(p) === specPrice(p)) || 'gate functions disagree with the spec on ' + p,
     },
     {
       name: 'resetForm',
@@ -135,7 +147,7 @@ const model = {
     },
     {
       name: 'serverQty',
-      params: () => ['', '0', '2', '12', '-3', '1.5', 'abc'],
+      params: () => ['', '0', '1', '2', '12', '-3', '1.5', 'abc'],
       pre: (s, p) => !s.submitted && specServerQty(p) !== null,
       apply: (s, p) => {
         const n = parseQty(p);
