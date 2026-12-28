@@ -2,10 +2,10 @@ $ node verify/pos-rules-check.mjs
 mutate pos-rules
 files lib/pos-rules.ts
 planted 84 edits, every one this command can make here.
-killed    67 (1 by a timeout). The check failed on a planted defect.
-survived  17. The check passed with the defect in place.
+killed    70. The check failed on a planted defect.
+survived  14. The check passed with the defect in place.
 invalid   0. The edit left code that does not parse, so it was not run.
-score     67 of 84 caught of the defects that ran, 79.8%. Without the 1 that only ran out of time: 66 of 84, 78.6%.
+score     70 of 84 caught of the defects that ran, 83.3%.
 
 survivors. Each is a defect the check did not notice.
   lib/pos-rules.ts:1  word: 'Semua' becomes 'Aktif'
@@ -21,10 +21,7 @@ survivors. Each is a defect the check did not notice.
   lib/pos-rules.ts:1  word: 'Nonaktif' becomes 'Aktif'
   lib/pos-rules.ts:1  word: 'Nonaktif' becomes 'Menipis'
   lib/pos-rules.ts:21  operand: delete q &&
-  lib/pos-rules.ts:32  condition: !/^\d+$/.test(text) becomes false
-  lib/pos-rules.ts:34  compare: <= becomes <
   lib/pos-rules.ts:46  condition: clicked === 'Semua' becomes false
-  lib/pos-rules.ts:53  compare: >= becomes >
 
 next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
 
@@ -56,7 +53,7 @@ every defect
   killed    lib/pos-rules.ts:9  condition: status === 'Nonaktif' becomes false. exit 1
   killed    lib/pos-rules.ts:9  compare: === becomes !==. exit 1
   killed    lib/pos-rules.ts:9  word: 'Nonaktif' becomes 'Semua'. exit 1
-  killed    lib/pos-rules.ts:9  word: 'Nonaktif' becomes 'Aktif'. timed out after 27 s
+  killed    lib/pos-rules.ts:9  word: 'Nonaktif' becomes 'Aktif'. exit 1
   killed    lib/pos-rules.ts:9  word: 'Nonaktif' becomes 'Menipis'. exit 1
   killed    lib/pos-rules.ts:10  condition: status === 'Menipis' becomes true. exit 1
   killed    lib/pos-rules.ts:10  condition: status === 'Menipis' becomes false. exit 1
@@ -92,14 +89,14 @@ every defect
   killed    lib/pos-rules.ts:21  boolean: false becomes true. exit 1
   killed    lib/pos-rules.ts:22  boolean: true becomes false. exit 1
   killed    lib/pos-rules.ts:32  condition: !/^\d+$/.test(text) becomes true. exit 1
-  survived  lib/pos-rules.ts:32  condition: !/^\d+$/.test(text) becomes false
+  killed    lib/pos-rules.ts:32  condition: !/^\d+$/.test(text) becomes false. exit 1
   killed    lib/pos-rules.ts:32  boolean: false becomes true. exit 1
   killed    lib/pos-rules.ts:34  compare: >= becomes >. exit 1
   killed    lib/pos-rules.ts:34  number: 1 becomes 0. exit 1
   killed    lib/pos-rules.ts:34  logic: && becomes ||. exit 1
   killed    lib/pos-rules.ts:34  compare: === becomes !==. exit 1
   killed    lib/pos-rules.ts:34  logic: || becomes &&. exit 1
-  survived  lib/pos-rules.ts:34  compare: <= becomes <
+  killed    lib/pos-rules.ts:34  compare: <= becomes <. exit 1
   killed    lib/pos-rules.ts:46  condition: clicked === 'Semua' becomes true. exit 1
   survived  lib/pos-rules.ts:46  condition: clicked === 'Semua' becomes false
   killed    lib/pos-rules.ts:46  compare: === becomes !==. exit 1
@@ -116,5 +113,5 @@ every defect
   killed    lib/pos-rules.ts:52  logic: || becomes &&. exit 1
   killed    lib/pos-rules.ts:52  number: 0 becomes 1. exit 1
   killed    lib/pos-rules.ts:53  logic: && becomes ||. exit 1
-  survived  lib/pos-rules.ts:53  compare: >= becomes >
+  killed    lib/pos-rules.ts:53  compare: >= becomes >. exit 1
   killed    lib/pos-rules.ts:53  number: 1 becomes 0. exit 1

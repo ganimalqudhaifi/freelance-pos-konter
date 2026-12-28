@@ -2,54 +2,58 @@
 # command: node verify/pos-rules-check.mjs
 # defect: lib/pos-rules.ts:8 condition: status === 'Aktif' becomes true
 # exit: 1
-# digest: fe55eec63057ee8e
+# digest: 58a0b210596b9374
 FAIL  pos-rules. a planted defect made the check fail at lib/pos-rules.ts:8: condition: status === 'Aktif' becomes true (exit 1)
-(node:15424) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<project>/lib/pos-rules.ts is not specified and it doesn't parse as CommonJS.
+(node:7608) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<project>/lib/pos-rules.ts is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to \\?\<project>\package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
-Model POS stock filter, qty/price input and submit gates. 1617 states, 31605 transitions, deepest path 6.
+Model POS stock filter, qty/price input and submit gates. 2352 states, 69384 transitions, deepest path 7.
 Exhaustive. Every reachable state was visited, so a pass is a proof for this model and these bounds.
   assumes six fixed products represent the stock list (includes stock == min_stock and inactive low-stock rows); database rows, React rendering, network and concurrent users are left out
   assumes filter, status toggle, qty/price gates and server qty parse are compared against independent specs written in this checker
   assumes server SQL (stock never negative, atomic decrement) is outside this model
   assumes liveness assumes the owner can reset a submitted form and does so
-FAIL  inv:visible-matches-spec. visible list drifted from the filter spec (and 461 more). Steps: pickStatus("Semua").
-pass  inv:submitted-is-valid. 1617 states checked, exhaustive
-pass  inv:total-is-product. 1617 states checked, exhaustive
-pass  guard:pickStatus. 6468 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
-FAIL  post:pickStatus. visible ids must equal the independent filter spec (and 1880 more). Steps: pickStatus("Semua").
-pass  pinned:pickStatus. status, visible pinned on 2000 of 6468 transitions. Each was asked against up to 10 other values, a sample and not a proof
+FAIL  inv:visible-matches-spec. visible list drifted from the filter spec (and 671 more). Steps: pickStatus("Semua").
+pass  inv:submitted-is-valid. 2352 states checked, exhaustive
+pass  inv:total-is-product. 2352 states checked, exhaustive
+pass  guard:pickStatus. 9408 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+FAIL  post:pickStatus. visible ids must equal the independent filter spec (and 2735 more). Steps: pickStatus("Semua").
+pass  pinned:pickStatus. status, visible pinned on 2000 of 9408 transitions. Each was asked against up to 10 other values, a sample and not a proof
 pass  values:pickStatus. tried ["Semua","Aktif","Menipis","Nonaktif"]. They are not all numbers, so zero, a negative and a fraction are not asked for
-pass  guard:pickCategory. 4851 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
-FAIL  post:pickCategory. visible ids must equal the independent filter spec (and 1484 more). Steps: pickCategory("Semua").
-pass  pinned:pickCategory. category, visible pinned on 2000 of 4851 transitions. Each was asked against up to 10 other values, a sample and not a proof
+pass  guard:pickCategory. 7056 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+FAIL  post:pickCategory. visible ids must equal the independent filter spec (and 2159 more). Steps: pickCategory("Semua").
+pass  pinned:pickCategory. category, visible pinned on 2000 of 7056 transitions. Each was asked against up to 10 other values, a sample and not a proof
 pass  values:pickCategory. tried ["Semua","VOCER","AKSESORIS"]. They are not all numbers, so zero, a negative and a fraction are not asked for
-pass  guard:search. 6468 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
-FAIL  post:search. visible ids must equal the independent filter spec (and 1880 more). Steps: search("").
-pass  pinned:search. query, visible pinned on 2000 of 6468 transitions. Each was asked against up to 10 other values, a sample and not a proof
+pass  guard:search. 9408 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+FAIL  post:search. visible ids must equal the independent filter spec (and 2735 more). Steps: search("").
+pass  pinned:search. query, visible pinned on 2000 of 9408 transitions. Each was asked against up to 10 other values, a sample and not a proof
 pass  values:search. tried ["","telkomsel","usb","zzz"]. They are not all numbers, so zero, a negative and a fraction are not asked for
-pass  guard:typeQty. 11319 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
-pass  post:typeQty. 5292 transitions checked, exhaustive
-pass  pinned:typeQty. qty pinned on 2000 of 5292 transitions. Each was asked against up to 8 other values, a sample and not a proof
-pass  values:typeQty. tried ["","0","2","12","-1","1.5","abc"]. They are not all numbers, so zero, a negative and a fraction are not asked for
-pass  guard:typePrice. 8085 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
-pass  post:typePrice. 3969 transitions checked, exhaustive
-pass  pinned:typePrice. price pinned on 2000 of 3969 transitions. Each was asked against up to 6 other values, a sample and not a proof
+pass  guard:typeQty. 18816 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:typeQty. 8820 transitions checked, exhaustive
+pass  pinned:typeQty. qty pinned on 2000 of 8820 transitions. Each was asked against up to 9 other values, a sample and not a proof
+pass  values:typeQty. tried ["","0","2","5","12","-1","1.5","abc"]. They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  guard:typePrice. 11760 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:typePrice. 5292 transitions checked, exhaustive
+pass  pinned:typePrice. price pinned on 2000 of 5292 transitions. Each was asked against up to 6 other values, a sample and not a proof
 pass  values:typePrice. tried ["","0","5000","-5","abc"]. They are not all numbers, so zero, a negative and a fraction are not asked for
-pass  guard:submitSale. 1617 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
-pass  post:submitSale. 294 transitions checked, exhaustive
-pass  pinned:submitSale. submitted, total pinned. Each was asked against up to 4 other values, a sample and not a proof
+pass  guard:submitSale. 2352 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:submitSale. 588 transitions checked, exhaustive
+pass  pinned:submitSale. submitted, total pinned. Each was asked against up to 5 other values, a sample and not a proof
 pass  values:submitSale. tried [null]. They are not all numbers, so zero, a negative and a fraction are not asked for
-pass  guard:resetForm. 1617 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
-pass  post:resetForm. 294 transitions checked, exhaustive
-pass  pinned:resetForm. submitted, total pinned. Each was asked against up to 4 other values, a sample and not a proof
+pass  guard:checkGates. 21168 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:checkGates. 21168 transitions checked, exhaustive
+pass  pinned:checkGates. every transition was already rejected by a postcondition or an invariant, so no field was asked about
+pass  values:checkGates. tried ["","0","1","5","12","-1","1.5","abc","007"]. They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  guard:resetForm. 2352 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:resetForm. 588 transitions checked, exhaustive
+pass  pinned:resetForm. submitted, total pinned. Each was asked against up to 5 other values, a sample and not a proof
 pass  values:resetForm. tried [null]. They are not all numbers, so zero, a negative and a fraction are not asked for
-pass  guard:serverQty. 11319 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
-pass  post:serverQty. 3969 transitions checked, exhaustive
-pass  pinned:serverQty. qty, serverOk pinned on 2000 of 3969 transitions. Each was asked against up to 9 other values, a sample and not a proof
-pass  values:serverQty. tried ["","0","2","12","-3","1.5","abc"]. They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  guard:serverQty. 18816 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:serverQty. 7056 transitions checked, exhaustive
+pass  pinned:serverQty. serverOk, qty pinned on 2000 of 7056 transitions. Each was asked against up to 10 other values, a sample and not a proof
+pass  values:serverQty. tried ["","0","1","2","12","-3","1.5","abc"]. They are not all numbers, so zero, a negative and a fraction are not asked for
 pass  pure. no apply changed its input
 pass  deadlock. every state has a step or is a stopping point, exhaustive
-pass  coverage. every step was possible somewhere, 8 of 8
-pass  live:submitted-form-can-reset. holds from 294 states under strong fairness, exhaustive
+pass  coverage. every step was possible somewhere, 9 of 9
+pass  live:submitted-form-can-reset. holds from 588 states under strong fairness, exhaustive
