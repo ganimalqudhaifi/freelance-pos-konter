@@ -1,0 +1,764 @@
+[
+ {
+  "category": "TELKOMSEL",
+  "name": "KP. TSEL 5 GB",
+  "cost": 28000,
+  "sell": 33000
+ },
+ {
+  "category": "TELKOMSEL",
+  "name": "KP. TSEL 7 GB",
+  "cost": 35000,
+  "sell": 40000
+ },
+ {
+  "category": "TELKOMSEL",
+  "name": "KP. TSEL 10 GB",
+  "cost": 44000,
+  "sell": 50000
+ },
+ {
+  "category": "TELKOMSEL",
+  "name": "KP. TSEL 25 GB",
+  "cost": 65000,
+  "sell": 70000
+ },
+ {
+  "category": "TELKOMSEL",
+  "name": "KP. TSEL 40 GB",
+  "cost": 79000,
+  "sell": 85000
+ },
+ {
+  "category": "TELKOMSEL",
+  "name": "KP. TSEL 50 GB",
+  "cost": 89000,
+  "sell": 95000
+ },
+ {
+  "category": "TELKOMSEL",
+  "name": "KP. TSEL PERDANA",
+  "cost": 21000,
+  "sell": 25000
+ },
+ {
+  "category": "TELKOMSEL",
+  "name": "KP. TSEL BY U 7 GB",
+  "cost": 37000,
+  "sell": 43000
+ },
+ {
+  "category": "VOCER TELKOMSEL HARIAN",
+  "name": "V. TELKOMSEL 4 GB (7 GB) / 1 HARI",
+  "cost": 8500,
+  "sell": 10000
+ },
+ {
+  "category": "VOCER TELKOMSEL HARIAN",
+  "name": "V. TELKOMSEL 7 / 2 HARI",
+  "cost": 11500,
+  "sell": 13000
+ },
+ {
+  "category": "VOCER TELKOMSEL HARIAN",
+  "name": "V. TELKOMSEL 7 / 3 HARI",
+  "cost": 13500,
+  "sell": 15000
+ },
+ {
+  "category": "VOCER TELKOMSEL HARIAN",
+  "name": "V. TELKOMSEL 3 GB (4 GB) / 5 HARI",
+  "cost": 14000,
+  "sell": 17000
+ },
+ {
+  "category": "VOCER TELKOMSEL HARIAN",
+  "name": "V. TELKOMSEL 7 GB / 5 HARI",
+  "cost": 15500,
+  "sell": 18000
+ },
+ {
+  "category": "VOCER TELKOMSEL HARIAN",
+  "name": "V. TELKOMSEL 5 GB (11 GB) / 5 HARI",
+  "cost": 24000,
+  "sell": 28000
+ },
+ {
+  "category": "VOCER TELKOMSEL HARIAN",
+  "name": "V. TELKOMSEL 5 GB (7 GB) / 7 HARI",
+  "cost": 21000,
+  "sell": 23000
+ },
+ {
+  "category": "VOCER TELKOMSEL HARIAN",
+  "name": "V. TELKOMSEL 9 GB (11 GB) / 7 HARI",
+  "cost": 28500,
+  "sell": 32000
+ },
+ {
+  "category": "VOCER TELKOMSEL BULANAN",
+  "name": "V. TELKOMSEL 10 GB",
+  "cost": 45000,
+  "sell": 50000
+ },
+ {
+  "category": "VOCER TELKOMSEL BULANAN",
+  "name": "V. TELKOMSEL 17 GB",
+  "cost": 55000,
+  "sell": 60000
+ },
+ {
+  "category": "VOCER TELKOMSEL BULANAN",
+  "name": "V. TELKOMSEL 28 GB",
+  "cost": 69000,
+  "sell": 75000
+ },
+ {
+  "category": "VOCER TELKOMSEL BULANAN",
+  "name": "V. TELKOMSEL 50 GB",
+  "cost": 94000,
+  "sell": 100000
+ },
+ {
+  "category": "VOCER TELKOMSEL BY-U",
+  "name": "V. TELKOMSEL 10 GB / 1 HARI",
+  "cost": 9000,
+  "sell": 10000
+ },
+ {
+  "category": "VOCER TELKOMSEL BY-U",
+  "name": "V. TELKOMSEL 12 GB / 7 HARI",
+  "cost": 23000,
+  "sell": 25000
+ },
+ {
+  "category": "VOCER TELKOMSEL BY-U",
+  "name": "V. TELKOMSEL 11 GB / 28 HARI",
+  "cost": 43000,
+  "sell": 48000
+ },
+ {
+  "category": "KP. INDOSAT",
+  "name": "INDOSAT 3 GB",
+  "cost": 20000,
+  "sell": 25000
+ },
+ {
+  "category": "KP. INDOSAT",
+  "name": "INDOSAT 10 GB",
+  "cost": 27000,
+  "sell": 33000
+ },
+ {
+  "category": "KP. INDOSAT",
+  "name": "INDOSAT 19 GB",
+  "cost": 46000,
+  "sell": 53000
+ },
+ {
+  "category": "KP. INDOSAT",
+  "name": "INDOSAT 40 GB",
+  "cost": 66000,
+  "sell": 73000
+ },
+ {
+  "category": "VOCER INDOSAT HARIAN",
+  "name": "V. INDOSAT 2 GB (5 GB) / 1 HARI",
+  "cost": 8000,
+  "sell": 9000
+ },
+ {
+  "category": "VOCER INDOSAT HARIAN",
+  "name": "V. INDOSAT 5 GB (8 GB) / 2 HARI",
+  "cost": 11000,
+  "sell": 13000
+ },
+ {
+  "category": "VOCER INDOSAT HARIAN",
+  "name": "V. INDOSAT 2,5 GB (6 GB) / 5 HARI",
+  "cost": 16000,
+  "sell": 18000
+ },
+ {
+  "category": "VOCER INDOSAT HARIAN",
+  "name": "V. INDOSAT 8 GB / 5 HARI",
+  "cost": 19000,
+  "sell": 22000
+ },
+ {
+  "category": "VOCER INDOSAT HARIAN",
+  "name": "V. INDOSAT 5 GB (10 GB) / 5 HARI",
+  "cost": 19500,
+  "sell": 23000
+ },
+ {
+  "category": "VOCER INDOSAT HARIAN",
+  "name": "V. INDOSAT 7 GB (13 GB) / 7 HARI",
+  "cost": 24000,
+  "sell": 28000
+ },
+ {
+  "category": "VOCER INDOSAT HARIAN",
+  "name": "V. INDOSAT 15 GB (22 GB) / 7 HARI",
+  "cost": 31500,
+  "sell": 35000
+ },
+ {
+  "category": "VOCER INDOSAT BULANAN",
+  "name": "V. INDOSAT F 8 GB / 14H",
+  "cost": 28000,
+  "sell": 32000
+ },
+ {
+  "category": "VOCER INDOSAT BULANAN",
+  "name": "V. INDOSAT F 7 GB / 28H",
+  "cost": 36000,
+  "sell": 40000
+ },
+ {
+  "category": "VOCER INDOSAT BULANAN",
+  "name": "V. INDOSAT F 9 GB / 28H",
+  "cost": 39000,
+  "sell": 45000
+ },
+ {
+  "category": "VOCER INDOSAT BULANAN",
+  "name": "V. INDOSAT F 15 GB / 28H",
+  "cost": 48000,
+  "sell": 53000
+ },
+ {
+  "category": "VOCER INDOSAT BULANAN",
+  "name": "V. INDOSAT F 22 GB / 28H",
+  "cost": 59000,
+  "sell": 63000
+ },
+ {
+  "category": "VOCER INDOSAT BULANAN",
+  "name": "V. INDOSAT F 28 GB / 28H",
+  "cost": 69000,
+  "sell": 73000
+ },
+ {
+  "category": "VOCER INDOSAT BULANAN",
+  "name": "V. INDOSAT F 36 GB / 28H",
+  "cost": 78000,
+  "sell": 83000
+ },
+ {
+  "category": "VOCER INDOSAT BULANAN",
+  "name": "V. INDOSAT F 66 GB / 28H",
+  "cost": 98000,
+  "sell": 105000
+ },
+ {
+  "category": "V. INDOSAT UNLIMITED",
+  "name": "V. INDOSAT 3 GB UNL",
+  "cost": 84000,
+  "sell": 90000
+ },
+ {
+  "category": "V. INDOSAT UNLIMITED",
+  "name": "V. INDOSAT 7 GB UNL",
+  "cost": 108000,
+  "sell": 110000
+ },
+ {
+  "category": "KP. AXIS",
+  "name": "AXIS 3 GB",
+  "cost": 20000,
+  "sell": 25000
+ },
+ {
+  "category": "KP. AXIS",
+  "name": "AXIS 6 GB",
+  "cost": 36000,
+  "sell": 40000
+ },
+ {
+  "category": "KP. AXIS",
+  "name": "AXIS 3 GB (10 GB)",
+  "cost": 44000,
+  "sell": 50000
+ },
+ {
+  "category": "KP. AXIS",
+  "name": "AXIS 5 GB (13 GB)",
+  "cost": 47000,
+  "sell": 55000
+ },
+ {
+  "category": "VOCER AXIS HARIAN",
+  "name": "V. AXIS 2 GB (10 GB) / 1 HARI",
+  "cost": 9000,
+  "sell": 10000
+ },
+ {
+  "category": "VOCER AXIS HARIAN",
+  "name": "V. AXIS 5 GB (7,5 GB) / 2 HARI",
+  "cost": 13000,
+  "sell": 15000
+ },
+ {
+  "category": "VOCER AXIS HARIAN",
+  "name": "V. AXIS 3 GB (4 GB) / 3 HARI",
+  "cost": 12000,
+  "sell": 14000
+ },
+ {
+  "category": "VOCER AXIS HARIAN",
+  "name": "V. AXIS 5 GB (6,5 GB) / 3 HARI",
+  "cost": 13500,
+  "sell": 16000
+ },
+ {
+  "category": "VOCER AXIS HARIAN",
+  "name": "V. AXIS 4,5 GB (6 GB) / 5 HARI",
+  "cost": 15500,
+  "sell": 18000
+ },
+ {
+  "category": "VOCER AXIS HARIAN",
+  "name": "V. AXIS 5,5 GB (9 GB) / 5 HARI",
+  "cost": 18500,
+  "sell": 22000
+ },
+ {
+  "category": "VOCER AXIS HARIAN",
+  "name": "V. AXIS 16 GB / 5 HARI",
+  "cost": 23500,
+  "sell": 27000
+ },
+ {
+  "category": "VOCER AXIS HARIAN",
+  "name": "V. AXIS 7,5 GB (16 GB) / 7HARI",
+  "cost": 28500,
+  "sell": 32000
+ },
+ {
+  "category": "VOCER AXIS HARIAN",
+  "name": "V. AXIS 8 GB (11 GB) / 14 HARI",
+  "cost": 33500,
+  "sell": 37000
+ },
+ {
+  "category": "VOCER AXIS HARIAN",
+  "name": "V. AXIS 25 GB (29 GB) / 14 HARI",
+  "cost": 46500,
+  "sell": 50000
+ },
+ {
+  "category": "VOCER AXIS BULANAN",
+  "name": "V. AXIS 7 GB",
+  "cost": 34500,
+  "sell": 38000
+ },
+ {
+  "category": "VOCER AXIS BULANAN",
+  "name": "V. AXIS 5,5 GB (10 GB)",
+  "cost": 42000,
+  "sell": 47000
+ },
+ {
+  "category": "VOCER AXIS BULANAN",
+  "name": "V. AXIS 8 GB (15 GB)",
+  "cost": 47000,
+  "sell": 55000
+ },
+ {
+  "category": "KP. XL",
+  "name": "XL. 3 GB",
+  "cost": 15000,
+  "sell": 20000
+ },
+ {
+  "category": "KP. XL",
+  "name": "XL. 10 GB",
+  "cost": 30000,
+  "sell": 35000
+ },
+ {
+  "category": "KP. XL",
+  "name": "XL. 23 GB",
+  "cost": 48000,
+  "sell": 55000
+ },
+ {
+  "category": "KP. XL",
+  "name": "XL. 40 GB",
+  "cost": 62000,
+  "sell": 67000
+ },
+ {
+  "category": "KP. XL",
+  "name": "XL. 100 GB",
+  "cost": 95000,
+  "sell": 105000
+ },
+ {
+  "category": "VOCER. XL",
+  "name": "V. XL 6 GB (7 GB) / 2 HARI",
+  "cost": 11500,
+  "sell": 13000
+ },
+ {
+  "category": "VOCER. XL",
+  "name": "V. XL 3 GB (6,5 GB) / 3 HARI",
+  "cost": 13500,
+  "sell": 15000
+ },
+ {
+  "category": "VOCER. XL",
+  "name": "V. XL 5 GB (7 GB) / 10 HARI",
+  "cost": 22000,
+  "sell": 25000
+ },
+ {
+  "category": "VOCER. XL",
+  "name": "V. XL 6,5 GB (9 GB) / 10 HARI",
+  "cost": 24500,
+  "sell": 28000
+ },
+ {
+  "category": "VOCER. XL MINI",
+  "name": "V. XL 3 GB (8 GB) / 1 HARI",
+  "cost": 9000,
+  "sell": 10000
+ },
+ {
+  "category": "VOCER. XL MINI",
+  "name": "V. XL 6 GB (10 GB) / 3 HARI",
+  "cost": 16000,
+  "sell": 18000
+ },
+ {
+  "category": "VOCER. XL MINI",
+  "name": "V. XL 4 GB (7 GB) / 5 HARI",
+  "cost": 16000,
+  "sell": 18000
+ },
+ {
+  "category": "VOCER. XL MINI",
+  "name": "V. XL 8 GB (10 GB) / 5 HARI",
+  "cost": 19000,
+  "sell": 22000
+ },
+ {
+  "category": "VOCER. XL MINI",
+  "name": "V. XL 6 GB (7,5 GB) / 7 HARI",
+  "cost": 20000,
+  "sell": 23000
+ },
+ {
+  "category": "VOCER. XL MINI",
+  "name": "V. XL 10 GB (12 GB) / 7 HARI",
+  "cost": 25000,
+  "sell": 28000
+ },
+ {
+  "category": "VOCER. XL MINI",
+  "name": "V. XL 15 GB (21 GB) / 7 HARI",
+  "cost": 30500,
+  "sell": 33000
+ },
+ {
+  "category": "VOCER. XL MINI",
+  "name": "V. XL 8 GB (10 GB) / 14 HARI",
+  "cost": 28500,
+  "sell": 32000
+ },
+ {
+  "category": "VOCER. XL MINI",
+  "name": "V. XL 15 GB (17 GB) / 14 HARI",
+  "cost": 37000,
+  "sell": 40000
+ },
+ {
+  "category": "VOCER. XL BULANAN",
+  "name": "V. XL 7 GB",
+  "cost": 34500,
+  "sell": 40000
+ },
+ {
+  "category": "VOCER. XL BULANAN",
+  "name": "V. XL 10 GB",
+  "cost": 42000,
+  "sell": 47000
+ },
+ {
+  "category": "VOCER. XL BULANAN",
+  "name": "V. XL 15 GB",
+  "cost": 47000,
+  "sell": 52000
+ },
+ {
+  "category": "VOCER. XL BULANAN",
+  "name": "V. XL 22 GB",
+  "cost": 56500,
+  "sell": 62000
+ },
+ {
+  "category": "VOCER. XL BULANAN",
+  "name": "V. XL 28 GB",
+  "cost": 66000,
+  "sell": 70000
+ },
+ {
+  "category": "VOCER. XL BULANAN",
+  "name": "V. XL 36 GB",
+  "cost": 75000,
+  "sell": 80000
+ },
+ {
+  "category": "VOCER. XL BULANAN",
+  "name": "V. XL 46 GB",
+  "cost": 84500,
+  "sell": 90000
+ },
+ {
+  "category": "KP. SMARTFREN",
+  "name": "SMART 3 GB NONSTOP",
+  "cost": 16000,
+  "sell": 20000
+ },
+ {
+  "category": "KP. SMARTFREN",
+  "name": "SMART 1 GB / 14 HARI",
+  "cost": 35000,
+  "sell": 40000
+ },
+ {
+  "category": "KP. SMARTFREN",
+  "name": "SMART 7 GB",
+  "cost": 35000,
+  "sell": 40000
+ },
+ {
+  "category": "KP. SMARTFREN",
+  "name": "SMART 10 GB",
+  "cost": 40000,
+  "sell": 45000
+ },
+ {
+  "category": "KP. SMARTFREN",
+  "name": "SMART 24 GB",
+  "cost": 60000,
+  "sell": 65000
+ },
+ {
+  "category": "KP. SMARTFREN",
+  "name": "SMART UNLI LITE (1 GB)",
+  "cost": 70000,
+  "sell": 75000
+ },
+ {
+  "category": "KP. SMARTFREN",
+  "name": "SMART UNLI MAXI (2 GB)",
+  "cost": 99000,
+  "sell": 105000
+ },
+ {
+  "category": "VOCER SMARTFREN",
+  "name": "V. SMART 2 GB NONSTOP",
+  "cost": 13000,
+  "sell": 15000
+ },
+ {
+  "category": "VOCER SMARTFREN",
+  "name": "V. SMART 7,5 GB NONSTOP",
+  "cost": 22000,
+  "sell": 25000
+ },
+ {
+  "category": "VOCER SMARTFREN",
+  "name": "V. SMART 7 GB NONSTOP",
+  "cost": 35500,
+  "sell": 40000
+ },
+ {
+  "category": "VOCER SMARTFREN",
+  "name": "V. SMART 9 GB NONSTOP",
+  "cost": 39000,
+  "sell": 45000
+ },
+ {
+  "category": "VOCER SMARTFREN",
+  "name": "V. SMART 22 GB NONSTOP",
+  "cost": 58500,
+  "sell": 63000
+ },
+ {
+  "category": "VOCER SMARTFREN",
+  "name": "V. SMART 30 GB NONSTOP",
+  "cost": 68500,
+  "sell": 75000
+ },
+ {
+  "category": "VOCER SMARTFREN",
+  "name": "V. SMART 100 GB NONSTOP",
+  "cost": 121000,
+  "sell": 130000
+ },
+ {
+  "category": "VOCER SMARTFREN",
+  "name": "V. SMART 150 GB NONSTOP",
+  "cost": 145000,
+  "sell": 150000
+ },
+ {
+  "category": "VOCER SMARTFREN",
+  "name": "V. SMART UNLIMITED LITE (1,5 GB)",
+  "cost": 80000,
+  "sell": 85000
+ },
+ {
+  "category": "VOCER SMARTFREN",
+  "name": "V. SMART UNLIMITED MAXI (2 GB)",
+  "cost": 93000,
+  "sell": 98000
+ },
+ {
+  "category": "VOCER SMARTFREN",
+  "name": "V. SMART UNLIMITED 7 HARI (1GB)",
+  "cost": 20000,
+  "sell": 25000
+ },
+ {
+  "category": "VOCER SMARTFREN",
+  "name": "V. SMART UNLIMITED 7 HARI (2 GB)",
+  "cost": 24500,
+  "sell": 30000
+ },
+ {
+  "category": "VOCER SMARTFREN",
+  "name": "V. SMART 10 GB / 1 HARI",
+  "cost": 9000,
+  "sell": 10000
+ },
+ {
+  "category": "VOCER SMARTFREN",
+  "name": "V. SMART 7 GB / 2 HARI",
+  "cost": 11500,
+  "sell": 13000
+ },
+ {
+  "category": "VOCER SMARTFREN",
+  "name": "V. SMART 7 GB / 3 HARI",
+  "cost": 13500,
+  "sell": 15000
+ },
+ {
+  "category": "VOCER SMARTFREN",
+  "name": "V. SMART 10 GB / 3 HARI",
+  "cost": 15000,
+  "sell": 18000
+ },
+ {
+  "category": "VOCER SMARTFREN",
+  "name": "V. SMART 7 / 5 HARI",
+  "cost": 15500,
+  "sell": 18000
+ },
+ {
+  "category": "VOCER SMARTFREN",
+  "name": "V. SMART 10 GB / 7 HARI",
+  "cost": 22000,
+  "sell": 25000
+ },
+ {
+  "category": "VOCER SMARTFREN",
+  "name": "V. SMART 10 GB / 14 HARI",
+  "cost": 30500,
+  "sell": 35000
+ },
+ {
+  "category": "KP. TRI",
+  "name": "KP. 3 GB",
+  "cost": 20000,
+  "sell": 25000
+ },
+ {
+  "category": "VOCER TRI HARIAN",
+  "name": "V. TRI 6 GB / 1 HARI",
+  "cost": 9000,
+  "sell": 10000
+ },
+ {
+  "category": "VOCER TRI HARIAN",
+  "name": "V. TRI 10 GB / 2 HARI",
+  "cost": 14000,
+  "sell": 16000
+ },
+ {
+  "category": "VOCER TRI HARIAN",
+  "name": "V. TRI 6 GB / 3 HARI",
+  "cost": 14000,
+  "sell": 16000
+ },
+ {
+  "category": "VOCER TRI HARIAN",
+  "name": "V. TRI 10 GB / 5 HARI",
+  "cost": 20000,
+  "sell": 23000
+ },
+ {
+  "category": "VOCER TRI HARIAN",
+  "name": "V. TRI 8 GB / 14 HARI",
+  "cost": 25500,
+  "sell": 28000
+ },
+ {
+  "category": "VOCER TRI HARIAN",
+  "name": "V. TRI 15 GB / 7 HARI",
+  "cost": 25500,
+  "sell": 30000
+ },
+ {
+  "category": "VOCER TRI HARIAN",
+  "name": "V. TRI 9 GB / 28 HARI",
+  "cost": 39000,
+  "sell": 43000
+ },
+ {
+  "category": "VOCER TRI HARIAN",
+  "name": "V. TRI 15 GB / 28 HARI",
+  "cost": 48000,
+  "sell": 53000
+ },
+ {
+  "category": "VOCER TRI BULANAN",
+  "name": "V. TRI (AON6) 8 GB",
+  "cost": 34000,
+  "sell": 38000
+ },
+ {
+  "category": "VOCER TRI BULANAN",
+  "name": "V. TRI (AON9) 12 GB",
+  "cost": 50000,
+  "sell": 55000
+ },
+ {
+  "category": "VOCER TRI BULANAN",
+  "name": "V. TRI (AON12) 16 GB",
+  "cost": 62000,
+  "sell": 67000
+ },
+ {
+  "category": "VOCER TRI BULANAN",
+  "name": "V. TRI 42 GB",
+  "cost": 82000,
+  "sell": 85000
+ },
+ {
+  "category": "VOCER PULSA TRI",
+  "name": "V. PULSA TRI 5 RB",
+  "cost": 6000,
+  "sell": 7000
+ },
+ {
+  "category": "VOCER PULSA TRI",
+  "name": "V. PULSA TRI 10 RB",
+  "cost": 11000,
+  "sell": 12000
+ }
+]

@@ -1,0 +1,256 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
+import {
+  sql, currentUser, requireUser, requireOwner, verifyLogin, createSession,
+  allowEmployeeEditSales, logActivity, SessionUser,
+} from './db';
+
+type Result = { ok: true; message?: string } | { ok: false; error: string };
+
+function fail(e: unknown): Result {
+  const msg = e instanceof Error ? e.message : 'Terjadi kesalahan';
+  if (msg === 'UNAUTHENTICATED') return { ok: false, error: 'Sesi habis, silakan login ulang.' };
+  if (msg === 'FORBIDDEN') return { ok: false, error: 'Hanya owner yang bisa melakukan ini.' };
+  return { ok: false, error: msg };
+}
+
+function refresh() {
+  revalidatePath('/', 'layout');
+}
+
+/* ---------- auth ---------- */
+
+export async function loginAction(_prev: Result | null, formData: FormData): Promise<Result> {
+  const email = String(formData.get('email') || '');
+  const password = String(formData.get('password') || '');
+  if (!email || !password) return { ok: false, error: 'Email dan password wajib diisi.' };
+  const user = await verifyLogin(email, password);
+  if (!user) return { ok: false, error: 'Email atau password salah.' };
+  await createSession(user.id);
+  redirect('/dashboard');
+}
+
+export async function logoutAction() {
+  const token = (await cookies()).get('pos_session')?.value;
+  if (token) await sql`DELETE FROM sessions WHERE token = ${token}`;
+  (await cookies()).delete('pos_session');
+  redirect('/login');
+}
+
+/* ---------- settings ---------- */
+
+export async function setEmployeeEditAction(enabled: boolean): Promise<Result> {
+  try {
+    const u = await requireOwner();
+    await sql`
+      INSERT INTO settings (key, value, updated_at) VALUES ('allow_employee_edit_sales', ${String(enabled)}, now())
+      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`;
+    await logActivity(u, 'ubah_izin', `Izin karyawan mengubah transaksi: ${enabled ? 'AKTIF' : 'NONAKTIF'}`);
+    refresh();
+    return { ok: true, message: enabled ? 'Karyawan sekarang bisa mengubah transaksi.' : 'Karyawan tidak bisa mengubah transaksi.' };
+  } catch (e) { return fail(e); }
+}
+
+/* ---------- products ---------- */
+
+export async function upsertProductAction(formData: FormData): Promise<Result> {
+  try {
+    const u = await requireOwner();
+    const id = Number(formData.get('id') || 0);
+    const name = String(formData.get('name') || '').trim();
+    const category = String(formData.get('category') || 'Lainnya').trim() || 'Lainnya';
+    const provider = String(formData.get('provider') || '').trim();
+    const cost = Math.max(0, Math.round(Number(formData.get('cost_price') || 0)));
+    const sell = Math.max(0, Math.round(Number(formData.get('sell_price') || 0)));
+    const stock = Math.max(0, Math.round(Number(formData.get('stock') || 0)));
+    const minStock = Math.max(0, Math.round(Number(formData.get('min_stock') || 3)));
+    if (!name) return { ok: false, error: 'Nama barang wajib diisi.' };
+    if (sell < 0 || cost < 0) return { ok: false, error: 'Harga tidak valid.' };
+
+    if (id > 0) {
+      const old = (await sql`SELECT stock, name FROM products WHERE id = ${id}`)[0];
+      if (!old) return { ok: false, error: 'Barang tidak ditemukan.' };
+      await sql`
+        UPDATE products SET name=${name}, category=${category}, provider=${provider},
+          cost_price=${cost}, sell_price=${sell}, stock=${stock}, min_stock=${minStock}, updated_at=now()
+        WHERE id=${id}`;
+      if (old.stock !== stock) {
+        await sql`
+          INSERT INTO stock_movements (product_id, product_name, kind, qty, stock_before, stock_after, note, actor_id, actor_name)
+          VALUES (${id}, ${name}, 'adjust', ${stock - Number(old.stock)}, ${old.stock}, ${stock}, 'Edit barang (owner)', ${u.id}, ${u.name})`;
+      }
+      await logActivity(u, 'edit_barang', `${name}: modal ${cost}, jual ${sell}, stok ${old.stock} -> ${stock}`);
+    } else {
+      const rows = await sql`
+        INSERT INTO products (name, category, provider, cost_price, sell_price, stock, min_stock)
+        VALUES (${name}, ${category}, ${provider}, ${cost}, ${sell}, ${stock}, ${minStock})
+        RETURNING id`;
+      await sql`
+        INSERT INTO stock_movements (product_id, product_name, kind, qty, stock_before, stock_after, note, actor_id, actor_name)
+        VALUES (${rows[0].id}, ${name}, 'create', ${stock}, 0, ${stock}, 'Barang baru', ${u.id}, ${u.name})`;
+      await logActivity(u, 'tambah_barang', `${name}: modal ${cost}, jual ${sell}, stok ${stock}`);
+    }
+    refresh();
+    return { ok: true, message: 'Barang tersimpan.' };
+  } catch (e) { return fail(e); }
+}
+
+export async function toggleProductActiveAction(id: number, active: boolean): Promise<Result> {
+  try {
+    const u = await requireOwner();
+    const rows = await sql`UPDATE products SET active=${active}, updated_at=now() WHERE id=${id} RETURNING name`;
+    if (rows[0]) await logActivity(u, active ? 'aktifkan_barang' : 'nonaktifkan_barang', rows[0].name as string);
+    refresh();
+    return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+export async function adjustStockAction(formData: FormData): Promise<Result> {
+  try {
+    const u = await requireUser();
+    const id = Number(formData.get('id') || 0);
+    const kind = String(formData.get('kind') || 'in');
+    const qty = Math.round(Number(formData.get('qty') || 0));
+    const note = String(formData.get('note') || '').trim();
+    if (!id || !['in', 'out', 'return'].includes(kind)) return { ok: false, error: 'Data tidak valid.' };
+    if (!qty || qty <= 0) return { ok: false, error: 'Jumlah harus lebih dari 0.' };
+    const delta = kind === 'in' || kind === 'return' ? qty : -qty;
+    const rows = await sql`
+      WITH upd AS (
+        UPDATE products SET stock = stock + ${delta}, updated_at = now()
+        WHERE id = ${id} AND stock + ${delta} >= 0
+        RETURNING id, name, stock AS stock_after
+      ), mv AS (
+        INSERT INTO stock_movements (product_id, product_name, kind, qty, stock_before, stock_after, note, actor_id, actor_name)
+        SELECT id, name, ${kind}, ${qty}, stock_after - ${delta}, stock_after, ${note}, ${u.id}, ${u.name} FROM upd
+      )
+      SELECT id, name, stock_after FROM upd`;
+    if (!rows[0]) return { ok: false, error: 'Stok tidak cukup untuk dikurangi.' };
+    const label = kind === 'in' ? 'tambah stok' : kind === 'return' ? 'return' : 'kurangi stok';
+    await logActivity(u, 'ubah_stok', `${rows[0].name}: ${label} ${qty}, stok jadi ${rows[0].stock_after}${note ? ` (${note})` : ''}`);
+    refresh();
+    return { ok: true, message: `Stok ${rows[0].name} sekarang ${rows[0].stock_after}.` };
+  } catch (e) { return fail(e); }
+}
+
+/* ---------- sales ---------- */
+
+export async function createSaleAction(formData: FormData): Promise<Result> {
+  try {
+    const u = await requireUser();
+    const productId = Number(formData.get('product_id') || 0);
+    const qty = Math.round(Number(formData.get('qty') || 0));
+    const priceRaw = formData.get('unit_price');
+    const note = String(formData.get('note') || '').trim();
+    if (!productId) return { ok: false, error: 'Pilih barang dulu.' };
+    if (qty <= 0) return { ok: false, error: 'Jumlah harus lebih dari 0.' };
+
+    const prod = (await sql`SELECT id, name, sell_price FROM products WHERE id=${productId} AND active=TRUE`)[0];
+    if (!prod) return { ok: false, error: 'Barang tidak ditemukan atau nonaktif.' };
+    const price = priceRaw !== null && String(priceRaw).trim() !== ''
+      ? Math.max(0, Math.round(Number(priceRaw))) : Number(prod.sell_price);
+    if (Number.isNaN(price)) return { ok: false, error: 'Harga jual tidak valid.' };
+
+    const rows = await sql`
+      WITH upd AS (
+        UPDATE products SET stock = stock - ${qty}, updated_at = now()
+        WHERE id = ${productId} AND stock >= ${qty}
+        RETURNING id, name, cost_price, stock AS stock_after
+      ), ins AS (
+        INSERT INTO sales (product_id, product_name, qty, unit_cost, unit_price, total, note, created_by, created_by_name)
+        SELECT id, name, ${qty}, cost_price, ${price}, ${price * qty}, ${note}, ${u.id}, ${u.name} FROM upd
+        RETURNING id, product_id, product_name, qty
+      ), mv AS (
+        INSERT INTO stock_movements (product_id, product_name, kind, qty, stock_before, stock_after, note, actor_id, actor_name)
+        SELECT upd.id, upd.name, 'sale', ${-qty}, upd.stock_after + ${qty}, upd.stock_after, 'Penjualan #' || ins.id, ${u.id}, ${u.name} FROM upd, ins
+      )
+      SELECT ins.id FROM ins`;
+    if (!rows[0]) return { ok: false, error: `Stok ${prod.name} tidak cukup.` };
+    await logActivity(u, 'catat_penjualan', `${prod.name} x${qty} @ ${price} = ${price * qty} (transaksi #${rows[0].id})${note ? `, catatan: ${note}` : ''}`);
+    refresh();
+    return { ok: true, message: `Transaksi #${rows[0].id} tersimpan.` };
+  } catch (e) { return fail(e); }
+}
+
+async function canEditSales(user: SessionUser): Promise<boolean> {
+  if (user.role === 'owner') return true;
+  return allowEmployeeEditSales();
+}
+
+export async function updateSaleAction(formData: FormData): Promise<Result> {
+  try {
+    const u = await requireUser();
+    if (!(await canEditSales(u))) {
+      return { ok: false, error: 'Izin mengubah transaksi sedang dinonaktifkan oleh owner.' };
+    }
+    const id = Number(formData.get('id') || 0);
+    const qty = Math.round(Number(formData.get('qty') || 0));
+    const price = Math.max(0, Math.round(Number(formData.get('unit_price') || 0)));
+    const note = String(formData.get('note') || '').trim();
+    if (!id || qty <= 0) return { ok: false, error: 'Jumlah harus lebih dari 0.' };
+
+    const sale = (await sql`SELECT id, product_id, product_name, qty, unit_price, total, note FROM sales WHERE id=${id}`)[0];
+    if (!sale) return { ok: false, error: 'Transaksi tidak ditemukan.' };
+    const delta = Number(sale.qty) - qty; // positive = stock returns to shelf
+    let updated = false;
+    if (sale.product_id) {
+      const rows = await sql`
+        WITH upd AS (
+          UPDATE products SET stock = stock + ${delta}, updated_at = now()
+          WHERE id = ${sale.product_id} AND stock + ${delta} >= 0
+          RETURNING id, name, stock AS stock_after
+        ), s AS (
+          UPDATE sales SET qty=${qty}, unit_price=${price}, total=${price * qty}, note=${note},
+            edited_at=now(), edited_by=${u.id}, edited_by_name=${u.name}
+          WHERE id=${id} AND EXISTS (SELECT 1 FROM upd)
+          RETURNING id
+        ), mv AS (
+          INSERT INTO stock_movements (product_id, product_name, kind, qty, stock_before, stock_after, note, actor_id, actor_name)
+          SELECT upd.id, upd.name, 'sale_edit', ${delta}, upd.stock_after - ${delta}, upd.stock_after, 'Edit transaksi #' || s.id, ${u.id}, ${u.name} FROM upd, s
+        )
+        SELECT s.id FROM s`;
+      updated = Boolean(rows[0]);
+    } else {
+      const rows = await sql`
+        UPDATE sales SET qty=${qty}, unit_price=${price}, total=${price * qty}, note=${note},
+          edited_at=now(), edited_by=${u.id}, edited_by_name=${u.name}
+        WHERE id=${id} RETURNING id`;
+      updated = Boolean(rows[0]);
+    }
+    if (!updated) return { ok: false, error: 'Stok tidak cukup untuk perubahan jumlah ini.' };
+    await logActivity(u, 'edit_transaksi', `#${id} ${sale.product_name}: qty ${sale.qty} -> ${qty}, harga ${sale.unit_price} -> ${price}, total ${sale.total} -> ${price * qty}${note ? `, catatan: ${note}` : ''}`);
+    refresh();
+    return { ok: true, message: `Transaksi #${id} diperbarui.` };
+  } catch (e) { return fail(e); }
+}
+
+export async function deleteSaleAction(id: number): Promise<Result> {
+  try {
+    const u = await requireOwner();
+    const sale = (await sql`SELECT id, product_id, product_name, qty, unit_price, total FROM sales WHERE id=${id}`)[0];
+    if (!sale) return { ok: false, error: 'Transaksi tidak ditemukan.' };
+    if (sale.product_id) {
+      await sql`
+        WITH upd AS (
+          UPDATE products SET stock = stock + ${sale.qty}, updated_at = now()
+          WHERE id = ${sale.product_id}
+          RETURNING id, name, stock AS stock_after
+        ), mv AS (
+          INSERT INTO stock_movements (product_id, product_name, kind, qty, stock_before, stock_after, note, actor_id, actor_name)
+          SELECT id, name, 'sale_void', ${sale.qty}, stock_after - ${sale.qty}, stock_after, 'Hapus transaksi #' || ${id}, ${u.id}, ${u.name} FROM upd
+        )
+        SELECT id FROM upd`;
+    }
+    await sql`DELETE FROM sales WHERE id=${id}`;
+    await logActivity(u, 'hapus_transaksi', `#${id} ${sale.product_name} x${sale.qty} @ ${sale.unit_price} = ${sale.total} dihapus`);
+    refresh();
+    return { ok: true, message: `Transaksi #${id} dihapus, stok dikembalikan.` };
+  } catch (e) { return fail(e); }
+}
+
+export async function ensureUser() {
+  return currentUser();
+}

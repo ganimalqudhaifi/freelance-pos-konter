@@ -1,0 +1,124 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import {
+  LayoutDashboard, ReceiptText, Package, BarChart3, Settings, History, LogOut, Menu, X, Store, ShieldCheck,
+} from 'lucide-react';
+import { logoutAction } from '@/lib/actions';
+import type { SessionUser } from '@/lib/db';
+
+const NAV = [
+  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['owner', 'employee'] },
+  { href: '/kasir', label: 'Kasir / Transaksi', icon: ReceiptText, roles: ['owner', 'employee'] },
+  { href: '/stok', label: 'Stok Barang', icon: Package, roles: ['owner', 'employee'] },
+  { href: '/laporan', label: 'Laporan', icon: BarChart3, roles: ['owner'] },
+  { href: '/riwayat', label: 'Riwayat', icon: History, roles: ['owner'] },
+  { href: '/pengaturan', label: 'Pengaturan', icon: Settings, roles: ['owner'] },
+] as const;
+
+export default function Shell({ user, children }: { user: SessionUser; children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const items = NAV.filter((n) => (n.roles as readonly string[]).includes(user.role));
+
+  const nav = (
+    <nav className="flex-1 px-3 py-4 space-y-1" aria-label="Navigasi utama">
+      {items.map((n) => {
+        const active = pathname === n.href || pathname.startsWith(n.href + '/');
+        const Icon = n.icon;
+        return (
+          <Link
+            key={n.href} href={n.href} onClick={() => setOpen(false)}
+            aria-current={active ? 'page' : undefined}
+            className={`flex items-center gap-3 h-11 px-3 rounded-lg text-sm font-medium transition-colors ${
+              active ? 'bg-emerald-500 text-slate-950' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+            }`}
+          >
+            <Icon className="w-5 h-5 shrink-0" aria-hidden />
+            {n.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+
+  const sidebarInner = (
+    <>
+      <div className="h-16 px-5 flex items-center gap-3 border-b border-slate-800">
+        <div className="w-9 h-9 rounded-lg bg-emerald-500 grid place-items-center text-slate-950">
+          <Store className="w-5 h-5" aria-hidden />
+        </div>
+        <div>
+          <p className="text-sm font-semibold text-white leading-tight">Konter POS</p>
+          <p className="text-[11px] text-slate-400">Satu toko</p>
+        </div>
+      </div>
+      {nav}
+      <div className="p-3 border-t border-slate-800">
+        <div className="flex items-center gap-3 px-2 py-2">
+          <div className="w-9 h-9 rounded-full bg-slate-700 grid place-items-center text-sm font-semibold text-white shrink-0">
+            {user.name.slice(0, 1).toUpperCase()}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-white truncate">{user.name}</p>
+            <p className="text-[11px] text-slate-400 flex items-center gap-1">
+              {user.role === 'owner' ? <ShieldCheck className="w-3 h-3" aria-hidden /> : null}
+              {user.role === 'owner' ? 'Owner' : 'Karyawan'}
+            </p>
+          </div>
+        </div>
+        <form action={logoutAction}>
+          <button
+            type="submit"
+            className="mt-1 w-full flex items-center gap-3 h-10 px-3 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white cursor-pointer transition-colors"
+          >
+            <LogOut className="w-4 h-4" aria-hidden /> Keluar
+          </button>
+        </form>
+      </div>
+    </>
+  );
+
+  return (
+    <div className="min-h-screen bg-slate-100">
+      {/* desktop sidebar */}
+      <aside className="hidden lg:flex flex-col fixed inset-y-0 left-0 w-64 bg-slate-950 z-30">
+        {sidebarInner}
+      </aside>
+
+      {/* mobile drawer */}
+      {open && (
+        <div className="lg:hidden fixed inset-0 z-50">
+          <div className="absolute inset-0 bg-slate-950/60" onClick={() => setOpen(false)} aria-hidden />
+          <aside className="absolute inset-y-0 left-0 w-72 bg-slate-950 flex flex-col shadow-xl">
+            <button
+              type="button" onClick={() => setOpen(false)} aria-label="Tutup menu"
+              className="absolute top-4 right-3 w-11 h-11 grid place-items-center rounded-lg text-slate-300 hover:bg-slate-800 cursor-pointer"
+            >
+              <X className="w-5 h-5" aria-hidden />
+            </button>
+            {sidebarInner}
+          </aside>
+        </div>
+      )}
+
+      <div className="lg:pl-64">
+        <header className="lg:hidden sticky top-0 z-20 h-14 bg-slate-950 text-white flex items-center gap-3 px-4">
+          <button
+            type="button" onClick={() => setOpen(true)} aria-label="Buka menu"
+            className="w-11 h-11 -ml-2 grid place-items-center rounded-lg hover:bg-slate-800 cursor-pointer"
+          >
+            <Menu className="w-5 h-5" aria-hidden />
+          </button>
+          <div className="w-8 h-8 rounded-lg bg-emerald-500 grid place-items-center text-slate-950">
+            <Store className="w-4 h-4" aria-hidden />
+          </div>
+          <span className="text-sm font-semibold">Konter POS</span>
+        </header>
+        <main className="p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto">{children}</main>
+      </div>
+    </div>
+  );
+}
