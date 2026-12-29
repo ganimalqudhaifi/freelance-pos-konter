@@ -52,7 +52,10 @@ CREATE TABLE IF NOT EXISTS sales (
   created_at timestamptz DEFAULT now() NOT NULL,
   edited_at timestamptz,
   edited_by integer REFERENCES users(id),
-  edited_by_name text
+  edited_by_name text,
+  correction_note text,
+  correction_requested_by_name text,
+  correction_requested_at timestamptz
 );
 
 CREATE TABLE IF NOT EXISTS stock_movements (

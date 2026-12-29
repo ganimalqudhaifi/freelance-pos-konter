@@ -2,11 +2,11 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Pencil, Trash2, Loader2, ShieldOff, ReceiptText } from 'lucide-react';
-import { updateSaleAction, deleteSaleAction } from '@/lib/actions';
+import { Pencil, Trash2, Loader2, ShieldOff, ReceiptText, Flag, Check } from 'lucide-react';
+import { updateSaleAction, deleteSaleAction, requestSaleCorrectionAction, clearSaleCorrectionAction } from '@/lib/actions';
 import { qtyInput, priceInput, qtyOk, priceOk } from '@/lib/pos-rules';
 import Modal, { Field, inputCls, btnPrimary, btnSecondary, btnDanger, Notice } from './Modal';
-import { EmptyState } from './ui';
+import { EmptyState, Badge } from './ui';
 
 export type SaleRow = {
   id: number;
@@ -21,6 +21,9 @@ export type SaleRow = {
   created_at: string;
   edited_by_name: string | null;
   edited_at: string | null;
+  correction_note: string | null;
+  correction_requested_by_name: string | null;
+  correction_requested_at: string | null;
 };
 
 const rupiah = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
@@ -38,6 +41,10 @@ export default function SalesTable({
   const [price, setPrice] = useState('0');
   const [note, setNote] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [requesting, setRequesting] = useState<SaleRow | null>(null);
+  const [corrNote, setCorrNote] = useState('');
+  const [corrMsg, setCorrMsg] = useState<string | null>(null);
+  const [rowMsg, setRowMsg] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   const qtyNum = Number(qty) || 0;
@@ -72,67 +79,132 @@ export default function SalesTable({
     });
   };
 
+  const openRequest = (s: SaleRow) => {
+    setRequesting(s); setCorrNote(''); setCorrMsg(null); setRowMsg(null);
+  };
+
+  const submitRequest = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!requesting) return;
+    const fd = new FormData();
+    fd.set('id', String(requesting.id));
+    fd.set('note', corrNote);
+    startTransition(async () => {
+      const res = await requestSaleCorrectionAction(fd);
+      if (res.ok) { setRequesting(null); router.refresh(); }
+      else setCorrMsg(res.error);
+    });
+  };
+
+  const dismissCorrection = (s: SaleRow) => {
+    setRowMsg(null);
+    startTransition(async () => {
+      const res = await clearSaleCorrectionAction(s.id);
+      if (res.ok) router.refresh();
+      else setRowMsg(res.error);
+    });
+  };
+
   if (sales.length === 0) {
     return <EmptyState icon={<ReceiptText className="w-6 h-6" aria-hidden />} title="Belum ada transaksi" text={caption || 'Transaksi yang dicatat akan tampil di sini.'} />;
   }
 
   return (
     <>
+      {rowMsg && <div className="mb-3"><Notice kind="error">{rowMsg}</Notice></div>}
       <div className="hidden lg:block overflow-x-auto">
         <table className="w-full text-sm min-w-[860px]">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-200 bg-slate-50/70">
-              <th className="px-4 sm:px-5 py-3 font-medium">#</th>
-              <th className="px-4 py-3 font-medium">Waktu</th>
-              <th className="px-4 py-3 font-medium">Barang</th>
-              <th className="px-4 py-3 font-medium text-right">Qty</th>
-              <th className="px-4 py-3 font-medium text-right">Harga</th>
-              <th className="px-4 py-3 font-medium text-right">Total</th>
-              {isOwner && <th className="px-4 py-3 font-medium text-right">Laba</th>}
-              <th className="px-4 py-3 font-medium">Petugas</th>
-              <th className="px-4 py-3 font-medium">Catatan</th>
-              {(canEdit || isOwner) && <th className="px-4 py-3 font-medium text-right">Aksi</th>}
+              <th className="px-3 sm:px-3 py-3 font-medium">#</th>
+              <th className="px-3 py-3 font-medium">Waktu</th>
+              <th className="px-3 py-3 font-medium">Barang</th>
+              <th className="px-3 py-3 font-medium text-right">Qty</th>
+              <th className="px-3 py-3 font-medium text-right">Harga</th>
+              <th className="px-3 py-3 font-medium text-right">Total</th>
+              {isOwner && <th className="px-3 py-3 font-medium text-right">Laba</th>}
+              <th className="px-3 py-3 font-medium">Petugas</th>
+              <th className="px-3 py-3 font-medium">Catatan</th>
+              <th className="px-3 py-3 font-medium text-right">Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {sales.map((s) => (
               <tr key={s.id} className="hover:bg-slate-50 transition-colors align-top">
-                <td className="px-4 sm:px-5 py-3 text-slate-500 tabular">{s.id}</td>
-                <td className="px-4 py-3 text-slate-600 whitespace-nowrap tabular">
+                <td className="px-3 sm:px-3 py-3 text-slate-500 tabular">{s.id}</td>
+                <td className="px-3 py-3 text-slate-600 whitespace-nowrap tabular">
                   {fmtTime(s.created_at)}
                   {s.edited_at && <span className="block text-[11px] text-amber-700 mt-0.5">diedit {s.edited_by_name}</span>}
                 </td>
-                <td className="px-4 py-3 text-slate-900 font-medium">{s.product_name}</td>
-                <td className="px-4 py-3 text-right tabular text-slate-700">{s.qty}</td>
-                <td className="px-4 py-3 text-right tabular text-slate-700">{rupiah(s.unit_price)}</td>
-                <td className="px-4 py-3 text-right tabular font-medium text-slate-900">{rupiah(s.total)}</td>
-                {isOwner && <td className="px-4 py-3 text-right tabular text-emerald-700 font-medium">{rupiah((s.unit_price - s.unit_cost) * s.qty)}</td>}
-                <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{s.created_by_name}</td>
-                <td className="px-4 py-3 text-slate-600 max-w-[200px] truncate" title={s.note}>{s.note || '-'}</td>
-                {(canEdit || isOwner) && (
-                  <td className="px-4 py-3">
-                    <div className="flex items-center justify-end gap-1">
-                      {canEdit && s.product_id != null ? (
-                        <button
-                          type="button" onClick={() => openEdit(s)} aria-label={`Edit transaksi #${s.id}`} title="Edit"
-                          className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer transition-colors"
-                        >
-                          <Pencil className="w-4 h-4" aria-hidden />
-                        </button>
-                      ) : (
-                        <span title={s.product_id == null ? 'Barang sudah dihapus, transaksi tidak bisa diubah' : 'Edit dinonaktifkan owner'} className="w-11 h-11 grid place-items-center text-slate-300"><ShieldOff className="w-4 h-4" aria-hidden /></span>
-                      )}
+                <td className="px-3 py-3 min-w-[190px]">
+                  <p className="text-slate-900 font-medium">{s.product_name}</p>
+                  {s.correction_requested_at && (
+                    <div className="mt-1.5 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-2 text-xs text-amber-800">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge tone="amber">Minta koreksi</Badge>
+                        <span className="text-amber-700">{s.correction_requested_by_name}</span>
+                      </div>
+                      <p className="mt-1 break-words">{s.correction_note || 'Tanpa catatan'}</p>
                       {isOwner && (
+                        <button
+                          type="button" onClick={() => dismissCorrection(s)} disabled={pending}
+                          aria-label={`Tandai koreksi transaksi #${s.id} selesai`}
+                          className="mt-1.5 inline-flex items-center gap-1 h-8 px-2 rounded-md bg-white border border-amber-200 text-xs font-medium text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors disabled:opacity-50"
+                        >
+                          <Check className="w-3.5 h-3.5" aria-hidden /> Tandai selesai
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </td>
+                <td className="px-3 py-3 text-right tabular text-slate-700">{s.qty}</td>
+                <td className="px-3 py-3 text-right tabular text-slate-700">{rupiah(s.unit_price)}</td>
+                <td className="px-3 py-3 text-right tabular font-medium text-slate-900">{rupiah(s.total)}</td>
+                {isOwner && <td className="px-3 py-3 text-right tabular text-emerald-700 font-medium">{rupiah((s.unit_price - s.unit_cost) * s.qty)}</td>}
+                <td className="px-3 py-3 text-slate-600 whitespace-nowrap">{s.created_by_name}</td>
+                <td className="px-3 py-3 text-slate-600 max-w-[200px] truncate" title={s.note}>{s.note || '-'}</td>
+                <td className="px-3 py-3">
+                  <div className="flex items-center justify-end gap-1">
+                    {isOwner ? (
+                      <>
+                        {canEdit && s.product_id != null ? (
+                          <button
+                            type="button" onClick={() => openEdit(s)} aria-label={`Edit transaksi #${s.id}`} title="Edit"
+                            className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer transition-colors"
+                          >
+                            <Pencil className="w-4 h-4" aria-hidden />
+                          </button>
+                        ) : (
+                          <span title={s.product_id == null ? 'Barang sudah dihapus, transaksi tidak bisa diubah' : 'Edit dinonaktifkan owner'} className="w-11 h-11 grid place-items-center text-slate-300"><ShieldOff className="w-4 h-4" aria-hidden /></span>
+                        )}
                         <button
                           type="button" onClick={() => { setDeleting(s); setMsg(null); }} aria-label={`Hapus transaksi #${s.id}`} title="Hapus"
                           className="w-11 h-11 grid place-items-center rounded-lg text-red-600 hover:bg-red-50 cursor-pointer transition-colors"
                         >
                           <Trash2 className="w-4 h-4" aria-hidden />
                         </button>
-                      )}
-                    </div>
-                  </td>
-                )}
+                      </>
+                    ) : canEdit && s.product_id != null ? (
+                      <button
+                        type="button" onClick={() => openEdit(s)} aria-label={`Edit transaksi #${s.id}`} title="Edit"
+                        className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer transition-colors"
+                      >
+                        <Pencil className="w-4 h-4" aria-hidden />
+                      </button>
+                    ) : canEdit ? (
+                      <span title="Barang sudah dihapus, transaksi tidak bisa diubah" className="w-11 h-11 grid place-items-center text-slate-300"><ShieldOff className="w-4 h-4" aria-hidden /></span>
+                    ) : s.correction_requested_at ? (
+                      <span title="Menunggu koreksi dari owner" className="inline-flex items-center gap-1.5 h-11 px-2 text-xs font-medium text-amber-700 whitespace-nowrap"><Flag className="w-4 h-4" aria-hidden /> Menunggu</span>
+                    ) : (
+                      <button
+                        type="button" onClick={() => openRequest(s)} aria-label={`Minta koreksi transaksi #${s.id}`} title="Minta koreksi"
+                        className="w-11 h-11 grid place-items-center rounded-lg text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
+                      >
+                        <Flag className="w-4 h-4" aria-hidden />
+                      </button>
+                    )}
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -150,6 +222,12 @@ export default function SalesTable({
               </div>
               <p className="shrink-0 text-sm font-semibold text-slate-900 tabular">{rupiah(s.total)}</p>
             </div>
+            {s.correction_requested_at && (
+              <div className="mt-2.5 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
+                <p className="font-medium">Minta koreksi &middot; {s.correction_requested_by_name}</p>
+                <p className="mt-0.5 break-words">{s.correction_note || 'Tanpa catatan'}</p>
+              </div>
+            )}
             <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
               <div>
                 <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Jumlah</dt>
@@ -174,30 +252,61 @@ export default function SalesTable({
                 <dd className="text-sm text-slate-600 break-words">{s.note || '-'}</dd>
               </div>
             </dl>
-            {(canEdit || isOwner) && (
-              <div className="mt-3 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-end gap-1">
-                {canEdit && s.product_id != null ? (
-                  <button
-                    type="button" onClick={() => openEdit(s)} aria-label={`Edit transaksi #${s.id}`}
-                    className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer transition-colors"
-                  >
-                    <Pencil className="w-4 h-4" aria-hidden /> Edit
-                  </button>
-                ) : (
-                  <span title={s.product_id == null ? 'Barang sudah dihapus, transaksi tidak bisa diubah' : 'Edit dinonaktifkan owner'} className="inline-flex items-center gap-1.5 h-11 px-3 text-xs font-medium text-slate-400">
-                    <ShieldOff className="w-4 h-4" aria-hidden /> Terkunci
-                  </span>
-                )}
-                {isOwner && (
+            <div className="mt-3 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-end gap-1">
+              {isOwner ? (
+                <>
+                  {s.correction_requested_at && (
+                    <button
+                      type="button" onClick={() => dismissCorrection(s)} disabled={pending}
+                      aria-label={`Tandai koreksi transaksi #${s.id} selesai`}
+                      className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg text-xs font-medium text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors disabled:opacity-50"
+                    >
+                      <Check className="w-4 h-4" aria-hidden /> Selesai
+                    </button>
+                  )}
+                  {canEdit && s.product_id != null ? (
+                    <button
+                      type="button" onClick={() => openEdit(s)} aria-label={`Edit transaksi #${s.id}`}
+                      className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer transition-colors"
+                    >
+                      <Pencil className="w-4 h-4" aria-hidden /> Edit
+                    </button>
+                  ) : (
+                    <span title={s.product_id == null ? 'Barang sudah dihapus, transaksi tidak bisa diubah' : 'Edit dinonaktifkan owner'} className="inline-flex items-center gap-1.5 h-11 px-3 text-xs font-medium text-slate-400">
+                      <ShieldOff className="w-4 h-4" aria-hidden /> Terkunci
+                    </span>
+                  )}
                   <button
                     type="button" onClick={() => { setDeleting(s); setMsg(null); }} aria-label={`Hapus transaksi #${s.id}`}
                     className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg text-xs font-medium text-red-600 hover:bg-red-50 cursor-pointer transition-colors"
                   >
                     <Trash2 className="w-4 h-4" aria-hidden /> Hapus
                   </button>
-                )}
-              </div>
-            )}
+                </>
+              ) : canEdit && s.product_id != null ? (
+                <button
+                  type="button" onClick={() => openEdit(s)} aria-label={`Edit transaksi #${s.id}`}
+                  className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer transition-colors"
+                >
+                  <Pencil className="w-4 h-4" aria-hidden /> Edit
+                </button>
+              ) : canEdit ? (
+                <span title="Barang sudah dihapus, transaksi tidak bisa diubah" className="inline-flex items-center gap-1.5 h-11 px-3 text-xs font-medium text-slate-400">
+                  <ShieldOff className="w-4 h-4" aria-hidden /> Terkunci
+                </span>
+              ) : s.correction_requested_at ? (
+                <span title="Menunggu koreksi dari owner" className="inline-flex items-center gap-1.5 h-11 px-3 text-xs font-medium text-amber-700">
+                  <Flag className="w-4 h-4" aria-hidden /> Menunggu koreksi
+                </span>
+              ) : (
+                <button
+                  type="button" onClick={() => openRequest(s)} aria-label={`Minta koreksi transaksi #${s.id}`}
+                  className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg text-xs font-medium text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
+                >
+                  <Flag className="w-4 h-4" aria-hidden /> Minta koreksi
+                </button>
+              )}
+            </div>
           </li>
         ))}
       </ul>
@@ -254,6 +363,31 @@ export default function SalesTable({
               </button>
             </div>
           </div>
+        )}
+      </Modal>
+
+      <Modal
+        open={!!requesting} onClose={() => setRequesting(null)}
+        title={requesting ? `Minta koreksi transaksi #${requesting.id}` : 'Minta koreksi transaksi'}
+        subtitle={requesting ? `${requesting.product_name} x${requesting.qty} - ${rupiah(requesting.total)} oleh ${requesting.created_by_name}` : undefined}
+      >
+        {requesting && (
+          <form onSubmit={submitRequest} noValidate className="space-y-4">
+            <Field label="Apa yang perlu dikoreksi?" hint="Owner melihat catatan ini di daftar transaksi, lalu mengedit atau menghapus transaksinya.">
+              <textarea
+                rows={3} maxLength={200} value={corrNote} onChange={(e) => setCorrNote(e.target.value)}
+                placeholder="Contoh: qty seharusnya 1, harga salah, salah pilih barang"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none transition resize-none"
+              />
+            </Field>
+            {corrMsg && <Notice kind="error">{corrMsg}</Notice>}
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+              <button type="button" onClick={() => setRequesting(null)} className={btnSecondary}>Batal</button>
+              <button type="submit" disabled={pending} className={btnPrimary}>
+                {pending && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />} Kirim permintaan
+              </button>
+            </div>
+          </form>
         )}
       </Modal>
     </>

@@ -216,7 +216,8 @@ export async function updateSaleAction(formData: FormData): Promise<Result> {
         RETURNING id, name, stock AS stock_after
       ), s AS (
         UPDATE sales SET qty=${qty}, unit_price=${price}, total=${price * qty}, note=${note},
-          edited_at=now(), edited_by=${u.id}, edited_by_name=${u.name}
+          edited_at=now(), edited_by=${u.id}, edited_by_name=${u.name},
+          correction_note=NULL, correction_requested_by_name=NULL, correction_requested_at=NULL
         WHERE id=${id} AND EXISTS (SELECT 1 FROM upd)
         RETURNING id
       ), mv AS (
@@ -252,6 +253,40 @@ export async function deleteSaleAction(id: number): Promise<Result> {
     await logActivity(u, 'hapus_transaksi', `#${id} ${sale.product_name} x${sale.qty} @ ${sale.unit_price} = ${sale.total} dihapus`);
     refresh();
     return { ok: true, message: `Transaksi #${id} dihapus${sale.product_id ? ', stok dikembalikan.' : '.'}` };
+  } catch (e) { return fail(e); }
+}
+
+export async function requestSaleCorrectionAction(formData: FormData): Promise<Result> {
+  try {
+    const u = await requireUser();
+    if (u.role === 'owner') return { ok: false, error: 'Owner bisa langsung mengedit atau menghapus transaksi.' };
+    if (await canEditSales(u)) return { ok: false, error: 'Izin edit transaksi sedang aktif, edit langsung transaksinya.' };
+    const id = Number(formData.get('id') || 0);
+    const note = String(formData.get('note') || '').trim().slice(0, 200);
+    if (!id) return { ok: false, error: 'Transaksi tidak valid.' };
+    const sale = (await sql`SELECT id, product_name FROM sales WHERE id=${id}`)[0];
+    if (!sale) return { ok: false, error: 'Transaksi tidak ditemukan.' };
+    await sql`
+      UPDATE sales SET correction_note=${note || null}, correction_requested_by_name=${u.name}, correction_requested_at=now()
+      WHERE id=${id}`;
+    await logActivity(u, 'minta_koreksi', `#${id} ${sale.product_name}: ${note || 'tanpa catatan'}`);
+    refresh();
+    return { ok: true, message: `Permintaan koreksi transaksi #${id} dikirim ke owner.` };
+  } catch (e) { return fail(e); }
+}
+
+export async function clearSaleCorrectionAction(id: number): Promise<Result> {
+  try {
+    const u = await requireOwner();
+    if (!id) return { ok: false, error: 'Transaksi tidak valid.' };
+    const rows = await sql`
+      UPDATE sales SET correction_note=NULL, correction_requested_by_name=NULL, correction_requested_at=NULL
+      WHERE id=${id} AND correction_requested_at IS NOT NULL
+      RETURNING id, product_name`;
+    if (!rows[0]) return { ok: false, error: 'Tidak ada permintaan koreksi pada transaksi ini.' };
+    await logActivity(u, 'koreksi_selesai', `#${id} ${rows[0].product_name}: permintaan koreksi ditandai selesai`);
+    refresh();
+    return { ok: true, message: `Permintaan koreksi transaksi #${id} ditandai selesai.` };
   } catch (e) { return fail(e); }
 }
 

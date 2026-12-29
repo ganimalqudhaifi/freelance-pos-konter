@@ -21,7 +21,8 @@ export default async function KasirPage() {
 
   const sales = (await sql`
     SELECT id, product_id, product_name, qty, unit_cost::bigint AS unit_cost, unit_price::bigint AS unit_price,
-           total::bigint AS total, note, created_by_name, created_at, edited_by_name, edited_at
+           total::bigint AS total, note, created_by_name, created_at, edited_by_name, edited_at,
+           correction_note, correction_requested_by_name, correction_requested_at
     FROM sales
     WHERE (created_at AT TIME ZONE ${TZ})::date = (now() AT TIME ZONE ${TZ})::date
     ORDER BY created_at DESC`) as unknown as SaleRow[];
@@ -74,7 +75,7 @@ export default async function KasirPage() {
         {!isOwner && !allowEdit && (
           <p className="mx-4 sm:mx-5 mt-4 flex items-start gap-2 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2.5 text-xs text-slate-600">
             <Info className="w-4 h-4 shrink-0 mt-0.5 text-slate-400" aria-hidden />
-            Kamu hanya bisa melihat transaksi. Minta owner mengaktifkan izin edit bila perlu mengubah transaksi.
+            <span>Kamu hanya bisa melihat transaksi. Minta owner mengaktifkan izin edit, atau klik tombol <b className="font-medium">Minta koreksi</b> pada transaksi yang salah agar owner memperbaikinya.</span>
           </p>
         )}
         <div className="mt-3">

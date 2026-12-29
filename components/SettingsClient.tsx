@@ -33,7 +33,7 @@ export default function SettingsClient({ allowEdit, staff }: { allowEdit: boolea
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-      <Card title="Izin Edit Transaksi Karyawan" subtitle="Default: nonaktif. Karyawan hanya bisa melihat transaksi sampai kamu aktifkan.">
+      <Card title="Izin Edit Transaksi Karyawan" subtitle="Default: nonaktif. Karyawan tetap bisa mengirim Minta koreksi; edit dan hapus hanya owner.">
         <div className="p-4 sm:p-5 space-y-4">
           <div className={`rounded-xl border p-4 flex items-start justify-between gap-4 transition-colors ${enabled ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-slate-50'}`}>
             <div className="flex items-start gap-3">
@@ -45,7 +45,7 @@ export default function SettingsClient({ allowEdit, staff }: { allowEdit: boolea
                 <p className="text-xs text-slate-600 mt-1 leading-relaxed">
                   {enabled
                     ? 'Semua karyawan bisa mengedit jumlah, harga, dan catatan transaksi. Setiap edit tercatat di riwayat.'
-                    : 'Karyawan hanya bisa mencatat transaksi baru dan melihat daftar transaksi. Hanya owner yang bisa mengedit dan menghapus.'}
+                    : 'Karyawan bisa mencatat transaksi baru, melihat daftar transaksi, dan menandai transaksi salah dengan Minta koreksi. Hanya owner yang bisa mengedit dan menghapus.'}
                 </p>
               </div>
             </div>

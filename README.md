@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Buka http://localhost:3000. Salin `.env.example` ke `.env.local` lalu isi `DATABASE_URL` dengan connection string Neon Postgres. Untuk database baru, jalankan `scripts/schema.sql` sekali (mis. lewat SQL Editor Neon), lalu `npm run seed` untuk akun demo dan data awal.
+Buka http://localhost:3000. Salin `.env.example` ke `.env.local` lalu isi `DATABASE_URL` dengan connection string Neon Postgres. Untuk database baru, jalankan `scripts/schema.sql` sekali (mis. lewat SQL Editor Neon), lalu `npm run seed` untuk akun demo dan data awal. Database lama (sebelum fitur Minta koreksi) perlu menambah kolom: `ALTER TABLE sales ADD COLUMN IF NOT EXISTS correction_note text, ADD COLUMN IF NOT EXISTS correction_requested_by_name text, ADD COLUMN IF NOT EXISTS correction_requested_at timestamptz;`
 
 `npm test` menjalankan pemeriksaan aturan filter dan input jumlah (`verify/pos-rules-check.mjs`, `verify/filter-qty-check.mjs`). Pemeriksaan alur browser lengkap ada di skrip `.100x/`.
 
@@ -29,7 +29,7 @@ Di halaman login ada tombol **Isi otomatis** untuk kedua akun.
 - **Kasir** - catat penjualan satu baris (pilih barang, qty, harga jual bisa diubah, catatan). Stok berkurang otomatis dan tidak bisa minus. Input jumlah boleh dikosongkan atau 0 saat mengetik; tombol simpan baru aktif setelah jumlah minimal 1 dan harga valid.
 - **Stok Barang** - semua peran bisa tambah stok masuk, kurangi stok, dan return. Owner bisa tambah/edit barang, atur harga modal, harga jual, batas stok menipis, menonaktifkan, dan menghapus barang (riwayat penjualan & perubahan stok tetap tersimpan). Kartu ringkasan (Total barang, Aktif dijual, Stok menipis, Nonaktif) berfungsi sebagai filter; klik lagi untuk kembali ke semua barang.
 - **Harga modal owner-only** - karyawan tidak pernah menerima harga modal di halaman maupun data yang dikirim ke browser.
-- **Izin edit transaksi karyawan** - toggle di menu Pengaturan, default **nonaktif**. Saat aktif, karyawan bisa edit qty/harga/catatan; hapus transaksi tetap hanya owner. Setiap edit tercatat nama editor dan waktunya.
+- **Izin edit transaksi karyawan** - toggle di menu Pengaturan, default **nonaktif**. Saat aktif, karyawan bisa edit qty/harga/catatan; hapus transaksi tetap hanya owner. Setiap edit tercatat nama editor dan waktunya. Saat nonaktif, karyawan bisa menandai transaksi salah dengan **Minta koreksi** (catatan singkat); owner melihat penanda di daftar transaksi dan bisa edit/hapus atau menandai selesai. Semua permintaan dan koreksi tercatat di Log Aktivitas.
 - **Laba** - dashboard owner menampilkan laba kotor, laba bersih (jual - modal), nilai stok, potensi omzet, grafik 7 hari, dan stok menipis.
 - **Laporan** - filter rentang tanggal, laba per barang, per hari, per petugas, plus halaman cetak/PDF.
 - **Riwayat** - perubahan stok (sebelum -> sesudah, siapa, kapan) dan log aktivitas.
