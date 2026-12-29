@@ -1,5 +1,5 @@
 import { sql, currentUser } from '@/lib/db';
-import { PageHeader, Card } from '@/components/ui';
+import { PageHeader } from '@/components/ui';
 import StockManager from '@/components/StockManager';
 import { redirect } from 'next/navigation';
 
@@ -23,16 +23,14 @@ export default async function StokPage() {
         title="Stok Barang"
         subtitle={isOwner ? 'Kelola barang, harga modal, harga jual, dan stok.' : 'Ubah stok masuk, keluar, dan return. Harga modal hanya terlihat owner.'}
       />
-      <Card>
-        <StockManager
-          isOwner={isOwner}
-          products={products.map((p) => ({
-            id: p.id as number, name: p.name as string, category: p.category as string, provider: p.provider as string,
-            cost_price: isOwner ? Number(p.cost_price) : 0, sell_price: Number(p.sell_price),
-            stock: p.stock as number, min_stock: p.min_stock as number, active: p.active as boolean,
-          }))}
-        />
-      </Card>
+      <StockManager
+        isOwner={isOwner}
+        products={products.map((p) => ({
+          id: p.id as number, name: p.name as string, category: p.category as string, provider: p.provider as string,
+          cost_price: isOwner ? Number(p.cost_price) : 0, sell_price: Number(p.sell_price),
+          stock: p.stock as number, min_stock: p.min_stock as number, active: p.active as boolean,
+        }))}
+      />
     </>
   );
 }

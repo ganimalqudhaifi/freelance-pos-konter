@@ -6,7 +6,7 @@ import { Search, PackagePlus, ArrowDownToLine, ArrowUpFromLine, RotateCcw, Penci
 import { upsertProductAction, toggleProductActiveAction, adjustStockAction, deleteProductAction } from '@/lib/actions';
 import { filterProducts, qtyInput, priceInput, countOk, qtyOk, priceOk, nextStatus, StockStatus } from '@/lib/pos-rules';
 import Modal, { Field, inputCls, btnPrimary, btnSecondary, btnDanger, Notice } from './Modal';
-import { Badge, EmptyState } from './ui';
+import { Badge, Card, EmptyState } from './ui';
 
 type Product = {
   id: number; name: string; category: string; provider: string;
@@ -124,107 +124,116 @@ export default function StockManager({ products, isOwner }: { products: Product[
 
   return (
     <>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 p-4 sm:p-5 border-b border-slate-200">
-        {cards.map((c) => {
-          const on = status === c.key;
-          return (
-            <button
-              key={c.key} type="button" onClick={() => pickStatus(c.key)} aria-pressed={on}
-              className={`text-left rounded-xl border px-4 py-3 cursor-pointer transition-colors ${
-                on ? 'bg-red-50 border-red-400 ring-1 ring-red-400' : 'bg-white border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              <p className={`text-xs font-medium uppercase tracking-wide ${on ? 'text-red-700' : 'text-slate-500'}`}>{c.label}</p>
-              <p className={`mt-1 text-xl font-semibold tabular ${c.warn ? 'text-red-700' : on ? 'text-red-800' : 'text-slate-900'}`}>{c.value}</p>
+      <Card>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 p-4 sm:p-5 border-b border-slate-200">
+          {cards.map((c) => {
+            const on = status === c.key;
+            return (
+              <button
+                key={c.key} type="button" onClick={() => pickStatus(c.key)} aria-pressed={on}
+                className={`text-left rounded-xl border px-4 py-3 cursor-pointer transition-colors ${
+                  on ? 'bg-red-50 border-red-400 ring-1 ring-red-400' : 'bg-white border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                <p className={`text-xs font-medium uppercase tracking-wide ${on ? 'text-red-700' : 'text-slate-500'}`}>{c.label}</p>
+                <p className={`mt-1 text-xl font-semibold tabular ${c.warn ? 'text-red-700' : on ? 'text-red-800' : 'text-slate-900'}`}>{c.value}</p>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 px-4 sm:px-5 py-4 border-b border-slate-200">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden />
+            <input
+              type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari nama barang..."
+              aria-label="Cari barang" className={`${inputCls} pl-10`}
+            />
+          </div>
+          <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filter kategori" className={`${inputCls} w-auto max-w-[220px]`}>
+            <option value="Semua">Semua kategori ({products.length})</option>
+            {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          {isOwner && (
+            <button type="button" onClick={() => openEdit('new')} className={btnPrimary}>
+              <PackagePlus className="w-4 h-4" aria-hidden /> Tambah barang
             </button>
-          );
-        })}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3 px-4 sm:px-5 py-4 border-b border-slate-200">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden />
-          <input
-            type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari nama barang..."
-            aria-label="Cari barang" className={`${inputCls} pl-10`}
-          />
+          )}
         </div>
-        <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filter kategori" className={`${inputCls} w-auto max-w-[220px]`}>
-          <option value="Semua">Semua kategori ({products.length})</option>
-          {categories.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        {isOwner && (
-          <button type="button" onClick={() => openEdit('new')} className={btnPrimary}>
-            <PackagePlus className="w-4 h-4" aria-hidden /> Tambah barang
-          </button>
+
+        {filtered.length === 0 ? (
+          <EmptyState icon={<AlertTriangle className="w-6 h-6" aria-hidden />} title="Tidak ada barang" text="Coba ubah kata kunci atau filter." />
+        ) : (
+          <div className="hidden lg:block overflow-x-auto">
+            <table className="w-full text-sm min-w-[780px]">
+              <thead>
+                <tr className="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-200 bg-slate-50/70">
+                  <th className="px-4 sm:px-5 py-3 font-medium">Barang</th>
+                  <th className="px-4 py-3 font-medium">Kategori</th>
+                  {isOwner && <th className="px-4 py-3 font-medium text-right">Harga modal</th>}
+                  <th className="px-4 py-3 font-medium text-right">Harga jual</th>
+                  <th className="px-4 py-3 font-medium text-right">Stok</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-4 py-3 font-medium text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filtered.map((p) => {
+                  const low = p.active && p.stock <= p.min_stock;
+                  return (
+                    <tr key={p.id} className={`hover:bg-slate-50 transition-colors ${p.active ? '' : 'opacity-55'}`}>
+                      <td className="px-4 sm:px-5 py-3">
+                        <p className="text-slate-900 font-medium">{p.name}</p>
+                        {isOwner && <p className="text-xs text-slate-500 mt-0.5">Modal {rupiah(p.cost_price)} - margin {rupiah(p.sell_price - p.cost_price)}</p>}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">{p.category}</td>
+                      {isOwner && <td className="px-4 py-3 text-right tabular text-slate-700">{rupiah(p.cost_price)}</td>}
+                      <td className="px-4 py-3 text-right tabular font-medium text-slate-900">{rupiah(p.sell_price)}</td>
+                      <td className="px-4 py-3 text-right tabular">
+                        <span className={low ? 'text-red-700 font-semibold' : 'text-slate-900 font-medium'}>{p.stock}</span>
+                        <span className="block text-[11px] text-slate-500">min {p.min_stock}</span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-1.5">
+                          {p.active ? <Badge tone={low ? 'amber' : 'green'}>{low ? (p.stock === 0 ? 'Habis' : 'Menipis') : 'Aktif'}</Badge> : <Badge>Nonaktif</Badge>}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center justify-end gap-1">
+                          <button type="button" onClick={() => openStock(p, 'in')} title="Tambah stok" aria-label={`Tambah stok ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-red-700 hover:bg-red-50 cursor-pointer transition-colors"><ArrowDownToLine className="w-4 h-4" aria-hidden /></button>
+                          <button type="button" onClick={() => openStock(p, 'out')} title="Kurangi stok" aria-label={`Kurangi stok ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><ArrowUpFromLine className="w-4 h-4" aria-hidden /></button>
+                          <button type="button" onClick={() => openStock(p, 'return')} title="Return" aria-label={`Return ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"><RotateCcw className="w-4 h-4" aria-hidden /></button>
+                          {isOwner && (
+                            <>
+                              <button type="button" onClick={() => openEdit(p)} title="Edit barang" aria-label={`Edit ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><Pencil className="w-4 h-4" aria-hidden /></button>
+                              <button type="button" onClick={() => toggleActive(p)} disabled={pending} title={p.active ? 'Nonaktifkan' : 'Aktifkan'} aria-label={`${p.active ? 'Nonaktifkan' : 'Aktifkan'} ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer transition-colors disabled:opacity-50"><Power className="w-4 h-4" aria-hidden /></button>
+                              <button type="button" onClick={() => { setDeleteTarget(p); setDeleteMsg(null); }} title="Hapus barang" aria-label={`Hapus ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-red-600 hover:bg-red-50 cursor-pointer transition-colors"><Trash2 className="w-4 h-4" aria-hidden /></button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
-      </div>
 
-      {filtered.length === 0 ? (
-        <EmptyState icon={<AlertTriangle className="w-6 h-6" aria-hidden />} title="Tidak ada barang" text="Coba ubah kata kunci atau filter." />
-      ) : (
-        <div className="hidden lg:block overflow-x-auto">
-          <table className="w-full text-sm min-w-[780px]">
-            <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-200 bg-slate-50/70">
-                <th className="px-4 sm:px-5 py-3 font-medium">Barang</th>
-                <th className="px-4 py-3 font-medium">Kategori</th>
-                {isOwner && <th className="px-4 py-3 font-medium text-right">Harga modal</th>}
-                <th className="px-4 py-3 font-medium text-right">Harga jual</th>
-                <th className="px-4 py-3 font-medium text-right">Stok</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filtered.map((p) => {
-                const low = p.active && p.stock <= p.min_stock;
-                return (
-                  <tr key={p.id} className={`hover:bg-slate-50 transition-colors ${p.active ? '' : 'opacity-55'}`}>
-                    <td className="px-4 sm:px-5 py-3">
-                      <p className="text-slate-900 font-medium">{p.name}</p>
-                      {isOwner && <p className="text-xs text-slate-500 mt-0.5">Modal {rupiah(p.cost_price)} - margin {rupiah(p.sell_price - p.cost_price)}</p>}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">{p.category}</td>
-                    {isOwner && <td className="px-4 py-3 text-right tabular text-slate-700">{rupiah(p.cost_price)}</td>}
-                    <td className="px-4 py-3 text-right tabular font-medium text-slate-900">{rupiah(p.sell_price)}</td>
-                    <td className="px-4 py-3 text-right tabular">
-                      <span className={low ? 'text-red-700 font-semibold' : 'text-slate-900 font-medium'}>{p.stock}</span>
-                      <span className="block text-[11px] text-slate-500">min {p.min_stock}</span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-1.5">
-                        {p.active ? <Badge tone={low ? 'amber' : 'green'}>{low ? (p.stock === 0 ? 'Habis' : 'Menipis') : 'Aktif'}</Badge> : <Badge>Nonaktif</Badge>}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center justify-end gap-1">
-                        <button type="button" onClick={() => openStock(p, 'in')} title="Tambah stok" aria-label={`Tambah stok ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-red-700 hover:bg-red-50 cursor-pointer transition-colors"><ArrowDownToLine className="w-4 h-4" aria-hidden /></button>
-                        <button type="button" onClick={() => openStock(p, 'out')} title="Kurangi stok" aria-label={`Kurangi stok ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><ArrowUpFromLine className="w-4 h-4" aria-hidden /></button>
-                        <button type="button" onClick={() => openStock(p, 'return')} title="Return" aria-label={`Return ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"><RotateCcw className="w-4 h-4" aria-hidden /></button>
-                        {isOwner && (
-                          <>
-                            <button type="button" onClick={() => openEdit(p)} title="Edit barang" aria-label={`Edit ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><Pencil className="w-4 h-4" aria-hidden /></button>
-                            <button type="button" onClick={() => toggleActive(p)} disabled={pending} title={p.active ? 'Nonaktifkan' : 'Aktifkan'} aria-label={`${p.active ? 'Nonaktifkan' : 'Aktifkan'} ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer transition-colors disabled:opacity-50"><Power className="w-4 h-4" aria-hidden /></button>
-                            <button type="button" onClick={() => { setDeleteTarget(p); setDeleteMsg(null); }} title="Hapus barang" aria-label={`Hapus ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-red-600 hover:bg-red-50 cursor-pointer transition-colors"><Trash2 className="w-4 h-4" aria-hidden /></button>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+        {!isOwner && (
+          <p className="flex items-start gap-2 px-4 sm:px-5 py-3 border-t border-slate-200 text-xs text-slate-600">
+            <Lock className="w-4 h-4 shrink-0 mt-0.5 text-slate-400" aria-hidden />
+            Harga modal dan pengaturan barang hanya bisa diubah owner. Kamu bisa mengubah stok (masuk, keluar, return).
+          </p>
+        )}
+      </Card>
 
       {filtered.length > 0 && (
-        <ul className="lg:hidden divide-y divide-slate-100">
+        <ul className="lg:hidden mt-3 grid gap-2 md:grid-cols-2">
           {filtered.map((p) => {
             const low = p.active && p.stock <= p.min_stock;
             return (
-              <li key={p.id} className={`p-4 ${p.active ? '' : 'opacity-55'}`}>
+              <li key={p.id} className={`rounded-xl bg-white border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] px-2.5 py-3 ${p.active ? '' : 'opacity-55'}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-slate-900 break-words">{p.name}</p>
@@ -234,7 +243,7 @@ export default function StockManager({ products, isOwner }: { products: Product[
                     {p.active ? <Badge tone={low ? 'amber' : 'green'}>{low ? (p.stock === 0 ? 'Habis' : 'Menipis') : 'Aktif'}</Badge> : <Badge>Nonaktif</Badge>}
                   </span>
                 </div>
-                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
+                <dl className="mt-2.5 grid grid-cols-2 gap-x-4">
                   <div>
                     <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Harga jual</dt>
                     <dd className="text-sm font-medium text-slate-900 tabular break-words">{rupiah(p.sell_price)}</dd>
@@ -246,54 +255,30 @@ export default function StockManager({ products, isOwner }: { products: Product[
                       <span className="text-[11px] text-slate-500"> / min {p.min_stock}</span>
                     </dd>
                   </div>
-                  {isOwner && (
-                    <>
-                      <div>
-                        <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Harga modal</dt>
-                        <dd className="text-sm text-slate-700 tabular break-words">{rupiah(p.cost_price)}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Margin</dt>
-                        <dd className="text-sm text-slate-700 tabular break-words">{rupiah(p.sell_price - p.cost_price)}</dd>
-                      </div>
-                    </>
-                  )}
                 </dl>
-                <div className="mt-3 pt-2 border-t border-slate-100 grid grid-cols-3 gap-1">
-                  <button type="button" onClick={() => openStock(p, 'in')} aria-label={`Tambah stok ${p.name}`} className="flex flex-col items-center justify-center gap-0.5 min-h-11 py-1.5 rounded-lg text-[11px] font-medium leading-none text-red-700 hover:bg-red-50 cursor-pointer transition-colors">
-                    <ArrowDownToLine className="w-4 h-4" aria-hidden /> Masuk
-                  </button>
-                  <button type="button" onClick={() => openStock(p, 'out')} aria-label={`Kurangi stok ${p.name}`} className="flex flex-col items-center justify-center gap-0.5 min-h-11 py-1.5 rounded-lg text-[11px] font-medium leading-none text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors">
-                    <ArrowUpFromLine className="w-4 h-4" aria-hidden /> Keluar
-                  </button>
-                  <button type="button" onClick={() => openStock(p, 'return')} aria-label={`Return ${p.name}`} className="flex flex-col items-center justify-center gap-0.5 min-h-11 py-1.5 rounded-lg text-[11px] font-medium leading-none text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors">
-                    <RotateCcw className="w-4 h-4" aria-hidden /> Return
-                  </button>
-                  {isOwner && (
-                    <>
-                      <button type="button" onClick={() => openEdit(p)} aria-label={`Edit ${p.name}`} className="flex flex-col items-center justify-center gap-0.5 min-h-11 py-1.5 rounded-lg text-[11px] font-medium leading-none text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors">
-                        <Pencil className="w-4 h-4" aria-hidden /> Edit
-                      </button>
-                      <button type="button" onClick={() => toggleActive(p)} disabled={pending} aria-label={`${p.active ? 'Nonaktifkan' : 'Aktifkan'} ${p.name}`} className="flex flex-col items-center justify-center gap-0.5 min-h-11 py-1.5 rounded-lg text-[11px] font-medium leading-none text-slate-500 hover:bg-slate-100 cursor-pointer transition-colors disabled:opacity-50">
-                        <Power className="w-4 h-4" aria-hidden /> {p.active ? 'Nonaktifkan' : 'Aktifkan'}
-                      </button>
-                      <button type="button" onClick={() => { setDeleteTarget(p); setDeleteMsg(null); }} aria-label={`Hapus ${p.name}`} className="flex flex-col items-center justify-center gap-0.5 min-h-11 py-1.5 rounded-lg text-[11px] font-medium leading-none text-red-600 hover:bg-red-50 cursor-pointer transition-colors">
-                        <Trash2 className="w-4 h-4" aria-hidden /> Hapus
-                      </button>
-                    </>
-                  )}
+                {isOwner && (
+                  <p className="mt-1.5 text-[11px] text-slate-500">
+                    Modal <span className="text-slate-700 tabular">{rupiah(p.cost_price)}</span> &middot; margin <span className="text-slate-700 tabular">{rupiah(p.sell_price - p.cost_price)}</span>
+                  </p>
+                )}
+                <div className="mt-2.5 pt-2 border-t border-slate-100">
+                  <div className="grid grid-cols-6 max-w-[300px]">
+                    <button type="button" onClick={() => openStock(p, 'in')} title="Tambah stok" aria-label={`Tambah stok ${p.name}`} className="h-11 grid place-items-center rounded-lg text-red-700 hover:bg-red-50 cursor-pointer transition-colors"><ArrowDownToLine className="w-[18px] h-[18px]" aria-hidden /></button>
+                    <button type="button" onClick={() => openStock(p, 'out')} title="Kurangi stok" aria-label={`Kurangi stok ${p.name}`} className="h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><ArrowUpFromLine className="w-[18px] h-[18px]" aria-hidden /></button>
+                    <button type="button" onClick={() => openStock(p, 'return')} title="Return" aria-label={`Return ${p.name}`} className="h-11 grid place-items-center rounded-lg text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"><RotateCcw className="w-[18px] h-[18px]" aria-hidden /></button>
+                    {isOwner && (
+                      <>
+                        <button type="button" onClick={() => openEdit(p)} title="Edit barang" aria-label={`Edit ${p.name}`} className="h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><Pencil className="w-[18px] h-[18px]" aria-hidden /></button>
+                        <button type="button" onClick={() => toggleActive(p)} disabled={pending} title={p.active ? 'Nonaktifkan' : 'Aktifkan'} aria-label={`${p.active ? 'Nonaktifkan' : 'Aktifkan'} ${p.name}`} className="h-11 grid place-items-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer transition-colors disabled:opacity-50"><Power className="w-[18px] h-[18px]" aria-hidden /></button>
+                        <button type="button" onClick={() => { setDeleteTarget(p); setDeleteMsg(null); }} title="Hapus barang" aria-label={`Hapus ${p.name}`} className="h-11 grid place-items-center rounded-lg text-red-600 hover:bg-red-50 cursor-pointer transition-colors"><Trash2 className="w-[18px] h-[18px]" aria-hidden /></button>
+                      </>
+                    )}
+                  </div>
                 </div>
               </li>
             );
           })}
         </ul>
-      )}
-
-      {!isOwner && (
-        <p className="flex items-start gap-2 px-4 sm:px-5 py-3 border-t border-slate-200 text-xs text-slate-600">
-          <Lock className="w-4 h-4 shrink-0 mt-0.5 text-slate-400" aria-hidden />
-          Harga modal dan pengaturan barang hanya bisa diubah owner. Kamu bisa mengubah stok (masuk, keluar, return).
-        </p>
       )}
 
       {/* stock adjust modal */}
