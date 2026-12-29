@@ -33,7 +33,7 @@ Di halaman login ada tombol **Isi otomatis** untuk kedua akun.
 - **Laba** - dashboard owner menampilkan laba kotor, laba bersih (jual - modal), nilai stok, potensi omzet, grafik 7 hari, dan stok menipis.
 - **Laporan** - filter rentang tanggal, laba per barang, per hari, per petugas, plus halaman cetak/PDF.
 - **Riwayat** - perubahan stok (sebelum -> sesudah, siapa, kapan) dan log aktivitas.
-- **Responsif** - sidebar jadi drawer di HP, target sentuh 44px.
+- **Responsif** - sidebar jadi drawer di HP, target sentuh 44px; di layar HP dan tablet (< 1024px) tabel stok dan penjualan tampil sebagai kartu tanpa scroll ke samping.
 
 ## Skrip
 

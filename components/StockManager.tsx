@@ -163,7 +163,7 @@ export default function StockManager({ products, isOwner }: { products: Product[
       {filtered.length === 0 ? (
         <EmptyState icon={<AlertTriangle className="w-6 h-6" aria-hidden />} title="Tidak ada barang" text="Coba ubah kata kunci atau filter." />
       ) : (
-        <div className="overflow-x-auto">
+        <div className="hidden lg:block overflow-x-auto">
           <table className="w-full text-sm min-w-[780px]">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-200 bg-slate-50/70">
@@ -217,6 +217,76 @@ export default function StockManager({ products, isOwner }: { products: Product[
             </tbody>
           </table>
         </div>
+      )}
+
+      {filtered.length > 0 && (
+        <ul className="lg:hidden divide-y divide-slate-100">
+          {filtered.map((p) => {
+            const low = p.active && p.stock <= p.min_stock;
+            return (
+              <li key={p.id} className={`p-4 ${p.active ? '' : 'opacity-55'}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-slate-900 break-words">{p.name}</p>
+                    <p className="text-xs text-slate-500 mt-0.5 break-words">{p.category}</p>
+                  </div>
+                  <span className="shrink-0">
+                    {p.active ? <Badge tone={low ? 'amber' : 'green'}>{low ? (p.stock === 0 ? 'Habis' : 'Menipis') : 'Aktif'}</Badge> : <Badge>Nonaktif</Badge>}
+                  </span>
+                </div>
+                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
+                  <div>
+                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Harga jual</dt>
+                    <dd className="text-sm font-medium text-slate-900 tabular break-words">{rupiah(p.sell_price)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Stok</dt>
+                    <dd className="text-sm tabular">
+                      <span className={low ? 'text-red-700 font-semibold' : 'text-slate-900 font-medium'}>{p.stock}</span>
+                      <span className="text-[11px] text-slate-500"> / min {p.min_stock}</span>
+                    </dd>
+                  </div>
+                  {isOwner && (
+                    <>
+                      <div>
+                        <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Harga modal</dt>
+                        <dd className="text-sm text-slate-700 tabular break-words">{rupiah(p.cost_price)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Margin</dt>
+                        <dd className="text-sm text-slate-700 tabular break-words">{rupiah(p.sell_price - p.cost_price)}</dd>
+                      </div>
+                    </>
+                  )}
+                </dl>
+                <div className="mt-3 pt-2 border-t border-slate-100 grid grid-cols-3 gap-1">
+                  <button type="button" onClick={() => openStock(p, 'in')} aria-label={`Tambah stok ${p.name}`} className="flex flex-col items-center justify-center gap-0.5 min-h-11 py-1.5 rounded-lg text-[11px] font-medium leading-none text-red-700 hover:bg-red-50 cursor-pointer transition-colors">
+                    <ArrowDownToLine className="w-4 h-4" aria-hidden /> Masuk
+                  </button>
+                  <button type="button" onClick={() => openStock(p, 'out')} aria-label={`Kurangi stok ${p.name}`} className="flex flex-col items-center justify-center gap-0.5 min-h-11 py-1.5 rounded-lg text-[11px] font-medium leading-none text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors">
+                    <ArrowUpFromLine className="w-4 h-4" aria-hidden /> Keluar
+                  </button>
+                  <button type="button" onClick={() => openStock(p, 'return')} aria-label={`Return ${p.name}`} className="flex flex-col items-center justify-center gap-0.5 min-h-11 py-1.5 rounded-lg text-[11px] font-medium leading-none text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors">
+                    <RotateCcw className="w-4 h-4" aria-hidden /> Return
+                  </button>
+                  {isOwner && (
+                    <>
+                      <button type="button" onClick={() => openEdit(p)} aria-label={`Edit ${p.name}`} className="flex flex-col items-center justify-center gap-0.5 min-h-11 py-1.5 rounded-lg text-[11px] font-medium leading-none text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors">
+                        <Pencil className="w-4 h-4" aria-hidden /> Edit
+                      </button>
+                      <button type="button" onClick={() => toggleActive(p)} disabled={pending} aria-label={`${p.active ? 'Nonaktifkan' : 'Aktifkan'} ${p.name}`} className="flex flex-col items-center justify-center gap-0.5 min-h-11 py-1.5 rounded-lg text-[11px] font-medium leading-none text-slate-500 hover:bg-slate-100 cursor-pointer transition-colors disabled:opacity-50">
+                        <Power className="w-4 h-4" aria-hidden /> {p.active ? 'Nonaktifkan' : 'Aktifkan'}
+                      </button>
+                      <button type="button" onClick={() => { setDeleteTarget(p); setDeleteMsg(null); }} aria-label={`Hapus ${p.name}`} className="flex flex-col items-center justify-center gap-0.5 min-h-11 py-1.5 rounded-lg text-[11px] font-medium leading-none text-red-600 hover:bg-red-50 cursor-pointer transition-colors">
+                        <Trash2 className="w-4 h-4" aria-hidden /> Hapus
+                      </button>
+                    </>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
 
       {!isOwner && (

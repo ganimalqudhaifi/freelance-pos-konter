@@ -78,7 +78,7 @@ export default function SalesTable({
 
   return (
     <>
-      <div className="overflow-x-auto">
+      <div className="hidden lg:block overflow-x-auto">
         <table className="w-full text-sm min-w-[860px]">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-200 bg-slate-50/70">
@@ -138,6 +138,69 @@ export default function SalesTable({
           </tbody>
         </table>
       </div>
+
+      <ul className="lg:hidden divide-y divide-slate-100">
+        {sales.map((s) => (
+          <li key={s.id} className="p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] text-slate-500 tabular">#{s.id} &middot; {fmtTime(s.created_at)}</p>
+                <p className="mt-1 text-sm font-medium text-slate-900 break-words">{s.product_name}</p>
+                {s.edited_at && <p className="text-[11px] text-amber-700 mt-0.5">diedit {s.edited_by_name}</p>}
+              </div>
+              <p className="shrink-0 text-sm font-semibold text-slate-900 tabular">{rupiah(s.total)}</p>
+            </div>
+            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
+              <div>
+                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Jumlah</dt>
+                <dd className="text-sm text-slate-700 tabular">{s.qty}</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Harga</dt>
+                <dd className="text-sm text-slate-700 tabular break-words">{rupiah(s.unit_price)}</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Petugas</dt>
+                <dd className="text-sm text-slate-600 break-words">{s.created_by_name}</dd>
+              </div>
+              {isOwner && (
+                <div>
+                  <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Laba</dt>
+                  <dd className="text-sm font-medium text-emerald-700 tabular break-words">{rupiah((s.unit_price - s.unit_cost) * s.qty)}</dd>
+                </div>
+              )}
+              <div className="col-span-2">
+                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Catatan</dt>
+                <dd className="text-sm text-slate-600 break-words">{s.note || '-'}</dd>
+              </div>
+            </dl>
+            {(canEdit || isOwner) && (
+              <div className="mt-3 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-end gap-1">
+                {canEdit && s.product_id != null ? (
+                  <button
+                    type="button" onClick={() => openEdit(s)} aria-label={`Edit transaksi #${s.id}`}
+                    className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer transition-colors"
+                  >
+                    <Pencil className="w-4 h-4" aria-hidden /> Edit
+                  </button>
+                ) : (
+                  <span title={s.product_id == null ? 'Barang sudah dihapus, transaksi tidak bisa diubah' : 'Edit dinonaktifkan owner'} className="inline-flex items-center gap-1.5 h-11 px-3 text-xs font-medium text-slate-400">
+                    <ShieldOff className="w-4 h-4" aria-hidden /> Terkunci
+                  </span>
+                )}
+                {isOwner && (
+                  <button
+                    type="button" onClick={() => { setDeleting(s); setMsg(null); }} aria-label={`Hapus transaksi #${s.id}`}
+                    className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg text-xs font-medium text-red-600 hover:bg-red-50 cursor-pointer transition-colors"
+                  >
+                    <Trash2 className="w-4 h-4" aria-hidden /> Hapus
+                  </button>
+                )}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
 
       <Modal
         open={!!editing} onClose={() => setEditing(null)}
