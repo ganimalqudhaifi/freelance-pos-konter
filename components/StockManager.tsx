@@ -85,8 +85,8 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
   const cards: { key: StockStatus; label: string; short: string; value: number; warn?: boolean }[] = [
     { key: 'Semua', label: 'Total barang', short: 'Total', value: stats.total },
     { key: 'Aktif', label: 'Aktif dijual', short: 'Aktif', value: stats.active },
-    { key: 'Menipis', label: 'Stok menipis', short: 'Menipis', value: stats.low, warn: stats.low > 0 },
-    { key: 'Nonaktif', label: 'Nonaktif', short: 'Nonaktif', value: stats.inactive },
+    { key: 'Menipis', label: 'Stok menipis', short: 'Tipis', value: stats.low, warn: stats.low > 0 },
+    { key: 'Nonaktif', label: 'Nonaktif', short: 'Mati', value: stats.inactive },
   ];
 
   const filtered = useMemo(
@@ -193,12 +193,12 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
             const on = status === c.key;
             return (
               <button
-                key={c.key} type="button" onClick={() => pickStatus(c.key)} aria-pressed={on}
+                key={c.key} type="button" onClick={() => pickStatus(c.key)} aria-pressed={on} aria-label={c.label}
                 className={`text-left rounded-xl border px-2 py-3 cursor-pointer transition-colors ${
                   on ? 'bg-red-50 border-red-400 ring-1 ring-red-400' : 'bg-white border-slate-200 hover:bg-slate-50'
                 }`}
               >
-                <p className={`text-[11px] sm:text-xs font-medium uppercase tracking-normal sm:tracking-wide ${on ? 'text-red-700' : 'text-slate-500'}`}>{c.short ?? c.label}</p>
+                <p className={`text-xs font-medium uppercase tracking-normal sm:tracking-wide ${on ? 'text-red-700' : 'text-slate-500'}`}><span className="sm:hidden">{c.short}</span><span className="hidden sm:inline">{c.label}</span></p>
                 <p className={`mt-1 text-base sm:text-xl font-semibold tabular ${c.warn ? 'text-red-700' : on ? 'text-red-800' : 'text-slate-900'}`}>{c.value}</p>
               </button>
             );
