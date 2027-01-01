@@ -33,11 +33,11 @@ function SortTh<K extends string>({
     <th
       scope="col"
       aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-      className={`py-3 font-medium ${right ? 'text-right' : 'text-left'} ${className || 'px-2.5'}`}
+      className={`py-0 font-medium ${right ? 'text-right' : 'text-left'} ${className || 'px-2.5'}`}
     >
       <button
         type="button" onClick={() => onSort(sortKey)}
-        className={`inline-flex items-center gap-1 rounded uppercase tracking-wide hover:text-slate-900 cursor-pointer ${active ? 'text-slate-900' : ''}`}
+        className={`inline-flex items-center justify-center gap-1 h-11 min-w-11 rounded uppercase tracking-wide hover:text-slate-900 cursor-pointer ${active ? 'text-slate-900' : ''}`}
       >
         {label}
         <Icon className="w-3.5 h-3.5" aria-hidden />
@@ -419,7 +419,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
                 </p>
               )}
               <div className="mt-2.5 pt-2 border-t border-slate-100">
-                <div className="grid grid-cols-6 max-w-[300px]">
+                <div className="grid grid-cols-3 min-[360px]:grid-cols-6 max-w-[300px]">
                   <button type="button" onClick={() => openStock(p, 'in')} title="Tambah stok" aria-label={`Tambah stok ${p.name}`} className="h-11 grid place-items-center rounded-lg text-red-700 hover:bg-red-50 cursor-pointer transition-colors"><ArrowDownToLine className="w-[18px] h-[18px]" aria-hidden /></button>
                   <button type="button" onClick={() => openStock(p, 'out')} title="Kurangi stok" aria-label={`Kurangi stok ${p.name}`} className="h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><ArrowUpFromLine className="w-[18px] h-[18px]" aria-hidden /></button>
                   <button type="button" onClick={() => openStock(p, 'return')} title="Return" aria-label={`Return ${p.name}`} className="h-11 grid place-items-center rounded-lg text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"><RotateCcw className="w-[18px] h-[18px]" aria-hidden /></button>

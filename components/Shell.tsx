@@ -52,7 +52,7 @@ export default function Shell({ user, children }: { user: SessionUser; children:
         </div>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-white leading-tight">POS (Point of Sale) ADA CELL</p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Kasir &amp; stok</p>
+          <p className="text-xs text-slate-400 mt-0.5">Kasir &amp; stok</p>
         </div>
       </div>
       {nav}
@@ -63,7 +63,7 @@ export default function Shell({ user, children }: { user: SessionUser; children:
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium text-white truncate">{user.name}</p>
-            <p className="text-[11px] text-slate-400 flex items-center gap-1">
+            <p className="text-xs text-slate-400 flex items-center gap-1">
               {user.role === 'owner' ? <ShieldCheck className="w-3 h-3" aria-hidden /> : null}
               {user.role === 'owner' ? 'Owner' : 'Karyawan'}
             </p>
@@ -72,7 +72,7 @@ export default function Shell({ user, children }: { user: SessionUser; children:
         <form action={logoutAction}>
           <button
             type="submit"
-            className="mt-1 w-full flex items-center gap-3 h-10 px-3 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white cursor-pointer transition-colors"
+            className="mt-1 w-full flex items-center gap-3 h-11 px-3 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white cursor-pointer transition-colors"
           >
             <LogOut className="w-4 h-4" aria-hidden /> Keluar
           </button>

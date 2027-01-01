@@ -41,11 +41,11 @@ function SortTh({
     <th
       scope="col"
       aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-      className={`px-2 py-3 font-medium ${right ? 'text-right' : 'text-left'}`}
+      className={`px-2 py-0 font-medium ${right ? 'text-right' : 'text-left'}`}
     >
       <button
         type="button" onClick={() => onSort(sortKey)}
-        className={`inline-flex items-center gap-1 rounded uppercase tracking-wide hover:text-slate-900 cursor-pointer ${active ? 'text-slate-900' : ''}`}
+        className={`inline-flex items-center justify-center gap-1 h-11 min-w-11 rounded uppercase tracking-wide hover:text-slate-900 cursor-pointer ${active ? 'text-slate-900' : ''}`}
       >
         {label}
         <Icon className="w-3.5 h-3.5" aria-hidden />
