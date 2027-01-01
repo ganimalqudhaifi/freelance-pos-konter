@@ -44,7 +44,7 @@ export default function Modal({
           </div>
           <button
             type="button" onClick={onClose} aria-label="Tutup"
-            className="w-11 h-11 -mr-2 -mt-1 grid place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer transition-colors"
+            className="w-11 h-11 shrink-0 -mr-2 -mt-1 grid place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer transition-colors"
           >
             <X className="w-5 h-5" aria-hidden />
           </button>

@@ -200,11 +200,11 @@ export default function SaleForm({ products, pulsa }: { products: Product[]; pul
               {pulsa ? (
                 <dl className="mt-3 grid grid-cols-2 gap-3">
                   <div>
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Saldo pulsa</dt>
+                    <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Saldo pulsa</dt>
                     <dd className="text-sm font-medium text-slate-900 tabular">{rupiah(pulsa.saldo)}</dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Laba</dt>
+                    <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Laba</dt>
                     <dd className="text-sm font-medium text-slate-900 tabular">{fmtPercent(pulsa.labaPercent)} dari harga jual</dd>
                   </div>
                 </dl>

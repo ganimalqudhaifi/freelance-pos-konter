@@ -276,7 +276,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
                 {isOwner && (
                   <td className="px-2.5 py-3 text-right tabular whitespace-nowrap">
                     <span className="block font-medium text-slate-900">{pulsa ? rupiah(pulsa.saldo) : '-'}</span>
-                    <span className="block text-[11px] text-slate-500">saldo</span>
+                    <span className="block text-xs text-slate-500">saldo</span>
                   </td>
                 )}
                 <td className="px-2.5 py-3 text-right tabular text-slate-500 whitespace-nowrap">-</td>
@@ -314,7 +314,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
                     {isOwner && <td className="px-2.5 py-3 text-right tabular text-slate-700 whitespace-nowrap">{p.sell_price > 0 ? fmtPercent(marginPercent(p.cost_price, p.sell_price)) : '-'}</td>}
                     <td className="px-2.5 py-3 text-right tabular whitespace-nowrap">
                       <span className={low ? 'text-red-700 font-semibold' : 'text-slate-900 font-medium'}>{p.stock}</span>
-                      <span className="block text-[11px] text-slate-500">min {p.min_stock}</span>
+                      <span className="block text-xs text-slate-500">min {p.min_stock}</span>
                     </td>
                     <td className="px-2.5 py-3">
                       <div className="flex items-center gap-1.5">
@@ -363,11 +363,11 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
             <>
               <dl className="mt-2.5 grid grid-cols-2 gap-x-4">
                 <div>
-                  <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Saldo</dt>
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Saldo</dt>
                   <dd className="text-sm font-medium text-slate-900 tabular break-words">{rupiah(pulsa.saldo)}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Laba</dt>
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Laba</dt>
                   <dd className="text-sm font-medium text-slate-900 tabular break-words">{fmtPercent(pulsa.labaPercent)}</dd>
                 </div>
               </dl>
@@ -402,19 +402,19 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
               </div>
               <dl className="mt-2.5 grid grid-cols-2 gap-x-4">
                 <div>
-                  <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Harga jual</dt>
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Harga jual</dt>
                   <dd className="text-sm font-medium text-slate-900 tabular break-words">{rupiah(p.sell_price)}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Stok</dt>
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Stok</dt>
                   <dd className="text-sm tabular">
                     <span className={low ? 'text-red-700 font-semibold' : 'text-slate-900 font-medium'}>{p.stock}</span>
-                    <span className="text-[11px] text-slate-500"> / min {p.min_stock}</span>
+                    <span className="text-xs text-slate-500"> / min {p.min_stock}</span>
                   </dd>
                 </div>
               </dl>
               {isOwner && (
-                <p className="mt-1.5 text-[11px] text-slate-500">
+                <p className="mt-1.5 text-xs text-slate-500">
                   Modal <span className="text-slate-700 tabular">{rupiah(p.cost_price)}</span> &middot; margin <span className="text-slate-700 tabular">{rupiah(p.sell_price - p.cost_price)}</span>
                 </p>
               )}

@@ -165,7 +165,7 @@ export default function SalesTable({
                 <td className="px-2 py-3 text-slate-500 tabular">{s.id}</td>
                 <td className="px-2 py-3 text-slate-600 whitespace-nowrap tabular">
                   {fmtTime(s.created_at)}
-                  {s.edited_at && <span className="block text-[11px] text-amber-700 mt-0.5">diedit {s.edited_by_name}</span>}
+                  {s.edited_at && <span className="block text-xs text-amber-700 mt-0.5">diedit {s.edited_by_name}</span>}
                 </td>
                 <td className="px-2 py-3 min-w-[190px]">
                   <p className="text-slate-900 font-medium flex flex-wrap items-center gap-1.5">
@@ -279,11 +279,11 @@ export default function SalesTable({
           <li key={s.id} className="p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[11px] text-slate-500 tabular">#{s.id} &middot; {fmtTime(s.created_at)}</p>
+                <p className="text-xs text-slate-500 tabular">#{s.id} &middot; {fmtTime(s.created_at)}</p>
                 <p className="mt-1 text-sm font-medium text-slate-900 break-words">
                   {s.product_name} {s.is_pulsa && <Badge tone="sky">Pulsa</Badge>}
                 </p>
-                {s.edited_at && <p className="text-[11px] text-amber-700 mt-0.5">diedit {s.edited_by_name}</p>}
+                {s.edited_at && <p className="text-xs text-amber-700 mt-0.5">diedit {s.edited_by_name}</p>}
               </div>
               <p className="shrink-0 text-sm font-semibold text-slate-900 tabular">{rupiah(s.total)}</p>
             </div>
@@ -295,25 +295,25 @@ export default function SalesTable({
             )}
             <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
               <div>
-                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Jumlah</dt>
+                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Jumlah</dt>
                 <dd className="text-sm text-slate-700 tabular">{s.qty}</dd>
               </div>
               <div>
-                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Harga</dt>
+                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Harga</dt>
                 <dd className="text-sm text-slate-700 tabular break-words">{rupiah(s.unit_price)}</dd>
               </div>
               <div>
-                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Petugas</dt>
+                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Petugas</dt>
                 <dd className="text-sm text-slate-600 break-words">{s.created_by_name}</dd>
               </div>
               {isOwner && (
                 <div>
-                  <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Laba</dt>
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Laba</dt>
                   <dd className="text-sm font-medium text-emerald-700 tabular break-words">{rupiah((s.unit_price - s.unit_cost) * s.qty)}</dd>
                 </div>
               )}
               <div className="col-span-2">
-                <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Catatan</dt>
+                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Catatan</dt>
                 <dd className="text-sm text-slate-600 break-words">{s.note || '-'}</dd>
               </div>
             </dl>
