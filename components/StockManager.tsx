@@ -441,7 +441,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
       <Modal
         open={pulsaOpen} onClose={() => setPulsaOpen(false)}
         title="Atur pulsa / kuota"
-        subtitle="Laba dihitung persen dari harga jual; saldo berkurang sesuai modal."
+        subtitle="Laba dihitung persen dari harga jual. Saldo berkurang sesuai modal."
       >
         {pulsa && (
           <form onSubmit={submitPulsa} noValidate className="space-y-4">
