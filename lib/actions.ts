@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import {
-  sql, currentUser, requireUser, requireOwner, verifyLogin, createSession,
+  sql, requireUser, requireOwner, verifyLogin, createSession,
   allowEmployeeEditSales, getPulsaSettings, logActivity, SessionUser,
 } from './db';
 import { parseQty, parseSaldo, parsePercent, pulsaSale } from './pos-rules';
@@ -62,9 +62,14 @@ export async function setPulsaSettingsAction(formData: FormData): Promise<Result
     const labaPercent = parsePercent(formData.get('laba_percent'));
     if (saldo === null) return { ok: false, error: 'Saldo pulsa harus rupiah bulat 0 atau lebih.' };
     if (labaPercent === null) return { ok: false, error: 'Laba harus 0 sampai 100 persen (maksimal 2 desimal).' };
-    await sql`
-      INSERT INTO pulsa_settings (id, saldo, laba_percent, updated_at) VALUES (1, ${saldo}, ${labaPercent}, now())
-      ON CONFLICT (id) DO UPDATE SET saldo = EXCLUDED.saldo, laba_percent = EXCLUDED.laba_percent, updated_at = now()`;
+    // Version check: a sale landing while the modal is open must not be overwritten by the stale saldo.
+    const version = String(formData.get('version') || '');
+    if (!version) return { ok: false, error: 'Muat ulang halaman lalu coba lagi.' };
+    const row = (await sql`
+      UPDATE pulsa_settings SET saldo = ${saldo}::bigint, laba_percent = ${labaPercent}, updated_at = now()
+      WHERE id = 1 AND updated_at = ${version}::timestamptz
+      RETURNING id`)[0];
+    if (!row) return { ok: false, error: 'Saldo pulsa sudah berubah (ada penjualan baru). Tutup lalu buka lagi pengaturan pulsa.' };
     await logActivity(u, 'ubah_pulsa', `Saldo pulsa Rp ${saldo}, laba ${labaPercent}%`);
     refresh();
     return { ok: true, message: 'Pengaturan pulsa tersimpan.' };
@@ -344,8 +349,4 @@ export async function clearSaleCorrectionAction(id: number): Promise<Result> {
     refresh();
     return { ok: true, message: `Permintaan koreksi transaksi #${id} ditandai selesai.` };
   } catch (e) { return fail(e); }
-}
-
-export async function ensureUser() {
-  return currentUser();
 }

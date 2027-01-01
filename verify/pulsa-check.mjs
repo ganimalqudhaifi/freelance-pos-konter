@@ -10,6 +10,7 @@ const PRICES = [0, -100, 12.5, 1, 500, 10000];
 const MATH_CASES = [
   [0, 0], [0, 10], [10000, 10], [12345, 10], [500, 100], [500, 0], [500, 150], [500, -5], [12.5, 10], [999.5, 12.5],
   [10000, NaN], [500, null],
+  [1500, 2.3], [5000, 2.01], [1500, 33.3], [25000, 1.15], [12345, 2.5], [1, 50], [1, 49.99], [3, 16.67],
 ];
 const SALE_CASES = [
   [NaN, 500, 100], [Infinity, 500, 100], [-Infinity, 500, 100], [null, 500, 100], [-1, 500, 100],
@@ -36,11 +37,14 @@ const specParseSaldo = (raw) => {
   if (!Number.isSafeInteger(n) || n > 1_000_000_000_000) return null;
   return n;
 };
+// Independent spec: exact decimal arithmetic in hundredths of a percent (halves up). Deliberately not the code's float formula.
 const specPulsaMath = (hargaJual, labaPercent) => {
-  const price = Math.max(0, Math.round(hargaJual));
+  const price = Number.isFinite(hargaJual) ? BigInt(Math.max(0, Math.round(hargaJual))) : 0n;
   const pct = Number.isFinite(labaPercent) ? Math.min(100, Math.max(0, labaPercent)) : 0;
-  const laba = Math.round((price * pct) / 100);
-  return { laba, modal: price - laba };
+  // exact decimal percent to hundredths via integer scaling; laba = round(price * pct / 100), halves up, done in BigInt
+  const pctHundredths = BigInt(Math.round(pct * 100));
+  const laba = Number((price * pctHundredths + 5000n) / 10000n);
+  return { laba, modal: Number(price) - laba };
 };
 const specSale = (saldo, price, pct) => {
   const m = specPulsaMath(price, pct);
@@ -199,11 +203,19 @@ const model = {
         const b = pulsaMath(500, 100);
         const c = pulsaSale(1000000, 10000, 10);
         const d = pulsaSale(0, 500, 100);
+        const e = pulsaMath(1500, 2.3);
+        const f = pulsaMath(5000, 2.01);
+        const g = pulsaMath(25000, 1.15);
+        const h = pulsaMath(1500, 33.3);
         return (a.laba === 1235 && a.modal === 11110
           && b.laba === 500 && b.modal === 0
           && c && c.laba === 1000 && c.modal === 9000 && c.saldoAfter === 991000
-          && d && d.modal === 0 && d.saldoAfter === 0)
-          || 'hand money cases disagree: 12,345 at 10%, 500 at 100%, 1,000,000 at 10% selling 10,000';
+          && d && d.modal === 0 && d.saldoAfter === 0
+          && e.laba === 35 && e.modal === 1465
+          && f.laba === 101 && f.modal === 4899
+          && g.laba === 288 && g.modal === 24712
+          && h.laba === 500 && h.modal === 1000)
+          || 'hand money cases disagree: integer and fractional percent rounds, 1,000,000 at 10% selling 10,000';
       },
     },
   ],

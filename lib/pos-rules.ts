@@ -148,7 +148,8 @@ export type PulsaMath = { laba: number; modal: number };
 export function pulsaMath(hargaJual: number, labaPercent: number): PulsaMath {
   const price = Math.max(0, Math.round(hargaJual));
   const pct = Number.isFinite(labaPercent) ? Math.min(100, Math.max(0, labaPercent)) : 0;
-  const laba = Math.round((price * pct) / 100);
+  // Integer hundredths of a percent avoid float slips like 1500 * 2.3% = 34.499999... rounding to 34.
+  const laba = Math.round((price * Math.round(pct * 100)) / 10000);
   return { laba, modal: price - laba };
 }
 

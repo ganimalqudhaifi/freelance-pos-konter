@@ -90,3 +90,7 @@ CREATE TABLE IF NOT EXISTS activity_log (
   detail text DEFAULT '' NOT NULL,
   created_at timestamptz DEFAULT now() NOT NULL
 );
+
+CREATE INDEX IF NOT EXISTS idx_sales_created_at ON sales (created_at);
+CREATE INDEX IF NOT EXISTS idx_stock_movements_created_at ON stock_movements (created_at);
+CREATE INDEX IF NOT EXISTS idx_activity_log_created_at ON activity_log (created_at);

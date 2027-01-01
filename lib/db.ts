@@ -58,11 +58,11 @@ export async function allowEmployeeEditSales(): Promise<boolean> {
   return rows[0]?.value === 'true';
 }
 
-export async function getPulsaSettings(): Promise<{ saldo: number; labaPercent: number }> {
-  const rows = await sql`SELECT saldo::bigint AS saldo, laba_percent FROM pulsa_settings WHERE id = 1`;
+export async function getPulsaSettings(): Promise<{ saldo: number; labaPercent: number; updatedAt: string }> {
+  const rows = await sql`SELECT saldo::bigint AS saldo, laba_percent, updated_at::text AS updated_at FROM pulsa_settings WHERE id = 1`;
   return rows[0]
-    ? { saldo: Number(rows[0].saldo), labaPercent: Number(rows[0].laba_percent) }
-    : { saldo: 0, labaPercent: 0 };
+    ? { saldo: Number(rows[0].saldo), labaPercent: Number(rows[0].laba_percent), updatedAt: rows[0].updated_at as string }
+    : { saldo: 0, labaPercent: 0, updatedAt: '' };
 }
 
 export async function logActivity(user: SessionUser, action: string, detail: string) {

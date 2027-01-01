@@ -13,16 +13,11 @@ npm run dev
 
 Buka http://localhost:3000. Salin `.env.example` ke `.env.local` lalu isi `DATABASE_URL` dengan connection string Neon Postgres. Untuk database baru, jalankan `scripts/schema.sql` sekali (mis. lewat SQL Editor Neon), lalu `npm run seed` untuk akun demo dan data awal. Database lama (sebelum fitur Minta koreksi) perlu menambah kolom: `ALTER TABLE sales ADD COLUMN IF NOT EXISTS correction_note text, ADD COLUMN IF NOT EXISTS correction_requested_by_name text, ADD COLUMN IF NOT EXISTS correction_requested_at timestamptz;` Database lama (sebelum fitur pulsa) perlu menambah: `ALTER TABLE sales ADD COLUMN IF NOT EXISTS is_pulsa boolean NOT NULL DEFAULT false; CREATE TABLE IF NOT EXISTS pulsa_settings (id integer PRIMARY KEY CHECK (id = 1), saldo bigint NOT NULL DEFAULT 0 CHECK (saldo >= 0), laba_percent numeric(5,2) NOT NULL DEFAULT 0 CHECK (laba_percent >= 0 AND laba_percent <= 100), updated_at timestamptz NOT NULL DEFAULT now()); INSERT INTO pulsa_settings (id, saldo, laba_percent) VALUES (1, 0, 0) ON CONFLICT (id) DO NOTHING;`
 
-`npm test` menjalankan pemeriksaan aturan filter, input jumlah/harga, sorting, dan perhitungan pulsa (`verify/pos-rules-check.mjs`, `verify/filter-qty-check.mjs`, `verify/sort-check.mjs`, `verify/pulsa-check.mjs`). Pemeriksaan alur browser lengkap ada di skrip `.100x/`.
+`npm test` menjalankan pemeriksaan aturan filter, input jumlah/harga, sorting, dan perhitungan pulsa (`verify/pos-rules-check.mjs`, `verify/filter-qty-check.mjs`, `verify/sort-check.mjs`, `verify/pulsa-check.mjs`).
 
-## Akun demo
+## Akun
 
-| Peran | Email | Password |
-|---|---|---|
-| Owner | `owner@konter.test` | `owner123` |
-| Karyawan | `karyawan@konter.test` | `karyawan123` |
-
-Di halaman login ada tombol **Isi otomatis** untuk kedua akun.
+Akun Owner dan Karyawan dibuat lewat `npm run seed` (atau langsung di tabel `users`). Password tidak ditampilkan di halaman login maupun di README ini; minta kredensial ke pemilik database. Untuk mengganti password akun, update kolom `password_hash` dengan hash bcrypt baru.
 
 ## Fitur
 

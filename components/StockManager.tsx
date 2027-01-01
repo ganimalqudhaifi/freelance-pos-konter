@@ -17,7 +17,7 @@ type Product = {
   cost_price: number; sell_price: number; stock: number; min_stock: number; active: boolean;
 };
 
-export type PulsaInfo = { saldo: number; labaPercent: number };
+export type PulsaInfo = { saldo: number; labaPercent: number; updatedAt: string };
 
 const rupiah = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 const fmtPercent = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`;
@@ -33,11 +33,11 @@ function SortTh<K extends string>({
     <th
       scope="col"
       aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-      className={`py-0 font-medium ${right ? 'text-right' : 'text-left'} ${className || 'px-2.5'}`}
+      className={`py-0 font-medium ${right ? 'text-right' : 'text-left'} ${className || 'px-2'}`}
     >
       <button
         type="button" onClick={() => onSort(sortKey)}
-        className={`inline-flex items-center justify-center gap-1 h-11 min-w-11 rounded uppercase tracking-wide hover:text-slate-900 cursor-pointer ${active ? 'text-slate-900' : ''}`}
+        className={`inline-flex items-center gap-1 h-11 px-1 rounded uppercase tracking-wide hover:text-slate-900 cursor-pointer ${active ? 'text-slate-900' : ''}`}
       >
         {label}
         <Icon className="w-3.5 h-3.5" aria-hidden />
@@ -116,10 +116,11 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
     const fd = new FormData();
     fd.set('saldo', pulsaSaldo);
     fd.set('laba_percent', pulsaLaba);
+    if (pulsa) fd.set('version', pulsa.updatedAt);
     startTransition(async () => {
       const res = await setPulsaSettingsAction(fd);
       if (res.ok) { setPulsaOpen(false); router.refresh(); }
-      else setPulsaMsg(res.error);
+      else { setPulsaMsg(res.error); if (res.error.includes('sudah berubah')) router.refresh(); }
     });
   };
 
@@ -193,7 +194,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
             return (
               <button
                 key={c.key} type="button" onClick={() => pickStatus(c.key)} aria-pressed={on}
-                className={`text-left rounded-xl border px-2.5 py-3 cursor-pointer transition-colors ${
+                className={`text-left rounded-xl border px-2 py-3 cursor-pointer transition-colors ${
                   on ? 'bg-red-50 border-red-400 ring-1 ring-red-400' : 'bg-white border-slate-200 hover:bg-slate-50'
                 }`}
               >
@@ -221,7 +222,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
               value={sort.key ?? ''}
               onChange={(e) => {
                 const k = e.target.value as ProductSortKey | '';
-                setSort((s) => ({ key: k === '' ? null : k, dir: k === '' ? 'asc' : s.dir }));
+                setSort((s) => (k === '' ? { key: null, dir: 'asc' } : nextSort(s, k)));
               }}
               aria-label="Urutkan barang" className={`${inputCls} flex-1 sm:w-auto`}
             >
@@ -256,34 +257,34 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
           <table className="w-full text-sm min-w-[780px]">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-200 bg-slate-50/70">
-                <SortTh label="Barang" sortKey="name" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} className="px-3 sm:px-4" />
+                <SortTh label="Barang" sortKey="name" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} className="px-2 sm:px-3" />
                 <SortTh label="Kategori" sortKey="category" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} />
                 {isOwner && <SortTh label="Harga modal" sortKey="cost_price" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} right />}
                 <SortTh label="Harga jual" sortKey="sell_price" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} right />
                 {isOwner && <SortTh label="Laba" sortKey="margin" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} right />}
                 <SortTh label="Stok" sortKey="stock" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} right />
                 <SortTh label="Status" sortKey="status" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} />
-                <th scope="col" className="px-2.5 py-3 font-medium text-right">Aksi</th>
+                <th scope="col" className="px-2 py-3 font-medium text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               <tr className="bg-red-50/50">
-                <td className="px-3 sm:px-2.5 py-3">
+                <td className="px-3 sm:px-2 py-3">
                   <p className="text-slate-900 font-medium">Pulsa / Kuota</p>
                   <p className="text-xs text-slate-500 mt-0.5">{isOwner ? 'Saldo & laba dipakai di Kasir' : 'Saldo & laba hanya terlihat owner'}</p>
                 </td>
-                <td className="px-2.5 py-3 text-slate-600">Pulsa</td>
+                <td className="px-2 py-3 text-slate-600">Pulsa</td>
                 {isOwner && (
-                  <td className="px-2.5 py-3 text-right tabular whitespace-nowrap">
+                  <td className="px-2 py-3 text-right tabular whitespace-nowrap">
                     <span className="block font-medium text-slate-900">{pulsa ? rupiah(pulsa.saldo) : '-'}</span>
                     <span className="block text-xs text-slate-500">saldo</span>
                   </td>
                 )}
-                <td className="px-2.5 py-3 text-right tabular text-slate-500 whitespace-nowrap">-</td>
-                {isOwner && <td className="px-2.5 py-3 text-right tabular font-medium text-slate-900 whitespace-nowrap">{pulsa ? fmtPercent(pulsa.labaPercent) : '-'}</td>}
-                <td className="px-2.5 py-3 text-right tabular text-slate-500">-</td>
-                <td className="px-2.5 py-3"><Badge tone="sky">Pulsa</Badge></td>
-                <td className="px-2.5 py-3">
+                <td className="px-2 py-3 text-right tabular text-slate-500 whitespace-nowrap">-</td>
+                {isOwner && <td className="px-2 py-3 text-right tabular font-medium text-slate-900 whitespace-nowrap">{pulsa ? fmtPercent(pulsa.labaPercent) : '-'}</td>}
+                <td className="px-2 py-3 text-right tabular text-slate-500">-</td>
+                <td className="px-2 py-3"><Badge tone="sky">Pulsa</Badge></td>
+                <td className="px-2 py-3">
                   <div className="flex items-center justify-end">
                     {isOwner && pulsa ? (
                       <button type="button" onClick={openPulsa} title="Atur saldo & laba pulsa" aria-label="Atur saldo dan laba pulsa" className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-red-100 cursor-pointer transition-colors"><Pencil className="w-4 h-4" aria-hidden /></button>
@@ -304,24 +305,24 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
                 const low = label === 'Menipis' || label === 'Habis';
                 return (
                   <tr key={p.id} className={`hover:bg-slate-50 transition-colors ${p.active ? '' : 'opacity-55'}`}>
-                    <td className="px-3 sm:px-2.5 py-3">
+                    <td className="px-3 sm:px-2 py-3">
                       <p className="text-slate-900 font-medium">{p.name}</p>
                       {isOwner && <p className="text-xs text-slate-500 mt-0.5">Modal {rupiah(p.cost_price)} - margin {rupiah(p.sell_price - p.cost_price)}</p>}
                     </td>
-                    <td className="px-2.5 py-3 text-slate-600">{p.category}</td>
-                    {isOwner && <td className="px-2.5 py-3 text-right tabular text-slate-700 whitespace-nowrap">{rupiah(p.cost_price)}</td>}
-                    <td className="px-2.5 py-3 text-right tabular font-medium text-slate-900 whitespace-nowrap">{rupiah(p.sell_price)}</td>
-                    {isOwner && <td className="px-2.5 py-3 text-right tabular text-slate-700 whitespace-nowrap">{p.sell_price > 0 ? fmtPercent(marginPercent(p.cost_price, p.sell_price)) : '-'}</td>}
-                    <td className="px-2.5 py-3 text-right tabular whitespace-nowrap">
+                    <td className="px-2 py-3 text-slate-600">{p.category}</td>
+                    {isOwner && <td className="px-2 py-3 text-right tabular text-slate-700 whitespace-nowrap">{rupiah(p.cost_price)}</td>}
+                    <td className="px-2 py-3 text-right tabular font-medium text-slate-900 whitespace-nowrap">{rupiah(p.sell_price)}</td>
+                    {isOwner && <td className="px-2 py-3 text-right tabular text-slate-700 whitespace-nowrap">{p.sell_price > 0 ? fmtPercent(marginPercent(p.cost_price, p.sell_price)) : '-'}</td>}
+                    <td className="px-2 py-3 text-right tabular whitespace-nowrap">
                       <span className={low ? 'text-red-700 font-semibold' : 'text-slate-900 font-medium'}>{p.stock}</span>
                       <span className="block text-xs text-slate-500">min {p.min_stock}</span>
                     </td>
-                    <td className="px-2.5 py-3">
+                    <td className="px-2 py-3">
                       <div className="flex items-center gap-1.5">
                         {p.active ? <Badge tone={low ? 'amber' : 'green'}>{label}</Badge> : <Badge>Nonaktif</Badge>}
                       </div>
                     </td>
-                    <td className="px-2.5 py-3">
+                    <td className="px-2 py-3">
                       <div className="flex items-center justify-end gap-1">
                         <button type="button" onClick={() => openStock(p, 'in')} title="Tambah stok" aria-label={`Tambah stok ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-red-700 hover:bg-red-50 cursor-pointer transition-colors"><ArrowDownToLine className="w-4 h-4" aria-hidden /></button>
                         <button type="button" onClick={() => openStock(p, 'out')} title="Kurangi stok" aria-label={`Kurangi stok ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><ArrowUpFromLine className="w-4 h-4" aria-hidden /></button>
@@ -343,7 +344,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
         </div>
 
         {!isOwner && (
-          <p className="flex items-start gap-2 px-3 sm:px-2.5 py-3 border-t border-slate-200 text-xs text-slate-600">
+          <p className="flex items-start gap-2 px-3 sm:px-2 py-3 border-t border-slate-200 text-xs text-slate-600">
             <Lock className="w-4 h-4 shrink-0 mt-0.5 text-slate-400" aria-hidden />
             Harga modal, saldo & laba pulsa, dan pengaturan barang hanya bisa diubah owner. Kamu bisa mengubah stok (masuk, keluar, return).
           </p>
@@ -351,7 +352,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
       </Card>
 
       <ul className="lg:hidden mt-3 grid gap-2 md:grid-cols-2">
-        <li className="rounded-xl bg-red-50/60 border border-red-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] px-2.5 py-3">
+        <li className="rounded-xl bg-red-50/60 border border-red-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] px-2 py-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="text-sm font-medium text-slate-900 break-words">Pulsa / Kuota</p>
@@ -390,7 +391,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
           const label = stockStatusLabel(p);
           const low = label === 'Menipis' || label === 'Habis';
           return (
-            <li key={p.id} className={`rounded-xl bg-white border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] px-2.5 py-3 ${p.active ? '' : 'opacity-55'}`}>
+            <li key={p.id} className={`rounded-xl bg-white border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] px-2 py-3 ${p.active ? '' : 'opacity-55'}`}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-slate-900 break-words">{p.name}</p>
