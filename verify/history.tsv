@@ -71,3 +71,5 @@ ts	id	event	commit	hash	note	result
 2027-01-01T20:05:39Z	pos-sort	sync	774db8d	f67d7c3ea64bbffb	only adjacent layout/caller code changed; sort functions unchanged, model passes	holds
 2027-01-01T20:05:40Z	pos-qty-filter	sync	774db8d	f67d7c3ea64bbffb	only code below line 60 shifted; filter/qty rules unchanged, model passes	holds
 2027-01-01T20:05:42Z	pos-rules	sync	774db8d	f67d7c3ea64bbffb	only code below line 60 shifted; qty/price rules unchanged, model passes	holds
+2027-01-01T22:11:26Z	waived-app-app-riwayat-page-tsx	waive	d47074a		Only added an Indonesian display-label map (ACTION) for the existing activity badge; no state or money logic; verified in browser by .100x/e2e-features.mjs and probe-round2 F7	waived
+2027-01-01T22:11:27Z	waived-lib-db-ts	waive	d47074a		Neon SQL helpers; getPulsaSettings returns saldo/labaPercent/updatedAt typed from one SELECT, guarded in setPulsaSettingsAction and covered by pos-pulsa model and e2e live DB probes	waived
