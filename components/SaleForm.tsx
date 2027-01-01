@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useRef, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Search, ReceiptText, Loader2, CheckCircle2, Package, Smartphone } from 'lucide-react';
 import { createSaleAction } from '@/lib/actions';
@@ -13,7 +14,7 @@ export type PulsaSaleInfo = { saldo: number; labaPercent: number };
 const rupiah = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 const fmtPercent = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`;
 
-export default function SaleForm({ products, pulsa }: { products: Product[]; pulsa: PulsaSaleInfo | null }) {
+export default function SaleForm({ products, pulsa, saleIds }: { products: Product[]; pulsa: PulsaSaleInfo | null; saleIds?: number[] }) {
   const router = useRouter();
   const [mode, setMode] = useState<'barang' | 'pulsa'>('barang');
   const [query, setQuery] = useState('');
@@ -23,6 +24,13 @@ export default function SaleForm({ products, pulsa }: { products: Product[]; pul
   const [note, setNote] = useState('');
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
+  // Clear a stale 'tersimpan' notice once that sale is no longer in the loaded list (e.g. it was deleted).
+  useEffect(() => {
+    setResult((cur) => {
+      const m = cur?.ok ? cur.text.match(/#(d+)/) : null;
+      return m && saleIds && !saleIds.includes(Number(m[1])) ? null : cur;
+    });
+  }, [saleIds]);
   const formRef = useRef<HTMLFormElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -162,6 +170,9 @@ export default function SaleForm({ products, pulsa }: { products: Product[]; pul
                 />
               </Field>
             </div>
+            {selected && price !== '' && !priceOk(price) && (
+              <p role="alert" className="-mt-2 text-xs text-red-700">Harga harus angka bulat tanpa titik atau koma, contoh 10000.</p>
+            )}
             {selected && qtyOk(qty) && qtyNum > selected.stock && (
               <Notice kind="error">Jumlah melebihi stok ({selected.stock}).</Notice>
             )}
@@ -197,6 +208,12 @@ export default function SaleForm({ products, pulsa }: { products: Product[]; pul
               <p className="mt-1 text-xs text-slate-600">
                 Masukkan harga jual. Sistem menghitung laba dan mengurangi saldo pulsa otomatis.
               </p>
+              {pulsa && (pulsa.saldo === 0 || pulsa.labaPercent === 0) && (
+                <p className="mt-2 text-xs text-slate-700">
+                  Saldo atau laba pulsa masih 0.{' '}
+                  <Link href="/stok" className="font-medium text-red-700 underline underline-offset-2 hover:text-red-800">Atur saldo &amp; laba di Stok Barang</Link>
+                </p>
+              )}
               {pulsa ? (
                 <dl className="mt-3 grid grid-cols-2 gap-3">
                   <div>
@@ -223,6 +240,9 @@ export default function SaleForm({ products, pulsa }: { products: Product[]; pul
                 className={inputCls}
               />
             </Field>
+            {price !== '' && !priceOk(price) && (
+              <p role="alert" className="-mt-2 text-xs text-red-700">Harga harus angka bulat tanpa titik atau koma, contoh 10000.</p>
+            )}
 
             <Field label="Catatan transaksi (opsional)">
               <textarea

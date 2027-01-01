@@ -16,6 +16,14 @@ const KIND: Record<string, { label: string; tone: 'slate' | 'green' | 'amber' | 
   adjust: { label: 'Edit stok', tone: 'amber' },
 };
 
+const ACTION: Record<string, string> = {
+  catat_penjualan: 'Catat penjualan', edit_transaksi: 'Edit transaksi', hapus_transaksi: 'Hapus transaksi',
+  minta_koreksi: 'Minta koreksi', koreksi_selesai: 'Koreksi selesai', tambah_barang: 'Tambah barang',
+  edit_barang: 'Edit barang', hapus_barang: 'Hapus barang', aktifkan_barang: 'Aktifkan barang',
+  nonaktifkan_barang: 'Nonaktifkan barang', ubah_stok: 'Ubah stok', ubah_izin: 'Ubah izin edit',
+  ubah_pulsa: 'Ubah pulsa',
+};
+
 const fmt = (iso: string) => new Date(iso).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 export default async function RiwayatPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
@@ -118,7 +126,7 @@ export default async function RiwayatPage({ searchParams }: { searchParams: Prom
                     </p>
                   </div>
                   <Badge tone={a.action === 'edit_transaksi' || a.action === 'hapus_transaksi' || a.action === 'ubah_izin' ? 'amber' : 'slate'}>
-                    {a.action as string}
+                    {ACTION[a.action as string] || (a.action as string)}
                   </Badge>
                 </li>
               ))}

@@ -143,7 +143,7 @@ export default function SalesTable({
   return (
     <>
       {rowMsg && <div className="mb-3"><Notice kind="error">{rowMsg}</Notice></div>}
-      <div className="hidden lg:block overflow-x-auto">
+      <div className="hidden xl:block overflow-x-auto">
         <table className="w-full text-sm min-w-[820px]">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-200 bg-slate-50/70">
@@ -245,7 +245,7 @@ export default function SalesTable({
         </table>
       </div>
 
-      <div className="lg:hidden flex items-center gap-2 px-4 sm:px-5 py-3 border-b border-slate-100">
+      <div className="xl:hidden flex items-center gap-2 px-4 sm:px-5 py-3 border-b border-slate-100">
         <select
           value={sort.key ?? ''}
           onChange={(e) => {
@@ -274,7 +274,7 @@ export default function SalesTable({
         </button>
       </div>
 
-      <ul className="lg:hidden divide-y divide-slate-100">
+      <ul className="xl:hidden divide-y divide-slate-100">
         {sorted.map((s) => (
           <li key={s.id} className="p-4">
             <div className="flex items-start justify-between gap-3">

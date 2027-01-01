@@ -108,7 +108,7 @@ export default function Shell({ user, children }: { user: SessionUser; children:
         <header className="lg:hidden sticky top-0 z-20 h-14 bg-slate-950 text-white flex items-center gap-3 px-4">
           <button
             type="button" onClick={() => setOpen(true)} aria-label="Buka menu"
-            className="w-11 h-11 -ml-2 grid place-items-center rounded-lg hover:bg-slate-800 cursor-pointer"
+            className="w-11 h-11 shrink-0 grid place-items-center rounded-lg hover:bg-slate-800 cursor-pointer"
           >
             <Menu className="w-5 h-5" aria-hidden />
           </button>

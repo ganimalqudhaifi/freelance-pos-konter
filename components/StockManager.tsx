@@ -82,11 +82,11 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
     inactive: products.filter((p) => !p.active).length,
   }), [products]);
 
-  const cards: { key: StockStatus; label: string; value: number; warn?: boolean }[] = [
-    { key: 'Semua', label: 'Total barang', value: stats.total },
-    { key: 'Aktif', label: 'Aktif dijual', value: stats.active },
-    { key: 'Menipis', label: 'Stok menipis', value: stats.low, warn: stats.low > 0 },
-    { key: 'Nonaktif', label: 'Nonaktif', value: stats.inactive },
+  const cards: { key: StockStatus; label: string; short: string; value: number; warn?: boolean }[] = [
+    { key: 'Semua', label: 'Total barang', short: 'Total', value: stats.total },
+    { key: 'Aktif', label: 'Aktif dijual', short: 'Aktif', value: stats.active },
+    { key: 'Menipis', label: 'Stok menipis', short: 'Menipis', value: stats.low, warn: stats.low > 0 },
+    { key: 'Nonaktif', label: 'Nonaktif', short: 'Nonaktif', value: stats.inactive },
   ];
 
   const filtered = useMemo(
@@ -188,7 +188,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
   return (
     <>
       <Card>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 p-4 sm:p-5 border-b border-slate-200">
+        <div className="grid grid-cols-4 gap-2 p-3 sm:p-5 sm:gap-3 border-b border-slate-200">
           {cards.map((c) => {
             const on = status === c.key;
             return (
@@ -198,8 +198,8 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
                   on ? 'bg-red-50 border-red-400 ring-1 ring-red-400' : 'bg-white border-slate-200 hover:bg-slate-50'
                 }`}
               >
-                <p className={`text-xs font-medium uppercase tracking-wide ${on ? 'text-red-700' : 'text-slate-500'}`}>{c.label}</p>
-                <p className={`mt-1 text-xl font-semibold tabular ${c.warn ? 'text-red-700' : on ? 'text-red-800' : 'text-slate-900'}`}>{c.value}</p>
+                <p className={`text-xs font-medium uppercase tracking-wide ${on ? 'text-red-700' : 'text-slate-500'}`}>{c.short ?? c.label}</p>
+                <p className={`mt-1 text-base sm:text-xl font-semibold tabular ${c.warn ? 'text-red-700' : on ? 'text-red-800' : 'text-slate-900'}`}>{c.value}</p>
               </button>
             );
           })}
@@ -217,7 +217,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
             <option value="Semua">Semua kategori ({products.length})</option>
             {categories.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
-          <div className="lg:hidden flex items-center gap-2 w-full sm:w-auto">
+          <div className="xl:hidden flex items-center gap-2 w-full sm:w-auto">
             <select
               value={sort.key ?? ''}
               onChange={(e) => {
@@ -253,7 +253,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
           )}
         </div>
 
-        <div className="hidden lg:block overflow-x-auto">
+        <div className="hidden xl:block overflow-x-auto">
           <table className="w-full text-sm min-w-[780px]">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-200 bg-slate-50/70">
@@ -289,7 +289,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
                     {isOwner && pulsa ? (
                       <button type="button" onClick={openPulsa} title="Atur saldo & laba pulsa" aria-label="Atur saldo dan laba pulsa" className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-red-100 cursor-pointer transition-colors"><Pencil className="w-4 h-4" aria-hidden /></button>
                     ) : (
-                      <span className="text-xs text-slate-400">Hanya owner</span>
+                      <span className="text-xs text-slate-600">Hanya owner</span>
                     )}
                   </div>
                 </td>
@@ -351,7 +351,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
         )}
       </Card>
 
-      <ul className="lg:hidden mt-3 grid gap-2 md:grid-cols-2">
+      <ul className="xl:hidden mt-3 grid gap-2 md:grid-cols-2">
         <li className="rounded-xl bg-red-50/60 border border-red-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] px-2 py-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">

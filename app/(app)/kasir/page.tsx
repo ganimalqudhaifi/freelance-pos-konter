@@ -83,6 +83,7 @@ export default async function KasirPage({ searchParams }: { searchParams: Promis
         <div className="p-4 sm:p-5">
           <SaleForm
             pulsa={pulsa}
+            saleIds={sales.map((s) => s.id)}
             products={products.map((p) => ({
               id: p.id as number, name: p.name as string, category: p.category as string,
               sell_price: Number(p.sell_price), stock: p.stock as number,
@@ -107,6 +108,7 @@ export default async function KasirPage({ searchParams }: { searchParams: Promis
             <Link
               key={p.key}
               href={`/kasir?periode=${p.key}`}
+              scroll={false}
               aria-current={periode === p.key ? 'page' : undefined}
               className={`inline-flex items-center h-11 px-4 rounded-lg border text-sm font-medium transition-colors ${
                 periode === p.key
