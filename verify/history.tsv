@@ -63,3 +63,11 @@ ts	id	event	commit	hash	note	result
 2027-01-01T18:12:19Z	pos-pulsa	sync	74e6f87	8803b22bdb501dfd	added pulsaSale edge cases (NaN/Infinity/negative saldo) and odd percent inputs to model; line endings only in pos-rules.ts, implementation unchanged, model passes	holds
 2027-01-01T18:12:20Z	pos-qty-filter	sync	74e6f87	8803b22bdb501dfd	line endings only in lib/pos-rules.ts; filter/qty rules unchanged, model passes	holds
 2027-01-01T18:12:21Z	pos-rules	sync	74e6f87	8803b22bdb501dfd	line endings only in lib/pos-rules.ts; qty/price rules unchanged, model passes	holds
+2027-01-01T20:04:02Z	pos-sort	run	774db8d	f67d7c3ea64bbffb	exit 0, 1 s	holds
+2027-01-01T20:04:04Z	pos-pulsa	run	774db8d	f67d7c3ea64bbffb	exit 0, 9.7 s	holds
+2027-01-01T20:04:15Z	pos-qty-filter	run	774db8d	f67d7c3ea64bbffb	exit 0, 15.2 s	holds
+2027-01-01T20:04:31Z	pos-rules	run	774db8d	f67d7c3ea64bbffb	exit 0, 16.8 s	holds
+2027-01-01T20:05:37Z	pos-pulsa	sync	774db8d	f67d7c3ea64bbffb	pulsaMath now uses integer hundredths formula and pulsa-check spec uses independent BigInt half-up math with half-rupiah cases; model passes exhaustive 148569 transitions	holds
+2027-01-01T20:05:39Z	pos-sort	sync	774db8d	f67d7c3ea64bbffb	only adjacent layout/caller code changed; sort functions unchanged, model passes	holds
+2027-01-01T20:05:40Z	pos-qty-filter	sync	774db8d	f67d7c3ea64bbffb	only code below line 60 shifted; filter/qty rules unchanged, model passes	holds
+2027-01-01T20:05:42Z	pos-rules	sync	774db8d	f67d7c3ea64bbffb	only code below line 60 shifted; qty/price rules unchanged, model passes	holds
