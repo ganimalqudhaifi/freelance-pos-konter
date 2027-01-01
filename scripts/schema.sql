@@ -55,8 +55,18 @@ CREATE TABLE IF NOT EXISTS sales (
   edited_by_name text,
   correction_note text,
   correction_requested_by_name text,
-  correction_requested_at timestamptz
+  correction_requested_at timestamptz,
+  is_pulsa boolean DEFAULT false NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS pulsa_settings (
+  id integer PRIMARY KEY CHECK (id = 1),
+  saldo bigint DEFAULT 0 NOT NULL CHECK (saldo >= 0),
+  laba_percent numeric(5,2) DEFAULT 0 NOT NULL CHECK (laba_percent >= 0 AND laba_percent <= 100),
+  updated_at timestamptz DEFAULT now() NOT NULL
+);
+
+INSERT INTO pulsa_settings (id, saldo, laba_percent) VALUES (1, 0, 0) ON CONFLICT (id) DO NOTHING;
 
 CREATE TABLE IF NOT EXISTS stock_movements (
   id serial PRIMARY KEY,

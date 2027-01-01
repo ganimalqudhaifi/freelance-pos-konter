@@ -5,9 +5,9 @@ import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import {
   sql, currentUser, requireUser, requireOwner, verifyLogin, createSession,
-  allowEmployeeEditSales, logActivity, SessionUser,
+  allowEmployeeEditSales, getPulsaSettings, logActivity, SessionUser,
 } from './db';
-import { parseQty } from './pos-rules';
+import { parseQty, parseSaldo, parsePercent, pulsaSale } from './pos-rules';
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };
 
@@ -52,6 +52,22 @@ export async function setEmployeeEditAction(enabled: boolean): Promise<Result> {
     await logActivity(u, 'ubah_izin', `Izin karyawan mengubah transaksi: ${enabled ? 'AKTIF' : 'NONAKTIF'}`);
     refresh();
     return { ok: true, message: enabled ? 'Karyawan sekarang bisa mengubah transaksi.' : 'Karyawan tidak bisa mengubah transaksi.' };
+  } catch (e) { return fail(e); }
+}
+
+export async function setPulsaSettingsAction(formData: FormData): Promise<Result> {
+  try {
+    const u = await requireOwner();
+    const saldo = parseSaldo(formData.get('saldo'));
+    const labaPercent = parsePercent(formData.get('laba_percent'));
+    if (saldo === null) return { ok: false, error: 'Saldo pulsa harus rupiah bulat 0 atau lebih.' };
+    if (labaPercent === null) return { ok: false, error: 'Laba harus 0 sampai 100 persen (maksimal 2 desimal).' };
+    await sql`
+      INSERT INTO pulsa_settings (id, saldo, laba_percent, updated_at) VALUES (1, ${saldo}, ${labaPercent}, now())
+      ON CONFLICT (id) DO UPDATE SET saldo = EXCLUDED.saldo, laba_percent = EXCLUDED.laba_percent, updated_at = now()`;
+    await logActivity(u, 'ubah_pulsa', `Saldo pulsa Rp ${saldo}, laba ${labaPercent}%`);
+    refresh();
+    return { ok: true, message: 'Pengaturan pulsa tersimpan.' };
   } catch (e) { return fail(e); }
 }
 
@@ -154,10 +170,33 @@ export async function adjustStockAction(formData: FormData): Promise<Result> {
 export async function createSaleAction(formData: FormData): Promise<Result> {
   try {
     const u = await requireUser();
+    const note = String(formData.get('note') || '').trim();
+    if (String(formData.get('kind') || '') === 'pulsa') {
+      const price = parseSaldo(formData.get('unit_price'));
+      if (price === null || price <= 0) return { ok: false, error: 'Harga jual pulsa harus rupiah bulat lebih dari 0.' };
+      const settings = await getPulsaSettings();
+      const pulsa = pulsaSale(settings.saldo, price, settings.labaPercent);
+      if (!pulsa) return { ok: false, error: 'Saldo pulsa tidak cukup.' };
+      const rows = await sql`
+        WITH upd AS (
+          UPDATE pulsa_settings SET saldo = saldo - ${pulsa.modal}::bigint, updated_at = now()
+          WHERE id = 1 AND saldo >= ${pulsa.modal}::bigint
+          RETURNING saldo::bigint AS saldo_after
+        ), ins AS (
+          INSERT INTO sales (product_id, product_name, qty, unit_cost, unit_price, total, note, created_by, created_by_name, is_pulsa)
+          SELECT NULL, 'Pulsa / Kuota', 1, ${pulsa.modal}, ${price}, ${price}, ${note}, ${u.id}, ${u.name}, TRUE
+          FROM upd
+          RETURNING id
+        )
+        SELECT ins.id, upd.saldo_after FROM ins, upd`;
+      if (!rows[0]) return { ok: false, error: 'Saldo pulsa tidak cukup.' };
+      await logActivity(u, 'catat_penjualan', `Pulsa / Kuota Rp ${price} (laba Rp ${pulsa.laba}, saldo Rp ${rows[0].saldo_after}) (transaksi #${rows[0].id})${note ? `, catatan: ${note}` : ''}`);
+      refresh();
+      return { ok: true, message: `Transaksi #${rows[0].id} tersimpan.` };
+    }
     const productId = Number(formData.get('product_id') || 0);
     const qty = parseQty(formData.get('qty'));
     const priceRaw = formData.get('unit_price');
-    const note = String(formData.get('note') || '').trim();
     if (!productId) return { ok: false, error: 'Pilih barang dulu.' };
     if (qty === null) return { ok: false, error: 'Jumlah harus lebih dari 0.' };
 
@@ -205,8 +244,9 @@ export async function updateSaleAction(formData: FormData): Promise<Result> {
     const note = String(formData.get('note') || '').trim();
     if (!id || qty === null) return { ok: false, error: 'Jumlah harus lebih dari 0.' };
 
-    const sale = (await sql`SELECT id, product_id, product_name, qty, unit_price, total, note FROM sales WHERE id=${id}`)[0];
+    const sale = (await sql`SELECT id, product_id, product_name, qty, unit_price, total, note, is_pulsa FROM sales WHERE id=${id}`)[0];
     if (!sale) return { ok: false, error: 'Transaksi tidak ditemukan.' };
+    if (sale.is_pulsa) return { ok: false, error: 'Transaksi pulsa tidak bisa diedit. Hapus lalu catat ulang agar saldo kembali.' };
     if (!sale.product_id) return { ok: false, error: 'Barang sudah dihapus, transaksi ini tidak bisa diubah.' };
     const delta = Number(sale.qty) - qty; // positive = stock returns to shelf
     const rows = await sql`
@@ -235,8 +275,24 @@ export async function updateSaleAction(formData: FormData): Promise<Result> {
 export async function deleteSaleAction(id: number): Promise<Result> {
   try {
     const u = await requireOwner();
-    const sale = (await sql`SELECT id, product_id, product_name, qty, unit_price, total FROM sales WHERE id=${id}`)[0];
+    const sale = (await sql`SELECT id, product_id, product_name, qty, unit_cost, unit_price, total, is_pulsa FROM sales WHERE id=${id}`)[0];
     if (!sale) return { ok: false, error: 'Transaksi tidak ditemukan.' };
+    if (sale.is_pulsa) {
+      const rows = await sql`
+        WITH del AS (
+          DELETE FROM sales WHERE id = ${id} AND is_pulsa = TRUE
+          RETURNING id, product_name, unit_price, unit_cost
+        ), upd AS (
+          UPDATE pulsa_settings SET saldo = saldo + (SELECT unit_cost FROM del), updated_at = now()
+          WHERE id = 1 AND EXISTS (SELECT 1 FROM del)
+          RETURNING saldo::bigint AS saldo_after
+        )
+        SELECT del.id, del.product_name, del.unit_price, del.unit_cost, upd.saldo_after FROM del LEFT JOIN upd ON TRUE`;
+      if (!rows[0]) return { ok: false, error: 'Transaksi tidak ditemukan.' };
+      await logActivity(u, 'hapus_transaksi', `#${id} ${rows[0].product_name} Rp ${rows[0].unit_price} dihapus, saldo pulsa dikembalikan Rp ${rows[0].unit_cost} (saldo Rp ${rows[0].saldo_after ?? '-'})`);
+      refresh();
+      return { ok: true, message: `Transaksi #${id} dihapus, saldo pulsa dikembalikan.` };
+    }
     if (sale.product_id) {
       await sql`
         WITH upd AS (

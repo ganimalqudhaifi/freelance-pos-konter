@@ -56,3 +56,127 @@ export function parseQty(raw: unknown): number | null {
   const n = Math.round(Number(raw || 0));
   return Number.isFinite(n) && n >= 1 ? n : null;
 }
+
+/* ---------- sorting ---------- */
+
+export type SortDir = 'asc' | 'desc';
+export type SortState<K extends string> = { key: K | null; dir: SortDir };
+
+const collator = new Intl.Collator('id', { sensitivity: 'base', numeric: true });
+const compareText = (a: string, b: string) => collator.compare(a, b);
+
+export function nextSort<K extends string>(state: SortState<K>, clicked: K): SortState<K> {
+  if (state.key === clicked) return { key: clicked, dir: state.dir === 'asc' ? 'desc' : 'asc' };
+  return { key: clicked, dir: 'asc' };
+}
+
+export type ProductSortKey = 'name' | 'category' | 'cost_price' | 'sell_price' | 'margin' | 'stock' | 'status';
+export type SortableProduct = StockProduct & { cost_price: number; sell_price: number };
+
+export function marginPercent(cost: number, sell: number): number {
+  return sell > 0 ? ((sell - cost) / sell) * 100 : 0;
+}
+
+export function stockStatusLabel(p: StockProduct): 'Habis' | 'Menipis' | 'Aktif' | 'Nonaktif' {
+  if (!p.active) return 'Nonaktif';
+  if (p.stock <= p.min_stock) return p.stock === 0 ? 'Habis' : 'Menipis';
+  return 'Aktif';
+}
+
+const STATUS_RANK: Record<string, number> = { Habis: 0, Menipis: 1, Aktif: 2, Nonaktif: 3 };
+
+export function sortProducts<T extends SortableProduct>(products: T[], sort: SortState<ProductSortKey>): T[] {
+  const key = sort.key;
+  if (!key) return products.slice();
+  const sign = sort.dir === 'desc' ? -1 : 1;
+  const value = (p: T): number | string => {
+    switch (key) {
+      case 'name': return p.name;
+      case 'category': return p.category;
+      case 'cost_price': return p.cost_price;
+      case 'sell_price': return p.sell_price;
+      case 'margin': return marginPercent(p.cost_price, p.sell_price);
+      case 'stock': return p.stock;
+      case 'status': return STATUS_RANK[stockStatusLabel(p)];
+    }
+  };
+  return products.slice().sort((a, b) => {
+    const va = value(a), vb = value(b);
+    const primary = typeof va === 'string' && typeof vb === 'string'
+      ? compareText(va, vb)
+      : Number(va) - Number(vb);
+    if (primary !== 0) return primary * sign;
+    return compareText(a.name, b.name) || compareText(a.category, b.category);
+  });
+}
+
+export type SaleSortKey = 'created_at' | 'product_name' | 'qty' | 'unit_price' | 'total' | 'profit';
+export type SortableSale = { product_name: string; qty: number; unit_cost: number; unit_price: number; total: number; created_at: string };
+
+export function saleProfit(s: SortableSale): number {
+  return (s.unit_price - s.unit_cost) * s.qty;
+}
+
+export function sortSales<T extends SortableSale>(sales: T[], sort: SortState<SaleSortKey>): T[] {
+  const key = sort.key;
+  if (!key) return sales.slice();
+  const sign = sort.dir === 'desc' ? -1 : 1;
+  const value = (s: T): number | string => {
+    switch (key) {
+      case 'created_at': return Date.parse(s.created_at);
+      case 'product_name': return s.product_name;
+      case 'qty': return s.qty;
+      case 'unit_price': return s.unit_price;
+      case 'total': return s.total;
+      case 'profit': return saleProfit(s);
+    }
+  };
+  return sales.slice().sort((a, b) => {
+    const va = value(a), vb = value(b);
+    const primary = typeof va === 'string' && typeof vb === 'string'
+      ? compareText(va, vb)
+      : Number(va) - Number(vb);
+    if (primary !== 0) return primary * sign;
+    return compareText(a.product_name, b.product_name) || Date.parse(a.created_at) - Date.parse(b.created_at);
+  });
+}
+
+/* ---------- pulsa ---------- */
+
+export type PulsaMath = { laba: number; modal: number };
+
+export function pulsaMath(hargaJual: number, labaPercent: number): PulsaMath {
+  const price = Math.max(0, Math.round(hargaJual));
+  const pct = Number.isFinite(labaPercent) ? Math.min(100, Math.max(0, labaPercent)) : 0;
+  const laba = Math.round((price * pct) / 100);
+  return { laba, modal: price - laba };
+}
+
+export function pulsaSale(saldo: number, hargaJual: number, labaPercent: number): (PulsaMath & { saldoAfter: number }) | null {
+  const { laba, modal } = pulsaMath(hargaJual, labaPercent);
+  if (!Number.isFinite(saldo) || saldo < 0 || modal > saldo) return null;
+  return { laba, modal, saldoAfter: saldo - modal };
+}
+
+export function percentInput(next: string): string {
+  return next;
+}
+
+export function parsePercent(raw: unknown): number | null {
+  const text = String(raw ?? '').trim().replace(',', '.');
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(text)) return null;
+  const n = Number(text);
+  if (!Number.isFinite(n) || n < 0 || n > 100) return null;
+  return Math.round(n * 100) / 100;
+}
+
+export function percentOk(text: string): boolean {
+  return parsePercent(text) !== null;
+}
+
+export function parseSaldo(raw: unknown): number | null {
+  const text = String(raw ?? '').trim();
+  if (!/^\d+$/.test(text)) return null;
+  const n = Number(text);
+  return Number.isSafeInteger(n) && n <= 1_000_000_000_000 ? n : null;
+}

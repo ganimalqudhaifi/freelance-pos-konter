@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Pencil, Trash2, Loader2, ShieldOff, ReceiptText, Flag, Check } from 'lucide-react';
+import { Pencil, Trash2, Loader2, ShieldOff, ReceiptText, Flag, Check, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { updateSaleAction, deleteSaleAction, requestSaleCorrectionAction, clearSaleCorrectionAction } from '@/lib/actions';
-import { qtyInput, priceInput, qtyOk, priceOk } from '@/lib/pos-rules';
+import { qtyInput, priceInput, qtyOk, priceOk, sortSales, nextSort, type SaleSortKey, type SortState } from '@/lib/pos-rules';
 import Modal, { Field, inputCls, btnPrimary, btnSecondary, btnDanger, Notice } from './Modal';
 import { EmptyState, Badge } from './ui';
 
@@ -24,10 +24,35 @@ export type SaleRow = {
   correction_note: string | null;
   correction_requested_by_name: string | null;
   correction_requested_at: string | null;
+  is_pulsa: boolean;
 };
 
 const rupiah = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 const fmtTime = (iso: string) => new Date(iso).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+function SortTh({
+  label, sortKey, sort, onSort, right,
+}: {
+  label: string; sortKey: SaleSortKey; sort: SortState<SaleSortKey>; onSort: (k: SaleSortKey) => void; right?: boolean;
+}) {
+  const active = sort.key === sortKey;
+  const Icon = !active ? ArrowUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown;
+  return (
+    <th
+      scope="col"
+      aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+      className={`px-2 py-3 font-medium ${right ? 'text-right' : 'text-left'}`}
+    >
+      <button
+        type="button" onClick={() => onSort(sortKey)}
+        className={`inline-flex items-center gap-1 rounded uppercase tracking-wide hover:text-slate-900 cursor-pointer ${active ? 'text-slate-900' : ''}`}
+      >
+        {label}
+        <Icon className="w-3.5 h-3.5" aria-hidden />
+      </button>
+    </th>
+  );
+}
 
 export default function SalesTable({
   sales, canEdit, isOwner, currentUserName, caption,
@@ -35,6 +60,12 @@ export default function SalesTable({
   sales: SaleRow[]; canEdit: boolean; isOwner: boolean; currentUserName: string; caption?: string;
 }) {
   const router = useRouter();
+  const [sort, setSort] = useState<SortState<SaleSortKey>>({ key: null, dir: 'asc' });
+  const sorted = useMemo(() => sortSales(sales, sort), [sales, sort]);
+  const canEditSale = (s: SaleRow) => s.product_id != null && !s.is_pulsa;
+  const lockTitle = (s: SaleRow) => s.is_pulsa
+    ? 'Transaksi pulsa tidak bisa diedit; hapus untuk membatalkan'
+    : 'Barang sudah dihapus, transaksi tidak bisa diubah';
   const [editing, setEditing] = useState<SaleRow | null>(null);
   const [deleting, setDeleting] = useState<SaleRow | null>(null);
   const [qty, setQty] = useState('1');
@@ -116,28 +147,31 @@ export default function SalesTable({
         <table className="w-full text-sm min-w-[860px]">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-200 bg-slate-50/70">
-              <th className="px-3 sm:px-3 py-3 font-medium">#</th>
-              <th className="px-3 py-3 font-medium">Waktu</th>
-              <th className="px-3 py-3 font-medium">Barang</th>
-              <th className="px-3 py-3 font-medium text-right">Qty</th>
-              <th className="px-3 py-3 font-medium text-right">Harga</th>
-              <th className="px-3 py-3 font-medium text-right">Total</th>
-              {isOwner && <th className="px-3 py-3 font-medium text-right">Laba</th>}
-              <th className="px-3 py-3 font-medium">Petugas</th>
-              <th className="px-3 py-3 font-medium">Catatan</th>
-              <th className="px-3 py-3 font-medium text-right">Aksi</th>
+              <th scope="col" className="px-2 py-3 font-medium">#</th>
+              <SortTh label="Waktu" sortKey="created_at" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} />
+              <SortTh label="Barang" sortKey="product_name" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} />
+              <SortTh label="Qty" sortKey="qty" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} right />
+              <SortTh label="Harga" sortKey="unit_price" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} right />
+              <SortTh label="Total" sortKey="total" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} right />
+              {isOwner && <SortTh label="Laba" sortKey="profit" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} right />}
+              <th scope="col" className="px-2 py-3 font-medium">Petugas</th>
+              <th scope="col" className="px-2 py-3 font-medium">Catatan</th>
+              <th scope="col" className="px-2 py-3 font-medium text-right">Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {sales.map((s) => (
+            {sorted.map((s) => (
               <tr key={s.id} className="hover:bg-slate-50 transition-colors align-top">
-                <td className="px-3 sm:px-3 py-3 text-slate-500 tabular">{s.id}</td>
-                <td className="px-3 py-3 text-slate-600 whitespace-nowrap tabular">
+                <td className="px-2 py-3 text-slate-500 tabular">{s.id}</td>
+                <td className="px-2 py-3 text-slate-600 whitespace-nowrap tabular">
                   {fmtTime(s.created_at)}
                   {s.edited_at && <span className="block text-[11px] text-amber-700 mt-0.5">diedit {s.edited_by_name}</span>}
                 </td>
-                <td className="px-3 py-3 min-w-[190px]">
-                  <p className="text-slate-900 font-medium">{s.product_name}</p>
+                <td className="px-2 py-3 min-w-[190px]">
+                  <p className="text-slate-900 font-medium flex flex-wrap items-center gap-1.5">
+                    {s.product_name}
+                    {s.is_pulsa && <Badge tone="sky">Pulsa</Badge>}
+                  </p>
                   {s.correction_requested_at && (
                     <div className="mt-1.5 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-2 text-xs text-amber-800">
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -157,17 +191,17 @@ export default function SalesTable({
                     </div>
                   )}
                 </td>
-                <td className="px-3 py-3 text-right tabular text-slate-700">{s.qty}</td>
-                <td className="px-3 py-3 text-right tabular text-slate-700">{rupiah(s.unit_price)}</td>
-                <td className="px-3 py-3 text-right tabular font-medium text-slate-900">{rupiah(s.total)}</td>
-                {isOwner && <td className="px-3 py-3 text-right tabular text-emerald-700 font-medium">{rupiah((s.unit_price - s.unit_cost) * s.qty)}</td>}
-                <td className="px-3 py-3 text-slate-600 whitespace-nowrap">{s.created_by_name}</td>
-                <td className="px-3 py-3 text-slate-600 max-w-[200px] truncate" title={s.note}>{s.note || '-'}</td>
-                <td className="px-3 py-3">
+                <td className="px-2 py-3 text-right tabular text-slate-700 whitespace-nowrap">{s.qty}</td>
+                <td className="px-2 py-3 text-right tabular text-slate-700 whitespace-nowrap">{rupiah(s.unit_price)}</td>
+                <td className="px-2 py-3 text-right tabular font-medium text-slate-900 whitespace-nowrap">{rupiah(s.total)}</td>
+                {isOwner && <td className="px-2 py-3 text-right tabular text-emerald-700 font-medium whitespace-nowrap">{rupiah((s.unit_price - s.unit_cost) * s.qty)}</td>}
+                <td className="px-2 py-3 text-slate-600 whitespace-nowrap">{s.created_by_name}</td>
+                <td className="px-2 py-3 text-slate-600 max-w-[200px] truncate" title={s.note}>{s.note || '-'}</td>
+                <td className="px-2 py-3">
                   <div className="flex items-center justify-end gap-1">
                     {isOwner ? (
                       <>
-                        {canEdit && s.product_id != null ? (
+                        {canEdit && canEditSale(s) ? (
                           <button
                             type="button" onClick={() => openEdit(s)} aria-label={`Edit transaksi #${s.id}`} title="Edit"
                             className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer transition-colors"
@@ -175,7 +209,7 @@ export default function SalesTable({
                             <Pencil className="w-4 h-4" aria-hidden />
                           </button>
                         ) : (
-                          <span title={s.product_id == null ? 'Barang sudah dihapus, transaksi tidak bisa diubah' : 'Edit dinonaktifkan owner'} className="w-11 h-11 grid place-items-center text-slate-300"><ShieldOff className="w-4 h-4" aria-hidden /></span>
+                          <span title={canEditSale(s) ? 'Edit dinonaktifkan owner' : lockTitle(s)} className="w-11 h-11 grid place-items-center text-slate-300"><ShieldOff className="w-4 h-4" aria-hidden /></span>
                         )}
                         <button
                           type="button" onClick={() => { setDeleting(s); setMsg(null); }} aria-label={`Hapus transaksi #${s.id}`} title="Hapus"
@@ -184,7 +218,7 @@ export default function SalesTable({
                           <Trash2 className="w-4 h-4" aria-hidden />
                         </button>
                       </>
-                    ) : canEdit && s.product_id != null ? (
+                    ) : canEdit && canEditSale(s) ? (
                       <button
                         type="button" onClick={() => openEdit(s)} aria-label={`Edit transaksi #${s.id}`} title="Edit"
                         className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer transition-colors"
@@ -192,7 +226,7 @@ export default function SalesTable({
                         <Pencil className="w-4 h-4" aria-hidden />
                       </button>
                     ) : canEdit ? (
-                      <span title="Barang sudah dihapus, transaksi tidak bisa diubah" className="w-11 h-11 grid place-items-center text-slate-300"><ShieldOff className="w-4 h-4" aria-hidden /></span>
+                      <span title={lockTitle(s)} className="w-11 h-11 grid place-items-center text-slate-300"><ShieldOff className="w-4 h-4" aria-hidden /></span>
                     ) : s.correction_requested_at ? (
                       <span title="Menunggu koreksi dari owner" className="inline-flex items-center gap-1.5 h-11 px-2 text-xs font-medium text-amber-700 whitespace-nowrap"><Flag className="w-4 h-4" aria-hidden /> Menunggu</span>
                     ) : (
@@ -211,13 +245,44 @@ export default function SalesTable({
         </table>
       </div>
 
+      <div className="lg:hidden flex items-center gap-2 px-4 sm:px-5 py-3 border-b border-slate-100">
+        <select
+          value={sort.key ?? ''}
+          onChange={(e) => {
+            const k = e.target.value as SaleSortKey | '';
+            setSort((s) => ({ key: k === '' ? null : k, dir: k === '' ? 'asc' : s.dir }));
+          }}
+          aria-label="Urutkan transaksi" className={`${inputCls} flex-1`}
+        >
+          <option value="">Urutan terbaru</option>
+          <option value="created_at">Waktu</option>
+          <option value="product_name">Barang</option>
+          <option value="qty">Qty</option>
+          <option value="unit_price">Harga</option>
+          <option value="total">Total</option>
+          {isOwner && <option value="profit">Laba</option>}
+        </select>
+        <button
+          type="button"
+          onClick={() => setSort((s) => (s.key ? { ...s, dir: s.dir === 'asc' ? 'desc' : 'asc' } : s))}
+          disabled={!sort.key}
+          aria-label={sort.dir === 'asc' ? 'Urutan menaik' : 'Urutan menurun'}
+          title="Arah urutan"
+          className="h-11 w-11 shrink-0 grid place-items-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
+        >
+          {sort.dir === 'asc' ? <ArrowUp className="w-4 h-4" aria-hidden /> : <ArrowDown className="w-4 h-4" aria-hidden />}
+        </button>
+      </div>
+
       <ul className="lg:hidden divide-y divide-slate-100">
-        {sales.map((s) => (
+        {sorted.map((s) => (
           <li key={s.id} className="p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[11px] text-slate-500 tabular">#{s.id} &middot; {fmtTime(s.created_at)}</p>
-                <p className="mt-1 text-sm font-medium text-slate-900 break-words">{s.product_name}</p>
+                <p className="mt-1 text-sm font-medium text-slate-900 break-words">
+                  {s.product_name} {s.is_pulsa && <Badge tone="sky">Pulsa</Badge>}
+                </p>
                 {s.edited_at && <p className="text-[11px] text-amber-700 mt-0.5">diedit {s.edited_by_name}</p>}
               </div>
               <p className="shrink-0 text-sm font-semibold text-slate-900 tabular">{rupiah(s.total)}</p>
@@ -264,7 +329,7 @@ export default function SalesTable({
                       <Check className="w-4 h-4" aria-hidden /> Selesai
                     </button>
                   )}
-                  {canEdit && s.product_id != null ? (
+                  {canEdit && canEditSale(s) ? (
                     <button
                       type="button" onClick={() => openEdit(s)} aria-label={`Edit transaksi #${s.id}`}
                       className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer transition-colors"
@@ -272,7 +337,7 @@ export default function SalesTable({
                       <Pencil className="w-4 h-4" aria-hidden /> Edit
                     </button>
                   ) : (
-                    <span title={s.product_id == null ? 'Barang sudah dihapus, transaksi tidak bisa diubah' : 'Edit dinonaktifkan owner'} className="inline-flex items-center gap-1.5 h-11 px-3 text-xs font-medium text-slate-400">
+                    <span title={canEditSale(s) ? 'Edit dinonaktifkan owner' : lockTitle(s)} className="inline-flex items-center gap-1.5 h-11 px-3 text-xs font-medium text-slate-400">
                       <ShieldOff className="w-4 h-4" aria-hidden /> Terkunci
                     </span>
                   )}
@@ -283,7 +348,7 @@ export default function SalesTable({
                     <Trash2 className="w-4 h-4" aria-hidden /> Hapus
                   </button>
                 </>
-              ) : canEdit && s.product_id != null ? (
+              ) : canEdit && canEditSale(s) ? (
                 <button
                   type="button" onClick={() => openEdit(s)} aria-label={`Edit transaksi #${s.id}`}
                   className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer transition-colors"
@@ -291,7 +356,7 @@ export default function SalesTable({
                   <Pencil className="w-4 h-4" aria-hidden /> Edit
                 </button>
               ) : canEdit ? (
-                <span title="Barang sudah dihapus, transaksi tidak bisa diubah" className="inline-flex items-center gap-1.5 h-11 px-3 text-xs font-medium text-slate-400">
+                <span title={lockTitle(s)} className="inline-flex items-center gap-1.5 h-11 px-3 text-xs font-medium text-slate-400">
                   <ShieldOff className="w-4 h-4" aria-hidden /> Terkunci
                 </span>
               ) : s.correction_requested_at ? (
@@ -348,7 +413,7 @@ export default function SalesTable({
       <Modal
         open={!!deleting} onClose={() => setDeleting(null)}
         title={deleting ? `Hapus transaksi #${deleting.id}?` : 'Hapus transaksi?'}
-        subtitle="Transaksi dihapus permanen dan stok barang dikembalikan."
+        subtitle={deleting?.is_pulsa ? 'Transaksi dihapus permanen dan saldo pulsa dikembalikan.' : 'Transaksi dihapus permanen dan stok barang dikembalikan.'}
       >
         {deleting && (
           <div className="space-y-4">

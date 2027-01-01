@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "seed": "node --env-file=.env.local scripts/seed.mjs",
-    "test": "node verify/pos-rules-check.mjs && node verify/filter-qty-check.mjs"
+    "test": "node verify/pos-rules-check.mjs && node verify/filter-qty-check.mjs && node verify/sort-check.mjs && node verify/pulsa-check.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",

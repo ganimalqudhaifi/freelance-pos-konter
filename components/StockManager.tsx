@@ -2,9 +2,13 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, PackagePlus, ArrowDownToLine, ArrowUpFromLine, RotateCcw, Pencil, Loader2, Power, AlertTriangle, Lock, Trash2 } from 'lucide-react';
-import { upsertProductAction, toggleProductActiveAction, adjustStockAction, deleteProductAction } from '@/lib/actions';
-import { filterProducts, qtyInput, priceInput, countOk, qtyOk, priceOk, nextStatus, StockStatus } from '@/lib/pos-rules';
+import { Search, PackagePlus, ArrowDownToLine, ArrowUpFromLine, RotateCcw, Pencil, Loader2, Power, AlertTriangle, Lock, Trash2, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { upsertProductAction, toggleProductActiveAction, adjustStockAction, deleteProductAction, setPulsaSettingsAction } from '@/lib/actions';
+import {
+  filterProducts, qtyInput, priceInput, countOk, qtyOk, priceOk, nextStatus, StockStatus,
+  sortProducts, nextSort, stockStatusLabel, marginPercent, parseSaldo, percentInput, percentOk,
+  type ProductSortKey, type SortState,
+} from '@/lib/pos-rules';
 import Modal, { Field, inputCls, btnPrimary, btnSecondary, btnDanger, Notice } from './Modal';
 import { Badge, Card, EmptyState } from './ui';
 
@@ -13,13 +17,46 @@ type Product = {
   cost_price: number; sell_price: number; stock: number; min_stock: number; active: boolean;
 };
 
-const rupiah = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+export type PulsaInfo = { saldo: number; labaPercent: number };
 
-export default function StockManager({ products, isOwner }: { products: Product[]; isOwner: boolean }) {
+const rupiah = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+const fmtPercent = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`;
+
+function SortTh<K extends string>({
+  label, sortKey, sort, onSort, right, className,
+}: {
+  label: string; sortKey: K; sort: SortState<K>; onSort: (k: K) => void; right?: boolean; className?: string;
+}) {
+  const active = sort.key === sortKey;
+  const Icon = !active ? ArrowUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown;
+  return (
+    <th
+      scope="col"
+      aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+      className={`py-3 font-medium ${right ? 'text-right' : 'text-left'} ${className || 'px-2.5'}`}
+    >
+      <button
+        type="button" onClick={() => onSort(sortKey)}
+        className={`inline-flex items-center gap-1 rounded uppercase tracking-wide hover:text-slate-900 cursor-pointer ${active ? 'text-slate-900' : ''}`}
+      >
+        {label}
+        <Icon className="w-3.5 h-3.5" aria-hidden />
+      </button>
+    </th>
+  );
+}
+
+export default function StockManager({ products, isOwner, pulsa }: { products: Product[]; isOwner: boolean; pulsa: PulsaInfo | null }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('Semua');
   const [status, setStatus] = useState<StockStatus>('Semua');
+  const [sort, setSort] = useState<SortState<ProductSortKey>>({ key: null, dir: 'asc' });
+
+  const [pulsaOpen, setPulsaOpen] = useState(false);
+  const [pulsaSaldo, setPulsaSaldo] = useState('');
+  const [pulsaLaba, setPulsaLaba] = useState('');
+  const [pulsaMsg, setPulsaMsg] = useState<string | null>(null);
 
   const [stockTarget, setStockTarget] = useState<Product | null>(null);
   const [stockKind, setStockKind] = useState<'in' | 'out' | 'return'>('in');
@@ -53,12 +90,37 @@ export default function StockManager({ products, isOwner }: { products: Product[
   ];
 
   const filtered = useMemo(
-    () => filterProducts(products, { query, category, status }),
-    [products, query, category, status],
+    () => sortProducts(filterProducts(products, { query, category, status }), sort),
+    [products, query, category, status, sort],
   );
 
   const pickStatus = (key: StockStatus) => {
     setStatus((cur) => nextStatus(cur, key));
+  };
+
+  const openPulsa = () => {
+    if (!isOwner || !pulsa) return;
+    setPulsaSaldo(String(pulsa.saldo));
+    setPulsaLaba(String(pulsa.labaPercent));
+    setPulsaMsg(null);
+    setPulsaOpen(true);
+  };
+
+  const pulsaOk = isOwner && !!pulsa && parseSaldo(pulsaSaldo) !== null && percentOk(pulsaLaba);
+  const pulsaSaldoBad = pulsaSaldo.trim() !== '' && parseSaldo(pulsaSaldo) === null;
+  const pulsaLabaBad = pulsaLaba.trim() !== '' && !percentOk(pulsaLaba);
+
+  const submitPulsa = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pulsaOk) return;
+    const fd = new FormData();
+    fd.set('saldo', pulsaSaldo);
+    fd.set('laba_percent', pulsaLaba);
+    startTransition(async () => {
+      const res = await setPulsaSettingsAction(fd);
+      if (res.ok) { setPulsaOpen(false); router.refresh(); }
+      else setPulsaMsg(res.error);
+    });
   };
 
   const openStock = (p: Product, kind: 'in' | 'out' | 'return') => {
@@ -131,7 +193,7 @@ export default function StockManager({ products, isOwner }: { products: Product[
             return (
               <button
                 key={c.key} type="button" onClick={() => pickStatus(c.key)} aria-pressed={on}
-                className={`text-left rounded-xl border px-4 py-3 cursor-pointer transition-colors ${
+                className={`text-left rounded-xl border px-2.5 py-3 cursor-pointer transition-colors ${
                   on ? 'bg-red-50 border-red-400 ring-1 ring-red-400' : 'bg-white border-slate-200 hover:bg-slate-50'
                 }`}
               >
@@ -154,6 +216,35 @@ export default function StockManager({ products, isOwner }: { products: Product[
             <option value="Semua">Semua kategori ({products.length})</option>
             {categories.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
+          <div className="lg:hidden flex items-center gap-2 w-full sm:w-auto">
+            <select
+              value={sort.key ?? ''}
+              onChange={(e) => {
+                const k = e.target.value as ProductSortKey | '';
+                setSort((s) => ({ key: k === '' ? null : k, dir: k === '' ? 'asc' : s.dir }));
+              }}
+              aria-label="Urutkan barang" className={`${inputCls} flex-1 sm:w-auto`}
+            >
+              <option value="">Urutan bawaan</option>
+              <option value="name">Nama barang</option>
+              <option value="category">Kategori</option>
+              {isOwner && <option value="cost_price">Harga modal</option>}
+              <option value="sell_price">Harga jual</option>
+              {isOwner && <option value="margin">Laba %</option>}
+              <option value="stock">Stok</option>
+              <option value="status">Status</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => setSort((s) => (s.key ? { ...s, dir: s.dir === 'asc' ? 'desc' : 'asc' } : s))}
+              disabled={!sort.key}
+              aria-label={sort.dir === 'asc' ? 'Urutan menaik' : 'Urutan menurun'}
+              title="Arah urutan"
+              className="h-11 w-11 shrink-0 grid place-items-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
+            >
+              {sort.dir === 'asc' ? <ArrowUp className="w-4 h-4" aria-hidden /> : <ArrowDown className="w-4 h-4" aria-hidden />}
+            </button>
+          </div>
           {isOwner && (
             <button type="button" onClick={() => openEdit('new')} className={btnPrimary}>
               <PackagePlus className="w-4 h-4" aria-hidden /> Tambah barang
@@ -161,125 +252,225 @@ export default function StockManager({ products, isOwner }: { products: Product[
           )}
         </div>
 
-        {filtered.length === 0 ? (
-          <EmptyState icon={<AlertTriangle className="w-6 h-6" aria-hidden />} title="Tidak ada barang" text="Coba ubah kata kunci atau filter." />
-        ) : (
-          <div className="hidden lg:block overflow-x-auto">
-            <table className="w-full text-sm min-w-[780px]">
-              <thead>
-                <tr className="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-200 bg-slate-50/70">
-                  <th className="px-4 sm:px-5 py-3 font-medium">Barang</th>
-                  <th className="px-4 py-3 font-medium">Kategori</th>
-                  {isOwner && <th className="px-4 py-3 font-medium text-right">Harga modal</th>}
-                  <th className="px-4 py-3 font-medium text-right">Harga jual</th>
-                  <th className="px-4 py-3 font-medium text-right">Stok</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium text-right">Aksi</th>
+        <div className="hidden lg:block overflow-x-auto">
+          <table className="w-full text-sm min-w-[780px]">
+            <thead>
+              <tr className="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-200 bg-slate-50/70">
+                <SortTh label="Barang" sortKey="name" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} className="px-3 sm:px-4" />
+                <SortTh label="Kategori" sortKey="category" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} />
+                {isOwner && <SortTh label="Harga modal" sortKey="cost_price" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} right />}
+                <SortTh label="Harga jual" sortKey="sell_price" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} right />
+                {isOwner && <SortTh label="Laba" sortKey="margin" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} right />}
+                <SortTh label="Stok" sortKey="stock" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} right />
+                <SortTh label="Status" sortKey="status" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} />
+                <th scope="col" className="px-2.5 py-3 font-medium text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              <tr className="bg-red-50/50">
+                <td className="px-3 sm:px-2.5 py-3">
+                  <p className="text-slate-900 font-medium">Pulsa / Kuota</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{isOwner ? 'Saldo pulsa dan laba untuk penjualan di Kasir' : 'Saldo & laba hanya terlihat owner'}</p>
+                </td>
+                <td className="px-2.5 py-3 text-slate-600">Pulsa</td>
+                {isOwner && (
+                  <td className="px-2.5 py-3 text-right tabular whitespace-nowrap">
+                    <span className="block font-medium text-slate-900">{pulsa ? rupiah(pulsa.saldo) : '-'}</span>
+                    <span className="block text-[11px] text-slate-500">saldo</span>
+                  </td>
+                )}
+                <td className="px-2.5 py-3 text-right tabular text-slate-500 whitespace-nowrap">-</td>
+                {isOwner && <td className="px-2.5 py-3 text-right tabular font-medium text-slate-900 whitespace-nowrap">{pulsa ? fmtPercent(pulsa.labaPercent) : '-'}</td>}
+                <td className="px-2.5 py-3 text-right tabular text-slate-500">-</td>
+                <td className="px-2.5 py-3"><Badge tone="sky">Pulsa</Badge></td>
+                <td className="px-2.5 py-3">
+                  <div className="flex items-center justify-end">
+                    {isOwner && pulsa ? (
+                      <button type="button" onClick={openPulsa} title="Atur saldo & laba pulsa" aria-label="Atur saldo dan laba pulsa" className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-red-100 cursor-pointer transition-colors"><Pencil className="w-4 h-4" aria-hidden /></button>
+                    ) : (
+                      <span className="text-xs text-slate-400">Hanya owner</span>
+                    )}
+                  </div>
+                </td>
+              </tr>
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={isOwner ? 8 : 6}>
+                    <EmptyState icon={<AlertTriangle className="w-6 h-6" aria-hidden />} title="Tidak ada barang" text="Coba ubah kata kunci atau filter." />
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filtered.map((p) => {
-                  const low = p.active && p.stock <= p.min_stock;
-                  return (
-                    <tr key={p.id} className={`hover:bg-slate-50 transition-colors ${p.active ? '' : 'opacity-55'}`}>
-                      <td className="px-4 sm:px-5 py-3">
-                        <p className="text-slate-900 font-medium">{p.name}</p>
-                        {isOwner && <p className="text-xs text-slate-500 mt-0.5">Modal {rupiah(p.cost_price)} - margin {rupiah(p.sell_price - p.cost_price)}</p>}
-                      </td>
-                      <td className="px-4 py-3 text-slate-600">{p.category}</td>
-                      {isOwner && <td className="px-4 py-3 text-right tabular text-slate-700">{rupiah(p.cost_price)}</td>}
-                      <td className="px-4 py-3 text-right tabular font-medium text-slate-900">{rupiah(p.sell_price)}</td>
-                      <td className="px-4 py-3 text-right tabular">
-                        <span className={low ? 'text-red-700 font-semibold' : 'text-slate-900 font-medium'}>{p.stock}</span>
-                        <span className="block text-[11px] text-slate-500">min {p.min_stock}</span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-1.5">
-                          {p.active ? <Badge tone={low ? 'amber' : 'green'}>{low ? (p.stock === 0 ? 'Habis' : 'Menipis') : 'Aktif'}</Badge> : <Badge>Nonaktif</Badge>}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-1">
-                          <button type="button" onClick={() => openStock(p, 'in')} title="Tambah stok" aria-label={`Tambah stok ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-red-700 hover:bg-red-50 cursor-pointer transition-colors"><ArrowDownToLine className="w-4 h-4" aria-hidden /></button>
-                          <button type="button" onClick={() => openStock(p, 'out')} title="Kurangi stok" aria-label={`Kurangi stok ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><ArrowUpFromLine className="w-4 h-4" aria-hidden /></button>
-                          <button type="button" onClick={() => openStock(p, 'return')} title="Return" aria-label={`Return ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"><RotateCcw className="w-4 h-4" aria-hidden /></button>
-                          {isOwner && (
-                            <>
-                              <button type="button" onClick={() => openEdit(p)} title="Edit barang" aria-label={`Edit ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><Pencil className="w-4 h-4" aria-hidden /></button>
-                              <button type="button" onClick={() => toggleActive(p)} disabled={pending} title={p.active ? 'Nonaktifkan' : 'Aktifkan'} aria-label={`${p.active ? 'Nonaktifkan' : 'Aktifkan'} ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer transition-colors disabled:opacity-50"><Power className="w-4 h-4" aria-hidden /></button>
-                              <button type="button" onClick={() => { setDeleteTarget(p); setDeleteMsg(null); }} title="Hapus barang" aria-label={`Hapus ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-red-600 hover:bg-red-50 cursor-pointer transition-colors"><Trash2 className="w-4 h-4" aria-hidden /></button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+              ) : filtered.map((p) => {
+                const label = stockStatusLabel(p);
+                const low = label === 'Menipis' || label === 'Habis';
+                return (
+                  <tr key={p.id} className={`hover:bg-slate-50 transition-colors ${p.active ? '' : 'opacity-55'}`}>
+                    <td className="px-3 sm:px-2.5 py-3">
+                      <p className="text-slate-900 font-medium">{p.name}</p>
+                      {isOwner && <p className="text-xs text-slate-500 mt-0.5">Modal {rupiah(p.cost_price)} - margin {rupiah(p.sell_price - p.cost_price)}</p>}
+                    </td>
+                    <td className="px-2.5 py-3 text-slate-600">{p.category}</td>
+                    {isOwner && <td className="px-2.5 py-3 text-right tabular text-slate-700 whitespace-nowrap">{rupiah(p.cost_price)}</td>}
+                    <td className="px-2.5 py-3 text-right tabular font-medium text-slate-900 whitespace-nowrap">{rupiah(p.sell_price)}</td>
+                    {isOwner && <td className="px-2.5 py-3 text-right tabular text-slate-700 whitespace-nowrap">{p.sell_price > 0 ? fmtPercent(marginPercent(p.cost_price, p.sell_price)) : '-'}</td>}
+                    <td className="px-2.5 py-3 text-right tabular whitespace-nowrap">
+                      <span className={low ? 'text-red-700 font-semibold' : 'text-slate-900 font-medium'}>{p.stock}</span>
+                      <span className="block text-[11px] text-slate-500">min {p.min_stock}</span>
+                    </td>
+                    <td className="px-2.5 py-3">
+                      <div className="flex items-center gap-1.5">
+                        {p.active ? <Badge tone={low ? 'amber' : 'green'}>{label}</Badge> : <Badge>Nonaktif</Badge>}
+                      </div>
+                    </td>
+                    <td className="px-2.5 py-3">
+                      <div className="flex items-center justify-end gap-1">
+                        <button type="button" onClick={() => openStock(p, 'in')} title="Tambah stok" aria-label={`Tambah stok ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-red-700 hover:bg-red-50 cursor-pointer transition-colors"><ArrowDownToLine className="w-4 h-4" aria-hidden /></button>
+                        <button type="button" onClick={() => openStock(p, 'out')} title="Kurangi stok" aria-label={`Kurangi stok ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><ArrowUpFromLine className="w-4 h-4" aria-hidden /></button>
+                        <button type="button" onClick={() => openStock(p, 'return')} title="Return" aria-label={`Return ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"><RotateCcw className="w-4 h-4" aria-hidden /></button>
+                        {isOwner && (
+                          <>
+                            <button type="button" onClick={() => openEdit(p)} title="Edit barang" aria-label={`Edit ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><Pencil className="w-4 h-4" aria-hidden /></button>
+                            <button type="button" onClick={() => toggleActive(p)} disabled={pending} title={p.active ? 'Nonaktifkan' : 'Aktifkan'} aria-label={`${p.active ? 'Nonaktifkan' : 'Aktifkan'} ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer transition-colors disabled:opacity-50"><Power className="w-4 h-4" aria-hidden /></button>
+                            <button type="button" onClick={() => { setDeleteTarget(p); setDeleteMsg(null); }} title="Hapus barang" aria-label={`Hapus ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-red-600 hover:bg-red-50 cursor-pointer transition-colors"><Trash2 className="w-4 h-4" aria-hidden /></button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
 
         {!isOwner && (
-          <p className="flex items-start gap-2 px-4 sm:px-5 py-3 border-t border-slate-200 text-xs text-slate-600">
+          <p className="flex items-start gap-2 px-3 sm:px-2.5 py-3 border-t border-slate-200 text-xs text-slate-600">
             <Lock className="w-4 h-4 shrink-0 mt-0.5 text-slate-400" aria-hidden />
-            Harga modal dan pengaturan barang hanya bisa diubah owner. Kamu bisa mengubah stok (masuk, keluar, return).
+            Harga modal, saldo & laba pulsa, dan pengaturan barang hanya bisa diubah owner. Kamu bisa mengubah stok (masuk, keluar, return).
           </p>
         )}
       </Card>
 
-      {filtered.length > 0 && (
-        <ul className="lg:hidden mt-3 grid gap-2 md:grid-cols-2">
-          {filtered.map((p) => {
-            const low = p.active && p.stock <= p.min_stock;
-            return (
-              <li key={p.id} className={`rounded-xl bg-white border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] px-2.5 py-3 ${p.active ? '' : 'opacity-55'}`}>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-slate-900 break-words">{p.name}</p>
-                    <p className="text-xs text-slate-500 mt-0.5 break-words">{p.category}</p>
-                  </div>
-                  <span className="shrink-0">
-                    {p.active ? <Badge tone={low ? 'amber' : 'green'}>{low ? (p.stock === 0 ? 'Habis' : 'Menipis') : 'Aktif'}</Badge> : <Badge>Nonaktif</Badge>}
-                  </span>
+      <ul className="lg:hidden mt-3 grid gap-2 md:grid-cols-2">
+        <li className="rounded-xl bg-red-50/60 border border-red-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] px-2.5 py-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-slate-900 break-words">Pulsa / Kuota</p>
+              <p className="text-xs text-slate-500 mt-0.5 break-words">{isOwner ? 'Saldo pulsa dan laba untuk penjualan di Kasir' : 'Saldo & laba hanya terlihat owner'}</p>
+            </div>
+            <span className="shrink-0"><Badge tone="sky">Pulsa</Badge></span>
+          </div>
+          {isOwner && pulsa && (
+            <>
+              <dl className="mt-2.5 grid grid-cols-2 gap-x-4">
+                <div>
+                  <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Saldo</dt>
+                  <dd className="text-sm font-medium text-slate-900 tabular break-words">{rupiah(pulsa.saldo)}</dd>
                 </div>
-                <dl className="mt-2.5 grid grid-cols-2 gap-x-4">
-                  <div>
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Harga jual</dt>
-                    <dd className="text-sm font-medium text-slate-900 tabular break-words">{rupiah(p.sell_price)}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Stok</dt>
-                    <dd className="text-sm tabular">
-                      <span className={low ? 'text-red-700 font-semibold' : 'text-slate-900 font-medium'}>{p.stock}</span>
-                      <span className="text-[11px] text-slate-500"> / min {p.min_stock}</span>
-                    </dd>
-                  </div>
-                </dl>
-                {isOwner && (
-                  <p className="mt-1.5 text-[11px] text-slate-500">
-                    Modal <span className="text-slate-700 tabular">{rupiah(p.cost_price)}</span> &middot; margin <span className="text-slate-700 tabular">{rupiah(p.sell_price - p.cost_price)}</span>
-                  </p>
-                )}
-                <div className="mt-2.5 pt-2 border-t border-slate-100">
-                  <div className="grid grid-cols-6 max-w-[300px]">
-                    <button type="button" onClick={() => openStock(p, 'in')} title="Tambah stok" aria-label={`Tambah stok ${p.name}`} className="h-11 grid place-items-center rounded-lg text-red-700 hover:bg-red-50 cursor-pointer transition-colors"><ArrowDownToLine className="w-[18px] h-[18px]" aria-hidden /></button>
-                    <button type="button" onClick={() => openStock(p, 'out')} title="Kurangi stok" aria-label={`Kurangi stok ${p.name}`} className="h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><ArrowUpFromLine className="w-[18px] h-[18px]" aria-hidden /></button>
-                    <button type="button" onClick={() => openStock(p, 'return')} title="Return" aria-label={`Return ${p.name}`} className="h-11 grid place-items-center rounded-lg text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"><RotateCcw className="w-[18px] h-[18px]" aria-hidden /></button>
-                    {isOwner && (
-                      <>
-                        <button type="button" onClick={() => openEdit(p)} title="Edit barang" aria-label={`Edit ${p.name}`} className="h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><Pencil className="w-[18px] h-[18px]" aria-hidden /></button>
-                        <button type="button" onClick={() => toggleActive(p)} disabled={pending} title={p.active ? 'Nonaktifkan' : 'Aktifkan'} aria-label={`${p.active ? 'Nonaktifkan' : 'Aktifkan'} ${p.name}`} className="h-11 grid place-items-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer transition-colors disabled:opacity-50"><Power className="w-[18px] h-[18px]" aria-hidden /></button>
-                        <button type="button" onClick={() => { setDeleteTarget(p); setDeleteMsg(null); }} title="Hapus barang" aria-label={`Hapus ${p.name}`} className="h-11 grid place-items-center rounded-lg text-red-600 hover:bg-red-50 cursor-pointer transition-colors"><Trash2 className="w-[18px] h-[18px]" aria-hidden /></button>
-                      </>
-                    )}
-                  </div>
+                <div>
+                  <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Laba</dt>
+                  <dd className="text-sm font-medium text-slate-900 tabular break-words">{fmtPercent(pulsa.labaPercent)}</dd>
                 </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+              </dl>
+              <div className="mt-2.5 pt-2 border-t border-red-200/70">
+                <button
+                  type="button" onClick={openPulsa}
+                  className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors"
+                >
+                  <Pencil className="w-4 h-4" aria-hidden /> Atur pulsa
+                </button>
+              </div>
+            </>
+          )}
+        </li>
+        {filtered.length === 0 ? (
+          <li className="rounded-xl bg-white border border-slate-200 md:col-span-2">
+            <EmptyState icon={<AlertTriangle className="w-6 h-6" aria-hidden />} title="Tidak ada barang" text="Coba ubah kata kunci atau filter." />
+          </li>
+        ) : filtered.map((p) => {
+          const label = stockStatusLabel(p);
+          const low = label === 'Menipis' || label === 'Habis';
+          return (
+            <li key={p.id} className={`rounded-xl bg-white border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] px-2.5 py-3 ${p.active ? '' : 'opacity-55'}`}>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-slate-900 break-words">{p.name}</p>
+                  <p className="text-xs text-slate-500 mt-0.5 break-words">{p.category}</p>
+                </div>
+                <span className="shrink-0">
+                  {p.active ? <Badge tone={low ? 'amber' : 'green'}>{label}</Badge> : <Badge>Nonaktif</Badge>}
+                </span>
+              </div>
+              <dl className="mt-2.5 grid grid-cols-2 gap-x-4">
+                <div>
+                  <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Harga jual</dt>
+                  <dd className="text-sm font-medium text-slate-900 tabular break-words">{rupiah(p.sell_price)}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Stok</dt>
+                  <dd className="text-sm tabular">
+                    <span className={low ? 'text-red-700 font-semibold' : 'text-slate-900 font-medium'}>{p.stock}</span>
+                    <span className="text-[11px] text-slate-500"> / min {p.min_stock}</span>
+                  </dd>
+                </div>
+              </dl>
+              {isOwner && (
+                <p className="mt-1.5 text-[11px] text-slate-500">
+                  Modal <span className="text-slate-700 tabular">{rupiah(p.cost_price)}</span> &middot; margin <span className="text-slate-700 tabular">{rupiah(p.sell_price - p.cost_price)}</span>
+                </p>
+              )}
+              <div className="mt-2.5 pt-2 border-t border-slate-100">
+                <div className="grid grid-cols-6 max-w-[300px]">
+                  <button type="button" onClick={() => openStock(p, 'in')} title="Tambah stok" aria-label={`Tambah stok ${p.name}`} className="h-11 grid place-items-center rounded-lg text-red-700 hover:bg-red-50 cursor-pointer transition-colors"><ArrowDownToLine className="w-[18px] h-[18px]" aria-hidden /></button>
+                  <button type="button" onClick={() => openStock(p, 'out')} title="Kurangi stok" aria-label={`Kurangi stok ${p.name}`} className="h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><ArrowUpFromLine className="w-[18px] h-[18px]" aria-hidden /></button>
+                  <button type="button" onClick={() => openStock(p, 'return')} title="Return" aria-label={`Return ${p.name}`} className="h-11 grid place-items-center rounded-lg text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"><RotateCcw className="w-[18px] h-[18px]" aria-hidden /></button>
+                  {isOwner && (
+                    <>
+                      <button type="button" onClick={() => openEdit(p)} title="Edit barang" aria-label={`Edit ${p.name}`} className="h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><Pencil className="w-[18px] h-[18px]" aria-hidden /></button>
+                      <button type="button" onClick={() => toggleActive(p)} disabled={pending} title={p.active ? 'Nonaktifkan' : 'Aktifkan'} aria-label={`${p.active ? 'Nonaktifkan' : 'Aktifkan'} ${p.name}`} className="h-11 grid place-items-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer transition-colors disabled:opacity-50"><Power className="w-[18px] h-[18px]" aria-hidden /></button>
+                      <button type="button" onClick={() => { setDeleteTarget(p); setDeleteMsg(null); }} title="Hapus barang" aria-label={`Hapus ${p.name}`} className="h-11 grid place-items-center rounded-lg text-red-600 hover:bg-red-50 cursor-pointer transition-colors"><Trash2 className="w-[18px] h-[18px]" aria-hidden /></button>
+                    </>
+                  )}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      {/* owner pulsa settings modal */}
+      <Modal
+        open={pulsaOpen} onClose={() => setPulsaOpen(false)}
+        title="Atur pulsa / kuota"
+        subtitle="Laba dihitung persen dari harga jual; saldo berkurang sesuai modal."
+      >
+        {pulsa && (
+          <form onSubmit={submitPulsa} noValidate className="space-y-4">
+            <Field label="Saldo pulsa (Rp)" hint="Rupiah bulat, 0 atau lebih. Berkurang sebesar modal saat penjualan pulsa.">
+              <input
+                type="text" inputMode="numeric" value={pulsaSaldo}
+                onChange={(e) => setPulsaSaldo(priceInput(e.target.value))}
+                className={inputCls}
+              />
+            </Field>
+            {pulsaSaldoBad && <p role="alert" className="-mt-2 text-xs text-red-700">Saldo pulsa harus rupiah bulat 0 atau lebih (maksimal 1.000.000.000.000).</p>}
+            <Field label="Laba (%)" hint="0 sampai 100 persen, maksimal 2 desimal. Contoh: 10% dari harga jual Rp 10.000 = laba Rp 1.000.">
+              <input
+                type="text" inputMode="decimal" value={pulsaLaba}
+                onChange={(e) => setPulsaLaba(percentInput(e.target.value))}
+                className={inputCls}
+              />
+            </Field>
+            {pulsaLabaBad && <p role="alert" className="-mt-2 text-xs text-red-700">Laba harus 0 sampai 100 persen, maksimal 2 desimal.</p>}
+            {pulsaMsg && <Notice kind="error">{pulsaMsg}</Notice>}
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+              <button type="button" onClick={() => setPulsaOpen(false)} className={btnSecondary}>Batal</button>
+              <button type="submit" disabled={pending || !pulsaOk} className={btnPrimary}>
+                {pending && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />} Simpan pulsa
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
 
       {/* stock adjust modal */}
       <Modal
