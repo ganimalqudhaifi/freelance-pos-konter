@@ -27,7 +27,7 @@ export default function SaleForm({ products, pulsa, saleIds }: { products: Produ
   // Clear a stale 'tersimpan' notice once that sale is no longer in the loaded list (e.g. it was deleted).
   useEffect(() => {
     setResult((cur) => {
-      const m = cur?.ok ? cur.text.match(/#(d+)/) : null;
+      const m = cur?.ok ? cur.text.match(/#(\d+)/) : null;
       return m && saleIds && !saleIds.includes(Number(m[1])) ? null : cur;
     });
   }, [saleIds]);

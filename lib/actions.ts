@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import {
   sql, requireUser, requireOwner, verifyLogin, createSession,
-  allowEmployeeEditSales, getPulsaSettings, logActivity, SessionUser,
+  allowEmployeeEditSales, getPulsaSettings, logActivity, rupiah, SessionUser,
 } from './db';
 import { parseQty, parseSaldo, parsePercent, pulsaSale } from './pos-rules';
 
@@ -70,7 +70,7 @@ export async function setPulsaSettingsAction(formData: FormData): Promise<Result
       WHERE id = 1 AND updated_at = ${version}::timestamptz
       RETURNING id`)[0];
     if (!row) return { ok: false, error: 'Saldo pulsa sudah berubah (ada penjualan baru). Tutup lalu buka lagi pengaturan pulsa.' };
-    await logActivity(u, 'ubah_pulsa', `Saldo pulsa Rp ${saldo}, laba ${labaPercent}%`);
+    await logActivity(u, 'ubah_pulsa', `Saldo pulsa ${rupiah(saldo)}, laba ${labaPercent.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`);
     refresh();
     return { ok: true, message: 'Pengaturan pulsa tersimpan.' };
   } catch (e) { return fail(e); }
@@ -195,7 +195,7 @@ export async function createSaleAction(formData: FormData): Promise<Result> {
         )
         SELECT ins.id, upd.saldo_after FROM ins, upd`;
       if (!rows[0]) return { ok: false, error: 'Saldo pulsa tidak cukup.' };
-      await logActivity(u, 'catat_penjualan', `Pulsa / Kuota Rp ${price} (laba Rp ${pulsa.laba}, saldo Rp ${rows[0].saldo_after}) (transaksi #${rows[0].id})${note ? `, catatan: ${note}` : ''}`);
+      await logActivity(u, 'catat_penjualan', `Pulsa / Kuota ${rupiah(price)} (laba ${rupiah(pulsa.laba)}, saldo ${rupiah(Number(rows[0].saldo_after))}) (transaksi #${rows[0].id})${note ? `, catatan: ${note}` : ''}`);
       refresh();
       return { ok: true, message: `Transaksi #${rows[0].id} tersimpan.` };
     }
@@ -294,7 +294,7 @@ export async function deleteSaleAction(id: number): Promise<Result> {
         )
         SELECT del.id, del.product_name, del.unit_price, del.unit_cost, upd.saldo_after FROM del LEFT JOIN upd ON TRUE`;
       if (!rows[0]) return { ok: false, error: 'Transaksi tidak ditemukan.' };
-      await logActivity(u, 'hapus_transaksi', `#${id} ${rows[0].product_name} Rp ${rows[0].unit_price} dihapus, saldo pulsa dikembalikan Rp ${rows[0].unit_cost} (saldo Rp ${rows[0].saldo_after ?? '-'})`);
+      await logActivity(u, 'hapus_transaksi', `#${id} ${rows[0].product_name} ${rupiah(Number(rows[0].unit_price))} dihapus, saldo pulsa dikembalikan ${rupiah(Number(rows[0].unit_cost))} (saldo ${rows[0].saldo_after != null ? rupiah(Number(rows[0].saldo_after)) : '-'})`);
       refresh();
       return { ok: true, message: `Transaksi #${id} dihapus, saldo pulsa dikembalikan.` };
     }

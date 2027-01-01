@@ -209,7 +209,7 @@ export default function SalesTable({
                             <Pencil className="w-4 h-4" aria-hidden />
                           </button>
                         ) : (
-                          <span title={canEditSale(s) ? 'Edit dinonaktifkan owner' : lockTitle(s)} className="w-11 h-11 grid place-items-center text-slate-300"><ShieldOff className="w-4 h-4" aria-hidden /></span>
+                          <span title={canEditSale(s) ? 'Edit dinonaktifkan owner' : lockTitle(s)} aria-label={canEditSale(s) ? 'Edit dinonaktifkan owner' : lockTitle(s)} role="img" className="w-11 h-11 grid place-items-center text-slate-400"><ShieldOff className="w-4 h-4" aria-hidden /></span>
                         )}
                         <button
                           type="button" onClick={() => { setDeleting(s); setMsg(null); }} aria-label={`Hapus transaksi #${s.id}`} title="Hapus"
@@ -226,7 +226,7 @@ export default function SalesTable({
                         <Pencil className="w-4 h-4" aria-hidden />
                       </button>
                     ) : canEdit ? (
-                      <span title={lockTitle(s)} className="w-11 h-11 grid place-items-center text-slate-300"><ShieldOff className="w-4 h-4" aria-hidden /></span>
+                      <span title={lockTitle(s)} aria-label={lockTitle(s)} role="img" className="w-11 h-11 grid place-items-center text-slate-400"><ShieldOff className="w-4 h-4" aria-hidden /></span>
                     ) : s.correction_requested_at ? (
                       <span title="Menunggu koreksi dari owner" className="inline-flex items-center gap-1.5 h-11 px-2 text-xs font-medium text-amber-700 whitespace-nowrap"><Flag className="w-4 h-4" aria-hidden /> Menunggu</span>
                     ) : (
@@ -337,7 +337,7 @@ export default function SalesTable({
                       <Pencil className="w-4 h-4" aria-hidden /> Edit
                     </button>
                   ) : (
-                    <span title={canEditSale(s) ? 'Edit dinonaktifkan owner' : lockTitle(s)} className="inline-flex items-center gap-1.5 h-11 px-3 text-xs font-medium text-slate-400">
+                    <span title={canEditSale(s) ? 'Edit dinonaktifkan owner' : lockTitle(s)} className="inline-flex items-center gap-1.5 h-11 px-3 text-xs font-medium text-slate-600">
                       <ShieldOff className="w-4 h-4" aria-hidden /> {s.is_pulsa ? 'Pulsa: hapus untuk koreksi' : 'Terkunci'}
                     </span>
                   )}

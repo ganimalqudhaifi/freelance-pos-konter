@@ -198,7 +198,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
                   on ? 'bg-red-50 border-red-400 ring-1 ring-red-400' : 'bg-white border-slate-200 hover:bg-slate-50'
                 }`}
               >
-                <p className={`text-xs font-medium uppercase tracking-wide ${on ? 'text-red-700' : 'text-slate-500'}`}>{c.short ?? c.label}</p>
+                <p className={`text-[11px] sm:text-xs font-medium uppercase tracking-normal sm:tracking-wide ${on ? 'text-red-700' : 'text-slate-500'}`}>{c.short ?? c.label}</p>
                 <p className={`mt-1 text-base sm:text-xl font-semibold tabular ${c.warn ? 'text-red-700' : on ? 'text-red-800' : 'text-slate-900'}`}>{c.value}</p>
               </button>
             );
