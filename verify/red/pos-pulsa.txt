@@ -1,0 +1,56 @@
+# made by 100x verify mutate
+# command: node verify/pulsa-check.mjs
+# defect: lib/pos-rules.ts:149 number: 0 becomes 1
+# exit: 1
+# digest: f81af2d23449eb54
+FAIL  pos-pulsa. a planted defect made the check fail at lib/pos-rules.ts:149: number: 0 becomes 1 (exit 1)
+(node:3924) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<project>/lib/pos-rules.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\<project>\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Model POS pulsa settings parsing and saldo money math. 1745 states, 131119 transitions, deepest path 11.
+Exhaustive. Every reachable state was visited, so a pass is a proof for this model and these bounds.
+  assumes the saldo account is modelled with one stored pulsa sale at a time; multiple concurrent sales and the Neon SQL update/delete statements are outside this model and are checked end-to-end against the live database
+  assumes delete restore models the SQL saldo = saldo + unit_cost in lib/actions.ts; the model checks that refunding the stored modal returns to a non-negative balance
+  assumes pulsa prices are whole rupiah > 0 (enforced by parseSaldo and the UI); pulsaMath itself is also checked directly on clamped and fractional inputs
+  assumes sellPulsa is not tried with every kind of value: a price above the largest tried has no finite ceiling in the pure rule: at 100% laba the modal is 0, so any whole rupiah above 0 is accepted. The owner sets laba 0..100 and the UI/server still require saldo >= modal
+pass  inv:saldo-nonnegative-integer. 1745 states checked, exhaustive
+pass  inv:stored-sale-math. 1745 states checked, exhaustive
+pass  inv:percent-bounded. 1745 states checked, exhaustive
+pass  inv:hand-cases. 1745 states checked, exhaustive
+pass  guard:setSaldo. 15705 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:setSaldo. 6980 transitions checked, exhaustive
+pass  pinned:setSaldo. saldo pinned on 2000 of 6980 transitions. Each was asked against up to 20 other values, a sample and not a proof, and the model holds more values of saldo than the 8 it was asked with
+pass  values:setSaldo. tried ["0","500","1000","9000","-5","12.5","abc","","1000000000001"]. They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  guard:setLaba. 17450 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:setLaba. 8725 transitions checked, exhaustive
+pass  pinned:setLaba. pct pinned on 2000 of 8725 transitions. Each was asked against up to 18 other values, a sample and not a proof
+pass  values:setLaba. tried ["0","10","100","12.5","10,5","-1","101","10.555","abc",""]. They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  guard:sellPulsa. 10470 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:sellPulsa. 414 transitions checked, exhaustive
+pass  pinned:sellPulsa. saldo, sale pinned. Each was asked against up to 21 other values, a sample and not a proof, and the model holds more values of saldo and sale than the 8 it was asked with
+pass  values:sellPulsa. tried [0,-100,12.5,1,500,10000]. Some kinds of value are left out on purpose: a price above the largest tried has no finite ceiling in the pure rule: at 100% laba the modal is 0, so any whole rupiah above 0 is accepted. The owner sets laba 0..100 and the UI/server still require saldo >= modal
+pass  guard:deleteSale. 1745 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:deleteSale. 1575 transitions checked, exhaustive
+pass  pinned:deleteSale. saldo, sale pinned. Each was asked against up to 21 other values, a sample and not a proof, and the model holds more values of saldo and sale than the 8 it was asked with
+pass  values:deleteSale. tried [null]. They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  guard:checkParsers. 31410 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:checkParsers. 31410 transitions checked, exhaustive
+pass  pinned:checkParsers. the step changes no field
+pass  values:checkParsers. tried ["0","500","1000","9000","-5","12.5","abc","","1000000000001","0010","1000000000000","10","100","10,5","-1","101","10.555","010"]. They are not all numbers, so zero, a negative and a fraction are not asked for
+FAIL  guard:checkPulsaMath. the model allows checkPulsaMath([0,0]) but the implementation refused it: pulsaMath disagrees on 0,0 (and 3489 more). Steps: checkPulsaMath([0,0]).
+pass  post:checkPulsaMath. 17450 transitions checked, exhaustive
+pass  pinned:checkPulsaMath. the step changes no field
+pass  values:checkPulsaMath. tried [[0,0],[0,10],[10000,10],[12345,10],[500,100],[500,0],[500,150],[500,-5],[12.5,10],[999.5,12.5],[10000,null],[500,null]]. They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  guard:checkPulsaSaleCases. 26175 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:checkPulsaSaleCases. 26175 transitions checked, exhaustive
+pass  pinned:checkPulsaSaleCases. the step changes no field
+pass  values:checkPulsaSaleCases. tried [[null,500,100],[-1,500,100],[-1000000,500,0],[-1000000,500,10],[-1,999999999999,0],[0,500,100],[0,500,0],[4500,5000,10],[4499,5000,10],[995500,500.... They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  guard:checkPercentOddInputs. 38390 enabled and refused cases agree with the implementation, every refusal an error, exhaustive
+pass  post:checkPercentOddInputs. 38390 transitions checked, exhaustive
+pass  pinned:checkPercentOddInputs. the step changes no field
+pass  values:checkPercentOddInputs. tried [null,null,0,10,100,500,1e+21,"1e2","+5"," 10 ","10.",".5","5,25","5.255","000","099.99","100.00","100.01","-0","1000000000000000000000","999999999.... They are not all numbers, so zero, a negative and a fraction are not asked for
+pass  pure. no apply changed its input
+pass  deadlock. every state has a step or is a stopping point, exhaustive
+pass  coverage. every step was possible somewhere, 8 of 8
+pass  live:open-sale-can-be-deleted. holds from 1575 states under strong fairness, exhaustive

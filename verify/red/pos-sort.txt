@@ -1,0 +1,30 @@
+# made by 100x verify mutate
+# command: node verify/sort-check.mjs
+# defect: lib/pos-rules.ts:63 compare: < becomes <=
+# exit: 1
+# digest: 1865b16ff9349b72
+FAIL  pos-sort. a planted defect made the check fail at lib/pos-rules.ts:63: compare: < becomes <= (exit 1)
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+<project>\lib\pos-rules.ts:63
+export type SortDir = 'asc' | 'desc';
+export type SortState<=K extends string> = { key: K | null; dir: SortDir };
+            ^^^^^^^^^
+
+SyntaxError [ERR_INVALID_TYPESCRIPT_SYNTAX]: Expected '{', got 'ident'
+    at parseTypeScript (node:internal/modules/typescript:72:36)
+    at processTypeScriptCode (node:internal/modules/typescript:146:42)
+    at stripTypeScriptModuleTypes (node:internal/modules/typescript:215:22)
+    at Object.getFileProtocolModuleFormat [as file:] (node:internal/modules/esm/get_format:206:26)
+    at defaultGetFormat (node:internal/modules/esm/get_format:283:36)
+    at defaultLoadSync (node:internal/modules/esm/load:161:16)
+    at #loadAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:806:12)
+    at #loadSync (node:internal/modules/esm/loader:838:53)
+    at ModuleLoader.load (node:internal/modules/esm/loader:787:26)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:498:31) {
+  code: 'ERR_INVALID_TYPESCRIPT_SYNTAX'
+}
+
+Node.js v24.22.1

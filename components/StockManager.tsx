@@ -270,7 +270,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
               <tr className="bg-red-50/50">
                 <td className="px-3 sm:px-2.5 py-3">
                   <p className="text-slate-900 font-medium">Pulsa / Kuota</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{isOwner ? 'Saldo pulsa dan laba untuk penjualan di Kasir' : 'Saldo & laba hanya terlihat owner'}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{isOwner ? 'Saldo & laba dipakai di Kasir' : 'Saldo & laba hanya terlihat owner'}</p>
                 </td>
                 <td className="px-2.5 py-3 text-slate-600">Pulsa</td>
                 {isOwner && (
@@ -355,7 +355,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="text-sm font-medium text-slate-900 break-words">Pulsa / Kuota</p>
-              <p className="text-xs text-slate-500 mt-0.5 break-words">{isOwner ? 'Saldo pulsa dan laba untuk penjualan di Kasir' : 'Saldo & laba hanya terlihat owner'}</p>
+              <p className="text-xs text-slate-500 mt-0.5 break-words">{isOwner ? 'Saldo & laba dipakai di Kasir' : 'Saldo & laba hanya terlihat owner'}</p>
             </div>
             <span className="shrink-0"><Badge tone="sky">Pulsa</Badge></span>
           </div>

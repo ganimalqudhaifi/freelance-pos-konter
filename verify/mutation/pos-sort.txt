@@ -1,0 +1,417 @@
+$ node verify/sort-check.mjs
+mutate pos-sort
+files lib/pos-rules.ts (lines 62 to 143)
+planted 300 of 362 possible edits (sampled, seed 1, at most 300).
+killed    202. The check failed on a planted defect.
+survived  98. The check passed with the defect in place.
+invalid   0. The edit left code that does not parse, so it was not run.
+score     202 of 300 caught of the defects that ran, 67.3%.
+
+survivors. Each is a defect the check did not notice.
+  lib/pos-rules.ts:62  word: 'asc' becomes 'id'
+  lib/pos-rules.ts:62  word: 'asc' becomes 'base'
+  lib/pos-rules.ts:62  word: 'asc' becomes 'name'
+  lib/pos-rules.ts:62  word: 'asc' becomes 'category'
+  lib/pos-rules.ts:62  word: 'asc' becomes 'cost_price'
+  lib/pos-rules.ts:62  word: 'desc' becomes 'asc'
+  lib/pos-rules.ts:62  word: 'desc' becomes 'id'
+  lib/pos-rules.ts:62  word: 'desc' becomes 'base'
+  lib/pos-rules.ts:62  word: 'desc' becomes 'name'
+  lib/pos-rules.ts:62  word: 'desc' becomes 'category'
+  lib/pos-rules.ts:62  word: 'desc' becomes 'cost_price'
+  lib/pos-rules.ts:65  word: 'id' becomes 'category'
+  lib/pos-rules.ts:73  word: 'name' becomes 'asc'
+  lib/pos-rules.ts:73  word: 'name' becomes 'desc'
+  lib/pos-rules.ts:73  word: 'name' becomes 'base'
+  lib/pos-rules.ts:73  word: 'name' becomes 'cost_price'
+  lib/pos-rules.ts:73  word: 'category' becomes 'asc'
+  lib/pos-rules.ts:73  word: 'category' becomes 'id'
+  lib/pos-rules.ts:73  word: 'category' becomes 'base'
+  lib/pos-rules.ts:73  word: 'category' becomes 'name'
+  lib/pos-rules.ts:73  word: 'category' becomes 'cost_price'
+  lib/pos-rules.ts:73  word: 'cost_price' becomes 'asc'
+  lib/pos-rules.ts:73  word: 'cost_price' becomes 'id'
+  lib/pos-rules.ts:73  word: 'cost_price' becomes 'base'
+  lib/pos-rules.ts:73  word: 'cost_price' becomes 'name'
+  lib/pos-rules.ts:73  word: 'sell_price' becomes 'desc'
+  lib/pos-rules.ts:73  word: 'sell_price' becomes 'id'
+  lib/pos-rules.ts:73  word: 'sell_price' becomes 'base'
+  lib/pos-rules.ts:73  word: 'sell_price' becomes 'category'
+  lib/pos-rules.ts:73  word: 'margin' becomes 'asc'
+  lib/pos-rules.ts:73  word: 'margin' becomes 'id'
+  lib/pos-rules.ts:73  word: 'margin' becomes 'base'
+  lib/pos-rules.ts:73  word: 'margin' becomes 'name'
+  lib/pos-rules.ts:73  word: 'margin' becomes 'category'
+  lib/pos-rules.ts:73  word: 'stock' becomes 'asc'
+  lib/pos-rules.ts:73  word: 'stock' becomes 'desc'
+  lib/pos-rules.ts:73  word: 'stock' becomes 'base'
+  lib/pos-rules.ts:73  word: 'stock' becomes 'name'
+  lib/pos-rules.ts:73  word: 'stock' becomes 'category'
+  lib/pos-rules.ts:73  word: 'status' becomes 'desc'
+  lib/pos-rules.ts:73  word: 'status' becomes 'name'
+  lib/pos-rules.ts:73  word: 'status' becomes 'category'
+  lib/pos-rules.ts:80  word: 'Habis' becomes 'asc'
+  lib/pos-rules.ts:80  word: 'Habis' becomes 'desc'
+  lib/pos-rules.ts:80  word: 'Habis' becomes 'id'
+  lib/pos-rules.ts:80  word: 'Habis' becomes 'base'
+  lib/pos-rules.ts:80  word: 'Habis' becomes 'name'
+  lib/pos-rules.ts:80  word: 'Habis' becomes 'category'
+  lib/pos-rules.ts:80  word: 'Menipis' becomes 'asc'
+  lib/pos-rules.ts:80  word: 'Menipis' becomes 'desc'
+  lib/pos-rules.ts:80  word: 'Menipis' becomes 'id'
+  lib/pos-rules.ts:80  word: 'Menipis' becomes 'base'
+  lib/pos-rules.ts:80  word: 'Menipis' becomes 'name'
+  lib/pos-rules.ts:80  word: 'Menipis' becomes 'category'
+  lib/pos-rules.ts:80  word: 'Aktif' becomes 'asc'
+  lib/pos-rules.ts:80  word: 'Aktif' becomes 'desc'
+  lib/pos-rules.ts:80  word: 'Aktif' becomes 'base'
+  lib/pos-rules.ts:80  word: 'Aktif' becomes 'name'
+  lib/pos-rules.ts:80  word: 'Aktif' becomes 'category'
+  lib/pos-rules.ts:80  word: 'Nonaktif' becomes 'asc'
+  lib/pos-rules.ts:80  word: 'Nonaktif' becomes 'desc'
+  lib/pos-rules.ts:80  word: 'Nonaktif' becomes 'id'
+  lib/pos-rules.ts:80  word: 'Nonaktif' becomes 'base'
+  lib/pos-rules.ts:80  word: 'Nonaktif' becomes 'name'
+  lib/pos-rules.ts:86  number: 3 becomes 4
+  lib/pos-rules.ts:90  condition: !key becomes false
+  lib/pos-rules.ts:105  logic: && becomes ||
+  lib/pos-rules.ts:108  arithmetic: * becomes /
+  lib/pos-rules.ts:113  word: 'created_at' becomes 'asc'
+  lib/pos-rules.ts:113  word: 'created_at' becomes 'base'
+  lib/pos-rules.ts:113  word: 'created_at' becomes 'name'
+  lib/pos-rules.ts:113  word: 'product_name' becomes 'asc'
+  lib/pos-rules.ts:113  word: 'product_name' becomes 'desc'
+  lib/pos-rules.ts:113  word: 'product_name' becomes 'id'
+  lib/pos-rules.ts:113  word: 'product_name' becomes 'base'
+  lib/pos-rules.ts:113  word: 'product_name' becomes 'name'
+  lib/pos-rules.ts:113  word: 'product_name' becomes 'category'
+  lib/pos-rules.ts:113  word: 'qty' becomes 'asc'
+  lib/pos-rules.ts:113  word: 'qty' becomes 'id'
+  lib/pos-rules.ts:113  word: 'qty' becomes 'base'
+  lib/pos-rules.ts:113  word: 'qty' becomes 'name'
+  lib/pos-rules.ts:113  word: 'qty' becomes 'category'
+  lib/pos-rules.ts:113  word: 'unit_price' becomes 'asc'
+  lib/pos-rules.ts:113  word: 'unit_price' becomes 'base'
+  lib/pos-rules.ts:113  word: 'unit_price' becomes 'name'
+  lib/pos-rules.ts:113  word: 'unit_price' becomes 'category'
+  lib/pos-rules.ts:113  word: 'total' becomes 'asc'
+  lib/pos-rules.ts:113  word: 'total' becomes 'desc'
+  lib/pos-rules.ts:113  word: 'total' becomes 'id'
+  lib/pos-rules.ts:113  word: 'total' becomes 'base'
+  lib/pos-rules.ts:113  word: 'total' becomes 'category'
+  lib/pos-rules.ts:113  word: 'profit' becomes 'asc'
+  lib/pos-rules.ts:113  word: 'profit' becomes 'id'
+  lib/pos-rules.ts:113  word: 'profit' becomes 'base'
+  lib/pos-rules.ts:113  word: 'profit' becomes 'name'
+  lib/pos-rules.ts:113  word: 'profit' becomes 'category'
+  lib/pos-rules.ts:122  condition: !key becomes false
+  lib/pos-rules.ts:139  arithmetic: * becomes /
+
+next. Read each survivor: is it a gap in the check, or an edit that changes nothing? For a gap, add a case that fails with that defect in, then run this again. --min <percent> makes a lower score exit 1.
+
+What this cannot show. A survivor is a defect the check did not notice, or an edit that changes nothing a person could see (an equivalent defect). Only a reader can tell which.
+A count is about the defects planted and says nothing about the ones that were not.
+Edits are single and come from a fixed list, so a defect that needs two is not measured.
+The automatic edits read JavaScript and TypeScript. --edits takes a list of edits for any other language.
+
+every defect
+  survived  lib/pos-rules.ts:62  word: 'asc' becomes 'id'
+  survived  lib/pos-rules.ts:62  word: 'asc' becomes 'base'
+  survived  lib/pos-rules.ts:62  word: 'asc' becomes 'name'
+  survived  lib/pos-rules.ts:62  word: 'asc' becomes 'category'
+  survived  lib/pos-rules.ts:62  word: 'asc' becomes 'cost_price'
+  survived  lib/pos-rules.ts:62  word: 'desc' becomes 'asc'
+  survived  lib/pos-rules.ts:62  word: 'desc' becomes 'id'
+  survived  lib/pos-rules.ts:62  word: 'desc' becomes 'base'
+  survived  lib/pos-rules.ts:62  word: 'desc' becomes 'name'
+  survived  lib/pos-rules.ts:62  word: 'desc' becomes 'category'
+  survived  lib/pos-rules.ts:62  word: 'desc' becomes 'cost_price'
+  killed    lib/pos-rules.ts:63  compare: < becomes <=. exit 1
+  killed    lib/pos-rules.ts:63  compare: > becomes >=. exit 1
+  killed    lib/pos-rules.ts:65  word: 'id' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:65  word: 'id' becomes 'name'. exit 1
+  survived  lib/pos-rules.ts:65  word: 'id' becomes 'category'
+  killed    lib/pos-rules.ts:65  word: 'id' becomes 'cost_price'. exit 1
+  killed    lib/pos-rules.ts:65  word: 'base' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:65  word: 'base' becomes 'desc'. exit 1
+  killed    lib/pos-rules.ts:65  word: 'base' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:65  word: 'base' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:65  word: 'base' becomes 'cost_price'. exit 1
+  killed    lib/pos-rules.ts:65  boolean: true becomes false. exit 1
+  killed    lib/pos-rules.ts:68  compare: < becomes <=. exit 1
+  killed    lib/pos-rules.ts:68  compare: > becomes >=. exit 1
+  killed    lib/pos-rules.ts:68  compare: < becomes <=. exit 1
+  killed    lib/pos-rules.ts:68  compare: > becomes >=. exit 1
+  killed    lib/pos-rules.ts:68  compare: < becomes <=. exit 1
+  killed    lib/pos-rules.ts:68  compare: > becomes >=. exit 1
+  killed    lib/pos-rules.ts:69  condition: state.key === clicked becomes true. exit 1
+  killed    lib/pos-rules.ts:69  condition: state.key === clicked becomes false. exit 1
+  killed    lib/pos-rules.ts:69  compare: === becomes !==. exit 1
+  killed    lib/pos-rules.ts:69  compare: === becomes !==. exit 1
+  killed    lib/pos-rules.ts:69  word: 'asc' becomes 'desc'. exit 1
+  killed    lib/pos-rules.ts:69  word: 'asc' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:69  word: 'asc' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:69  word: 'asc' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:69  word: 'asc' becomes 'cost_price'. exit 1
+  killed    lib/pos-rules.ts:69  word: 'desc' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:69  word: 'desc' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:69  word: 'desc' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:69  word: 'desc' becomes 'name'. exit 1
+  killed    lib/pos-rules.ts:69  word: 'desc' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:69  word: 'asc' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:69  word: 'asc' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:69  word: 'asc' becomes 'name'. exit 1
+  killed    lib/pos-rules.ts:69  word: 'asc' becomes 'cost_price'. exit 1
+  killed    lib/pos-rules.ts:70  word: 'asc' becomes 'desc'. exit 1
+  killed    lib/pos-rules.ts:70  word: 'asc' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:70  word: 'asc' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:70  word: 'asc' becomes 'name'. exit 1
+  killed    lib/pos-rules.ts:70  word: 'asc' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:70  word: 'asc' becomes 'cost_price'. exit 1
+  survived  lib/pos-rules.ts:73  word: 'name' becomes 'asc'
+  survived  lib/pos-rules.ts:73  word: 'name' becomes 'desc'
+  survived  lib/pos-rules.ts:73  word: 'name' becomes 'base'
+  survived  lib/pos-rules.ts:73  word: 'name' becomes 'cost_price'
+  survived  lib/pos-rules.ts:73  word: 'category' becomes 'asc'
+  survived  lib/pos-rules.ts:73  word: 'category' becomes 'id'
+  survived  lib/pos-rules.ts:73  word: 'category' becomes 'base'
+  survived  lib/pos-rules.ts:73  word: 'category' becomes 'name'
+  survived  lib/pos-rules.ts:73  word: 'category' becomes 'cost_price'
+  survived  lib/pos-rules.ts:73  word: 'cost_price' becomes 'asc'
+  survived  lib/pos-rules.ts:73  word: 'cost_price' becomes 'id'
+  survived  lib/pos-rules.ts:73  word: 'cost_price' becomes 'base'
+  survived  lib/pos-rules.ts:73  word: 'cost_price' becomes 'name'
+  survived  lib/pos-rules.ts:73  word: 'sell_price' becomes 'desc'
+  survived  lib/pos-rules.ts:73  word: 'sell_price' becomes 'id'
+  survived  lib/pos-rules.ts:73  word: 'sell_price' becomes 'base'
+  survived  lib/pos-rules.ts:73  word: 'sell_price' becomes 'category'
+  survived  lib/pos-rules.ts:73  word: 'margin' becomes 'asc'
+  survived  lib/pos-rules.ts:73  word: 'margin' becomes 'id'
+  survived  lib/pos-rules.ts:73  word: 'margin' becomes 'base'
+  survived  lib/pos-rules.ts:73  word: 'margin' becomes 'name'
+  survived  lib/pos-rules.ts:73  word: 'margin' becomes 'category'
+  survived  lib/pos-rules.ts:73  word: 'stock' becomes 'asc'
+  survived  lib/pos-rules.ts:73  word: 'stock' becomes 'desc'
+  survived  lib/pos-rules.ts:73  word: 'stock' becomes 'base'
+  survived  lib/pos-rules.ts:73  word: 'stock' becomes 'name'
+  survived  lib/pos-rules.ts:73  word: 'stock' becomes 'category'
+  survived  lib/pos-rules.ts:73  word: 'status' becomes 'desc'
+  survived  lib/pos-rules.ts:73  word: 'status' becomes 'name'
+  survived  lib/pos-rules.ts:73  word: 'status' becomes 'category'
+  killed    lib/pos-rules.ts:77  compare: > becomes >=. exit 1
+  killed    lib/pos-rules.ts:77  arithmetic: - becomes +. exit 1
+  killed    lib/pos-rules.ts:77  arithmetic: / becomes *. exit 1
+  killed    lib/pos-rules.ts:77  arithmetic: * becomes /. exit 1
+  killed    lib/pos-rules.ts:77  number: 100 becomes 101. exit 1
+  killed    lib/pos-rules.ts:77  number: 0 becomes 1. exit 1
+  survived  lib/pos-rules.ts:80  word: 'Habis' becomes 'asc'
+  survived  lib/pos-rules.ts:80  word: 'Habis' becomes 'desc'
+  survived  lib/pos-rules.ts:80  word: 'Habis' becomes 'id'
+  survived  lib/pos-rules.ts:80  word: 'Habis' becomes 'base'
+  survived  lib/pos-rules.ts:80  word: 'Habis' becomes 'name'
+  survived  lib/pos-rules.ts:80  word: 'Habis' becomes 'category'
+  survived  lib/pos-rules.ts:80  word: 'Menipis' becomes 'asc'
+  survived  lib/pos-rules.ts:80  word: 'Menipis' becomes 'desc'
+  survived  lib/pos-rules.ts:80  word: 'Menipis' becomes 'id'
+  survived  lib/pos-rules.ts:80  word: 'Menipis' becomes 'base'
+  survived  lib/pos-rules.ts:80  word: 'Menipis' becomes 'name'
+  survived  lib/pos-rules.ts:80  word: 'Menipis' becomes 'category'
+  survived  lib/pos-rules.ts:80  word: 'Aktif' becomes 'asc'
+  survived  lib/pos-rules.ts:80  word: 'Aktif' becomes 'desc'
+  survived  lib/pos-rules.ts:80  word: 'Aktif' becomes 'base'
+  survived  lib/pos-rules.ts:80  word: 'Aktif' becomes 'name'
+  survived  lib/pos-rules.ts:80  word: 'Aktif' becomes 'category'
+  survived  lib/pos-rules.ts:80  word: 'Nonaktif' becomes 'asc'
+  survived  lib/pos-rules.ts:80  word: 'Nonaktif' becomes 'desc'
+  survived  lib/pos-rules.ts:80  word: 'Nonaktif' becomes 'id'
+  survived  lib/pos-rules.ts:80  word: 'Nonaktif' becomes 'base'
+  survived  lib/pos-rules.ts:80  word: 'Nonaktif' becomes 'name'
+  killed    lib/pos-rules.ts:81  condition: !p.active becomes true. exit 1
+  killed    lib/pos-rules.ts:81  word: 'Nonaktif' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:81  word: 'Nonaktif' becomes 'desc'. exit 1
+  killed    lib/pos-rules.ts:81  word: 'Nonaktif' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:81  word: 'Nonaktif' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:81  word: 'Nonaktif' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:82  condition: p.stock <= p.min_stock becomes true. exit 1
+  killed    lib/pos-rules.ts:82  condition: p.stock <= p.min_stock becomes false. exit 1
+  killed    lib/pos-rules.ts:82  compare: === becomes !==. exit 1
+  killed    lib/pos-rules.ts:82  number: 0 becomes 1. exit 1
+  killed    lib/pos-rules.ts:82  word: 'Habis' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:82  word: 'Habis' becomes 'desc'. exit 1
+  killed    lib/pos-rules.ts:82  word: 'Habis' becomes 'name'. exit 1
+  killed    lib/pos-rules.ts:82  word: 'Habis' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:82  word: 'Menipis' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:82  word: 'Menipis' becomes 'desc'. exit 1
+  killed    lib/pos-rules.ts:82  word: 'Menipis' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:82  word: 'Menipis' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:82  word: 'Menipis' becomes 'name'. exit 1
+  killed    lib/pos-rules.ts:82  word: 'Menipis' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:83  word: 'Aktif' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:83  word: 'Aktif' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:83  word: 'Aktif' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:83  word: 'Aktif' becomes 'name'. exit 1
+  killed    lib/pos-rules.ts:83  word: 'Aktif' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:86  compare: < becomes <=. exit 1
+  killed    lib/pos-rules.ts:86  compare: > becomes >=. exit 1
+  killed    lib/pos-rules.ts:86  number: 0 becomes 1. exit 1
+  killed    lib/pos-rules.ts:86  number: 1 becomes 0. exit 1
+  survived  lib/pos-rules.ts:86  number: 3 becomes 4
+  killed    lib/pos-rules.ts:88  compare: > becomes >=. exit 1
+  killed    lib/pos-rules.ts:88  compare: < becomes <=. exit 1
+  killed    lib/pos-rules.ts:88  compare: > becomes >=. exit 1
+  killed    lib/pos-rules.ts:90  condition: !key becomes true. exit 1
+  survived  lib/pos-rules.ts:90  condition: !key becomes false
+  killed    lib/pos-rules.ts:91  compare: === becomes !==. exit 1
+  killed    lib/pos-rules.ts:91  word: 'desc' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:91  word: 'desc' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:91  word: 'desc' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:91  word: 'desc' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:91  number: 1 becomes 0. exit 1
+  killed    lib/pos-rules.ts:91  number: 1 becomes 0. exit 1
+  killed    lib/pos-rules.ts:94  word: 'name' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:94  word: 'name' becomes 'desc'. exit 1
+  killed    lib/pos-rules.ts:94  word: 'name' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:94  word: 'name' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:94  word: 'name' becomes 'cost_price'. exit 1
+  killed    lib/pos-rules.ts:95  word: 'category' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:95  word: 'category' becomes 'desc'. exit 1
+  killed    lib/pos-rules.ts:95  word: 'category' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:95  word: 'category' becomes 'name'. exit 1
+  killed    lib/pos-rules.ts:95  word: 'category' becomes 'cost_price'. exit 1
+  killed    lib/pos-rules.ts:96  word: 'cost_price' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:96  word: 'cost_price' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:96  word: 'cost_price' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:96  word: 'cost_price' becomes 'name'. exit 1
+  killed    lib/pos-rules.ts:96  word: 'cost_price' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:97  word: 'sell_price' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:97  word: 'sell_price' becomes 'desc'. exit 1
+  killed    lib/pos-rules.ts:97  word: 'sell_price' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:97  word: 'sell_price' becomes 'name'. exit 1
+  killed    lib/pos-rules.ts:97  word: 'sell_price' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:98  word: 'margin' becomes 'desc'. exit 1
+  killed    lib/pos-rules.ts:98  word: 'margin' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:98  word: 'margin' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:98  word: 'margin' becomes 'name'. exit 1
+  killed    lib/pos-rules.ts:98  word: 'margin' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:99  word: 'stock' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:99  word: 'stock' becomes 'desc'. exit 1
+  killed    lib/pos-rules.ts:99  word: 'stock' becomes 'name'. exit 1
+  killed    lib/pos-rules.ts:99  word: 'stock' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:100  word: 'status' becomes 'desc'. exit 1
+  killed    lib/pos-rules.ts:100  word: 'status' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:100  word: 'status' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:100  word: 'status' becomes 'name'. exit 1
+  killed    lib/pos-rules.ts:105  compare: === becomes !==. exit 1
+  killed    lib/pos-rules.ts:105  word: 'string' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:105  word: 'string' becomes 'desc'. exit 1
+  killed    lib/pos-rules.ts:105  word: 'string' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:105  word: 'string' becomes 'name'. exit 1
+  killed    lib/pos-rules.ts:105  word: 'string' becomes 'category'. exit 1
+  survived  lib/pos-rules.ts:105  logic: && becomes ||
+  killed    lib/pos-rules.ts:105  compare: === becomes !==. exit 1
+  killed    lib/pos-rules.ts:105  word: 'string' becomes 'desc'. exit 1
+  killed    lib/pos-rules.ts:105  word: 'string' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:105  word: 'string' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:105  word: 'string' becomes 'name'. exit 1
+  killed    lib/pos-rules.ts:105  word: 'string' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:107  arithmetic: - becomes +. exit 1
+  killed    lib/pos-rules.ts:108  condition: primary !== 0 becomes true. exit 1
+  killed    lib/pos-rules.ts:108  condition: primary !== 0 becomes false. exit 1
+  killed    lib/pos-rules.ts:108  number: 0 becomes 1. exit 1
+  survived  lib/pos-rules.ts:108  arithmetic: * becomes /
+  killed    lib/pos-rules.ts:109  logic: || becomes &&. exit 1
+  survived  lib/pos-rules.ts:113  word: 'created_at' becomes 'asc'
+  survived  lib/pos-rules.ts:113  word: 'created_at' becomes 'base'
+  survived  lib/pos-rules.ts:113  word: 'created_at' becomes 'name'
+  survived  lib/pos-rules.ts:113  word: 'product_name' becomes 'asc'
+  survived  lib/pos-rules.ts:113  word: 'product_name' becomes 'desc'
+  survived  lib/pos-rules.ts:113  word: 'product_name' becomes 'id'
+  survived  lib/pos-rules.ts:113  word: 'product_name' becomes 'base'
+  survived  lib/pos-rules.ts:113  word: 'product_name' becomes 'name'
+  survived  lib/pos-rules.ts:113  word: 'product_name' becomes 'category'
+  survived  lib/pos-rules.ts:113  word: 'qty' becomes 'asc'
+  survived  lib/pos-rules.ts:113  word: 'qty' becomes 'id'
+  survived  lib/pos-rules.ts:113  word: 'qty' becomes 'base'
+  survived  lib/pos-rules.ts:113  word: 'qty' becomes 'name'
+  survived  lib/pos-rules.ts:113  word: 'qty' becomes 'category'
+  survived  lib/pos-rules.ts:113  word: 'unit_price' becomes 'asc'
+  survived  lib/pos-rules.ts:113  word: 'unit_price' becomes 'base'
+  survived  lib/pos-rules.ts:113  word: 'unit_price' becomes 'name'
+  survived  lib/pos-rules.ts:113  word: 'unit_price' becomes 'category'
+  survived  lib/pos-rules.ts:113  word: 'total' becomes 'asc'
+  survived  lib/pos-rules.ts:113  word: 'total' becomes 'desc'
+  survived  lib/pos-rules.ts:113  word: 'total' becomes 'id'
+  survived  lib/pos-rules.ts:113  word: 'total' becomes 'base'
+  survived  lib/pos-rules.ts:113  word: 'total' becomes 'category'
+  survived  lib/pos-rules.ts:113  word: 'profit' becomes 'asc'
+  survived  lib/pos-rules.ts:113  word: 'profit' becomes 'id'
+  survived  lib/pos-rules.ts:113  word: 'profit' becomes 'base'
+  survived  lib/pos-rules.ts:113  word: 'profit' becomes 'name'
+  survived  lib/pos-rules.ts:113  word: 'profit' becomes 'category'
+  killed    lib/pos-rules.ts:117  arithmetic: - becomes +. exit 1
+  killed    lib/pos-rules.ts:117  arithmetic: * becomes /. exit 1
+  killed    lib/pos-rules.ts:120  compare: < becomes <=. exit 1
+  killed    lib/pos-rules.ts:120  compare: > becomes >=. exit 1
+  killed    lib/pos-rules.ts:120  compare: < becomes <=. exit 1
+  killed    lib/pos-rules.ts:122  condition: !key becomes true. exit 1
+  survived  lib/pos-rules.ts:122  condition: !key becomes false
+  killed    lib/pos-rules.ts:123  compare: === becomes !==. exit 1
+  killed    lib/pos-rules.ts:123  word: 'desc' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:123  word: 'desc' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:123  word: 'desc' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:123  word: 'desc' becomes 'name'. exit 1
+  killed    lib/pos-rules.ts:123  word: 'desc' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:123  word: 'desc' becomes 'cost_price'. exit 1
+  killed    lib/pos-rules.ts:123  number: 1 becomes 0. exit 1
+  killed    lib/pos-rules.ts:123  number: 1 becomes 0. exit 1
+  killed    lib/pos-rules.ts:126  word: 'created_at' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:126  word: 'created_at' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:126  word: 'created_at' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:126  word: 'created_at' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:127  word: 'product_name' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:127  word: 'product_name' becomes 'desc'. exit 1
+  killed    lib/pos-rules.ts:127  word: 'product_name' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:127  word: 'product_name' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:127  word: 'product_name' becomes 'name'. exit 1
+  killed    lib/pos-rules.ts:127  word: 'product_name' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:128  word: 'qty' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:128  word: 'qty' becomes 'desc'. exit 1
+  killed    lib/pos-rules.ts:128  word: 'qty' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:128  word: 'qty' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:128  word: 'qty' becomes 'name'. exit 1
+  killed    lib/pos-rules.ts:128  word: 'qty' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:129  word: 'unit_price' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:129  word: 'unit_price' becomes 'desc'. exit 1
+  killed    lib/pos-rules.ts:129  word: 'unit_price' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:129  word: 'unit_price' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:129  word: 'unit_price' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:130  word: 'total' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:130  word: 'total' becomes 'desc'. exit 1
+  killed    lib/pos-rules.ts:130  word: 'total' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:130  word: 'total' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:130  word: 'total' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:131  word: 'profit' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:131  word: 'profit' becomes 'desc'. exit 1
+  killed    lib/pos-rules.ts:131  word: 'profit' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:131  word: 'profit' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:131  word: 'profit' becomes 'name'. exit 1
+  killed    lib/pos-rules.ts:131  word: 'profit' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:136  compare: === becomes !==. exit 1
+  killed    lib/pos-rules.ts:136  word: 'string' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:136  word: 'string' becomes 'desc'. exit 1
+  killed    lib/pos-rules.ts:136  word: 'string' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:136  word: 'string' becomes 'base'. exit 1
+  killed    lib/pos-rules.ts:136  word: 'string' becomes 'name'. exit 1
+  killed    lib/pos-rules.ts:136  word: 'string' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:136  compare: === becomes !==. exit 1
+  killed    lib/pos-rules.ts:136  word: 'string' becomes 'asc'. exit 1
+  killed    lib/pos-rules.ts:136  word: 'string' becomes 'id'. exit 1
+  killed    lib/pos-rules.ts:136  word: 'string' becomes 'category'. exit 1
+  killed    lib/pos-rules.ts:138  arithmetic: - becomes +. exit 1
+  killed    lib/pos-rules.ts:139  condition: primary !== 0 becomes true. exit 1
+  killed    lib/pos-rules.ts:139  condition: primary !== 0 becomes false. exit 1
+  killed    lib/pos-rules.ts:139  compare: !== becomes ===. exit 1
+  killed    lib/pos-rules.ts:139  number: 0 becomes 1. exit 1
+  survived  lib/pos-rules.ts:139  arithmetic: * becomes /
+  killed    lib/pos-rules.ts:140  logic: || becomes &&. exit 1
+  killed    lib/pos-rules.ts:140  arithmetic: - becomes +. exit 1
