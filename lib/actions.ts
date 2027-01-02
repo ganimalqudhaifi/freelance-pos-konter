@@ -135,34 +135,6 @@ export async function deleteProductAction(id: number): Promise<Result> {
   } catch (e) { return fail(e); }
 }
 
-export async function adjustStockAction(formData: FormData): Promise<Result> {
-  try {
-    const u = await requireUser();
-    const id = Number(formData.get('id') || 0);
-    const kind = String(formData.get('kind') || 'in');
-    const qty = parseQty(formData.get('qty'));
-    const note = String(formData.get('note') || '').trim();
-    if (!id || !['in', 'out', 'return'].includes(kind)) return { ok: false, error: 'Data tidak valid.' };
-    if (qty === null) return { ok: false, error: 'Jumlah harus lebih dari 0.' };
-    const delta = kind === 'in' || kind === 'return' ? qty : -qty;
-    const rows = await sql`
-      WITH upd AS (
-        UPDATE products SET stock = stock + ${delta}, updated_at = now()
-        WHERE id = ${id} AND stock + ${delta} >= 0
-        RETURNING id, name, stock AS stock_after
-      ), mv AS (
-        INSERT INTO stock_movements (product_id, product_name, kind, qty, stock_before, stock_after, note, actor_id, actor_name)
-        SELECT id, name, ${kind}, ${qty}, stock_after - ${delta}, stock_after, ${note}, ${u.id}, ${u.name} FROM upd
-      )
-      SELECT id, name, stock_after FROM upd`;
-    if (!rows[0]) return { ok: false, error: 'Stok tidak cukup untuk dikurangi.' };
-    const label = kind === 'in' ? 'tambah stok' : kind === 'return' ? 'return' : 'kurangi stok';
-    await logActivity(u, 'ubah_stok', `${rows[0].name}: ${label} ${qty}, stok jadi ${rows[0].stock_after}${note ? ` (${note})` : ''}`);
-    refresh();
-    return { ok: true, message: `Stok ${rows[0].name} sekarang ${rows[0].stock_after}.` };
-  } catch (e) { return fail(e); }
-}
-
 /* ---------- sales ---------- */
 
 export async function createSaleAction(formData: FormData): Promise<Result> {

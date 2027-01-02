@@ -51,7 +51,7 @@ export function nextStatus(current: StockStatus, clicked: StockStatus): StockSta
   return current === clicked ? 'Semua' : clicked;
 }
 
-// Server-side quantity gate shared by sale and stock actions.
+// Server-side quantity gate shared by sale actions.
 export function parseQty(raw: unknown): number | null {
   const n = Math.round(Number(raw || 0));
   return Number.isFinite(n) && n >= 1 ? n : null;
