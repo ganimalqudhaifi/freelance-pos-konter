@@ -7,7 +7,10 @@ import {
   sql, requireUser, requireOwner, verifyLogin, createSession,
   allowEmployeeEditSales, getPulsaSettings, logActivity, rupiah, SessionUser,
 } from './db';
-import { parseQty, parseSaldo, parsePercent, pulsaSale } from './pos-rules';
+import { parseQty, parseSaldo, parsePercent, parseSaleDate, pulsaSale } from './pos-rules';
+
+const TZ = 'Asia/Jakarta';
+const todayJakarta = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
 
 type Result = { ok: true; message?: string } | { ok: false; error: string };
 
@@ -166,6 +169,11 @@ export async function createSaleAction(formData: FormData): Promise<Result> {
   try {
     const u = await requireUser();
     const note = String(formData.get('note') || '').trim();
+    const today = todayJakarta();
+    const saleDate = parseSaleDate(formData.get('sale_date'), today);
+    if (!saleDate) return { ok: false, error: 'Tanggal transaksi tidak valid atau berada di masa depan.' };
+    const dateLog = saleDate === today ? '' : `, tanggal transaksi ${saleDate}`;
+    const dateMessage = saleDate === today ? '' : ` untuk tanggal ${saleDate}`;
     if (String(formData.get('kind') || '') === 'pulsa') {
       const price = parseSaldo(formData.get('unit_price'));
       if (price === null || price <= 0) return { ok: false, error: 'Harga jual pulsa harus rupiah bulat lebih dari 0.' };
@@ -178,16 +186,17 @@ export async function createSaleAction(formData: FormData): Promise<Result> {
           WHERE id = 1 AND saldo >= ${price}::bigint
           RETURNING saldo::bigint AS saldo_after
         ), ins AS (
-          INSERT INTO sales (product_id, product_name, qty, unit_cost, unit_price, total, note, created_by, created_by_name, is_pulsa)
-          SELECT NULL, 'Pulsa / Kuota', 1, ${pulsa.modal}, ${price}, ${price}, ${note}, ${u.id}, ${u.name}, TRUE
+          INSERT INTO sales (product_id, product_name, qty, unit_cost, unit_price, total, note, created_by, created_by_name, is_pulsa, created_at)
+          SELECT NULL, 'Pulsa / Kuota', 1, ${pulsa.modal}, ${price}, ${price}, ${note}, ${u.id}, ${u.name}, TRUE,
+            (${saleDate}::date + (now() AT TIME ZONE ${TZ})::time) AT TIME ZONE ${TZ}
           FROM upd
           RETURNING id
         )
         SELECT ins.id, upd.saldo_after FROM ins, upd`;
       if (!rows[0]) return { ok: false, error: 'Saldo pulsa tidak cukup.' };
-      await logActivity(u, 'catat_penjualan', `Pulsa / Kuota ${rupiah(price)} (laba ${rupiah(pulsa.laba)}, saldo ${rupiah(Number(rows[0].saldo_after))}) (transaksi #${rows[0].id})${note ? `, catatan: ${note}` : ''}`);
+      await logActivity(u, 'catat_penjualan', `Pulsa / Kuota ${rupiah(price)} (laba ${rupiah(pulsa.laba)}, saldo ${rupiah(Number(rows[0].saldo_after))}) (transaksi #${rows[0].id})${dateLog}${note ? `, catatan: ${note}` : ''}`);
       refresh();
-      return { ok: true, message: `Transaksi #${rows[0].id} tersimpan.` };
+      return { ok: true, message: `Transaksi #${rows[0].id} tersimpan${dateMessage}.` };
     }
     const productId = Number(formData.get('product_id') || 0);
     const qty = parseQty(formData.get('qty'));
@@ -207,8 +216,9 @@ export async function createSaleAction(formData: FormData): Promise<Result> {
         WHERE id = ${productId} AND stock >= ${qty}
         RETURNING id, name, cost_price, stock AS stock_after
       ), ins AS (
-        INSERT INTO sales (product_id, product_name, qty, unit_cost, unit_price, total, note, created_by, created_by_name)
-        SELECT id, name, ${qty}, cost_price, ${price}, ${price * qty}, ${note}, ${u.id}, ${u.name} FROM upd
+        INSERT INTO sales (product_id, product_name, qty, unit_cost, unit_price, total, note, created_by, created_by_name, created_at)
+        SELECT id, name, ${qty}, cost_price, ${price}, ${price * qty}, ${note}, ${u.id}, ${u.name},
+          (${saleDate}::date + (now() AT TIME ZONE ${TZ})::time) AT TIME ZONE ${TZ} FROM upd
         RETURNING id, product_id, product_name, qty
       ), mv AS (
         INSERT INTO stock_movements (product_id, product_name, kind, qty, stock_before, stock_after, note, actor_id, actor_name)
@@ -216,9 +226,9 @@ export async function createSaleAction(formData: FormData): Promise<Result> {
       )
       SELECT ins.id FROM ins`;
     if (!rows[0]) return { ok: false, error: `Stok ${prod.name} tidak cukup.` };
-    await logActivity(u, 'catat_penjualan', `${prod.name} x${qty} @ ${price} = ${price * qty} (transaksi #${rows[0].id})${note ? `, catatan: ${note}` : ''}`);
+    await logActivity(u, 'catat_penjualan', `${prod.name} x${qty} @ ${price} = ${price * qty} (transaksi #${rows[0].id})${dateLog}${note ? `, catatan: ${note}` : ''}`);
     refresh();
-    return { ok: true, message: `Transaksi #${rows[0].id} tersimpan.` };
+    return { ok: true, message: `Transaksi #${rows[0].id} tersimpan${dateMessage}.` };
   } catch (e) { return fail(e); }
 }
 
@@ -238,8 +248,14 @@ export async function updateSaleAction(formData: FormData): Promise<Result> {
     const price = Math.max(0, Math.round(Number(formData.get('unit_price') || 0)));
     const note = String(formData.get('note') || '').trim();
     if (!id || qty === null) return { ok: false, error: 'Jumlah harus lebih dari 0.' };
+    const today = todayJakarta();
+    const saleDate = parseSaleDate(formData.get('sale_date'), today);
+    if (!saleDate) return { ok: false, error: 'Tanggal transaksi tidak valid atau berada di masa depan.' };
 
-    const sale = (await sql`SELECT id, product_id, product_name, qty, unit_price, total, note, is_pulsa FROM sales WHERE id=${id}`)[0];
+    const sale = (await sql`
+      SELECT id, product_id, product_name, qty, unit_price, total, note, is_pulsa,
+             to_char((created_at AT TIME ZONE ${TZ})::date, 'YYYY-MM-DD') AS sale_date
+      FROM sales WHERE id=${id}`)[0];
     if (!sale) return { ok: false, error: 'Transaksi tidak ditemukan.' };
     if (sale.is_pulsa) return { ok: false, error: 'Transaksi pulsa tidak bisa diedit. Hapus lalu catat ulang agar saldo kembali.' };
     if (!sale.product_id) return { ok: false, error: 'Barang sudah dihapus, transaksi ini tidak bisa diubah.' };
@@ -251,6 +267,7 @@ export async function updateSaleAction(formData: FormData): Promise<Result> {
         RETURNING id, name, stock AS stock_after
       ), s AS (
         UPDATE sales SET qty=${qty}, unit_price=${price}, total=${price * qty}, note=${note},
+          created_at=((${saleDate}::date + (created_at AT TIME ZONE ${TZ})::time) AT TIME ZONE ${TZ}),
           edited_at=now(), edited_by=${u.id}, edited_by_name=${u.name},
           correction_note=NULL, correction_requested_by_name=NULL, correction_requested_at=NULL
         WHERE id=${id} AND EXISTS (SELECT 1 FROM upd)
@@ -261,7 +278,8 @@ export async function updateSaleAction(formData: FormData): Promise<Result> {
       )
       SELECT s.id FROM s`;
     if (!rows[0]) return { ok: false, error: 'Stok tidak cukup untuk perubahan jumlah ini.' };
-    await logActivity(u, 'edit_transaksi', `#${id} ${sale.product_name}: qty ${sale.qty} -> ${qty}, harga ${sale.unit_price} -> ${price}, total ${sale.total} -> ${price * qty}${note ? `, catatan: ${note}` : ''}`);
+    const dateLog = sale.sale_date === saleDate ? '' : `, tanggal ${sale.sale_date} -> ${saleDate}`;
+    await logActivity(u, 'edit_transaksi', `#${id} ${sale.product_name}: qty ${sale.qty} -> ${qty}, harga ${sale.unit_price} -> ${price}, total ${sale.total} -> ${price * qty}${dateLog}${note ? `, catatan: ${note}` : ''}`);
     refresh();
     return { ok: true, message: `Transaksi #${id} diperbarui.` };
   } catch (e) { return fail(e); }

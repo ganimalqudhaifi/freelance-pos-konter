@@ -182,3 +182,11 @@ export function parseSaldo(raw: unknown): number | null {
   const n = Number(text);
   return Number.isSafeInteger(n) && n <= 1_000_000_000_000 ? n : null;
 }
+
+export function parseSaleDate(raw: unknown, today: string): string | null {
+  const text = String(raw ?? '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || text > today) return null;
+  const [y, m, d] = text.split('-').map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d ? text : null;
+}

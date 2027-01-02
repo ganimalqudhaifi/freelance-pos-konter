@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Pencil, Trash2, Loader2, ShieldOff, ReceiptText, Flag, Check, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { updateSaleAction, deleteSaleAction, requestSaleCorrectionAction, clearSaleCorrectionAction } from '@/lib/actions';
-import { qtyInput, priceInput, qtyOk, priceOk, sortSales, nextSort, type SaleSortKey, type SortState } from '@/lib/pos-rules';
+import { qtyInput, priceInput, qtyOk, priceOk, parseSaleDate, sortSales, nextSort, type SaleSortKey, type SortState } from '@/lib/pos-rules';
 import Modal, { Field, inputCls, btnPrimary, btnSecondary, btnDanger, Notice } from './Modal';
 import { EmptyState, Badge } from './ui';
 
@@ -29,6 +29,7 @@ export type SaleRow = {
 
 const rupiah = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 const fmtTime = (iso: string) => new Date(iso).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+const jakartaDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
 
 function SortTh({
   label, sortKey, sort, onSort, right,
@@ -55,9 +56,9 @@ function SortTh({
 }
 
 export default function SalesTable({
-  sales, canEdit, isOwner, currentUserName, caption,
+  sales, canEdit, isOwner, currentUserName, caption, today,
 }: {
-  sales: SaleRow[]; canEdit: boolean; isOwner: boolean; currentUserName: string; caption?: string;
+  sales: SaleRow[]; canEdit: boolean; isOwner: boolean; currentUserName: string; caption?: string; today: string;
 }) {
   const router = useRouter();
   const [sort, setSort] = useState<SortState<SaleSortKey>>({ key: null, dir: 'asc' });
@@ -71,6 +72,7 @@ export default function SalesTable({
   const [qty, setQty] = useState('1');
   const [price, setPrice] = useState('0');
   const [note, setNote] = useState('');
+  const [saleDate, setSaleDate] = useState(today);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [requesting, setRequesting] = useState<SaleRow | null>(null);
   const [corrNote, setCorrNote] = useState('');
@@ -80,10 +82,11 @@ export default function SalesTable({
 
   const qtyNum = Number(qty) || 0;
   const priceNum = Number(price) || 0;
-  const editOk = qtyOk(qty) && priceOk(price);
+  const dateOk = parseSaleDate(saleDate, today) !== null;
+  const editOk = qtyOk(qty) && priceOk(price) && dateOk;
 
   const openEdit = (s: SaleRow) => {
-    setEditing(s); setQty(String(s.qty)); setPrice(String(s.unit_price)); setNote(s.note); setMsg(null);
+    setEditing(s); setQty(String(s.qty)); setPrice(String(s.unit_price)); setNote(s.note); setSaleDate(jakartaDay(s.created_at)); setMsg(null);
   };
 
   const saveEdit = (e: React.FormEvent) => {
@@ -94,6 +97,7 @@ export default function SalesTable({
     fd.set('qty', String(qtyNum));
     fd.set('unit_price', String(priceNum));
     fd.set('note', note);
+    fd.set('sale_date', saleDate);
     startTransition(async () => {
       const res = await updateSaleAction(fd);
       if (res.ok) { setEditing(null); router.refresh(); }
@@ -391,6 +395,13 @@ export default function SalesTable({
                 <input type="text" inputMode="numeric" value={price} onChange={(e) => setPrice(priceInput(e.target.value))} className={inputCls} />
               </Field>
             </div>
+            <Field label="Tanggal transaksi">
+              <input
+                type="date" value={saleDate} max={today} required
+                onChange={(e) => setSaleDate(e.target.value)}
+                className={inputCls}
+              />
+            </Field>
             <Field label="Catatan transaksi">
               <textarea rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none transition resize-none" />
             </Field>

@@ -1,7 +1,7 @@
 // 100x verify sibling of property-checks: the browser states of the stock filter and qty inputs,
 // checked as pure functions of their inputs (the same functions StockManager.tsx and SaleForm.tsx import).
 // Run: node verify/filter-qty-check.mjs
-import { filterProducts, qtyInput, qtyOk, priceOk } from '../lib/pos-rules.ts';
+import { filterProducts, qtyInput, qtyOk, priceOk, parseSaleDate } from '../lib/pos-rules.ts';
 
 const assert = (cond, msg) => { if (!cond) { console.error('FAIL ' + msg); process.exitCode = 1; } };
 
@@ -44,5 +44,13 @@ assert(priceOk('-5') === false, 'negative price disables submit');
 assert(priceOk('5000') === true, 'price digits kept');
 assert(priceOk('-5') === false, 'negative price rejected');
 assert(priceOk('') === false, 'empty price disabled');
+
+// sale date: real calendar past/today only, future and invalid rejected
+assert(parseSaleDate('2027-01-02', '2027-01-02') === '2027-01-02', 'today accepted');
+assert(parseSaleDate('2026-12-26', '2027-01-02') === '2026-12-26', 'past date accepted');
+assert(parseSaleDate('2027-01-03', '2027-01-02') === null, 'future date rejected');
+assert(parseSaleDate('2026-02-30', '2027-01-02') === null, 'impossible date rejected');
+assert(parseSaleDate('02/01/2027', '2027-01-02') === null, 'wrong format rejected');
+assert(parseSaleDate('', '2027-01-02') === null, 'empty date rejected');
 
 console.log(process.exitCode ? 'FAILED' : 'OK: all filter/qty assertions pass');

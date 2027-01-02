@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Search, ReceiptText, Loader2, CheckCircle2, Package, Smartphone } from 'lucide-react';
 import { createSaleAction } from '@/lib/actions';
-import { qtyInput, priceInput, qtyOk, priceOk, pulsaSale } from '@/lib/pos-rules';
+import { qtyInput, priceInput, qtyOk, priceOk, pulsaSale, parseSaleDate } from '@/lib/pos-rules';
 import { Field, inputCls, btnPrimary, Notice } from './Modal';
 
 type Product = { id: number; name: string; category: string; sell_price: number; stock: number };
@@ -14,7 +14,9 @@ export type PulsaSaleInfo = { saldo: number; labaPercent: number };
 const rupiah = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 const fmtPercent = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`;
 
-export default function SaleForm({ products, pulsa, saleIds }: { products: Product[]; pulsa: PulsaSaleInfo | null; saleIds?: number[] }) {
+const fmtDate = (day: string) => new Date(day + 'T12:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+export default function SaleForm({ products, pulsa, saleIds, today }: { products: Product[]; pulsa: PulsaSaleInfo | null; saleIds?: number[]; today: string }) {
   const router = useRouter();
   const [mode, setMode] = useState<'barang' | 'pulsa'>('barang');
   const [query, setQuery] = useState('');
@@ -22,6 +24,7 @@ export default function SaleForm({ products, pulsa, saleIds }: { products: Produ
   const [qty, setQty] = useState('1');
   const [price, setPrice] = useState('');
   const [note, setNote] = useState('');
+  const [saleDate, setSaleDate] = useState(today);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
   // Clear a stale 'tersimpan' notice once that sale is no longer in the loaded list (e.g. it was deleted).
@@ -49,9 +52,10 @@ export default function SaleForm({ products, pulsa, saleIds }: { products: Produ
     ? pulsaSale(pulsa.saldo, priceNum, pulsa.labaPercent)
     : null;
   const pulsaTooLow = mode === 'pulsa' && !!pulsa && priceOk(price) && priceNum > 0 && pulsaPreview === null;
-  const canSubmit = mode === 'barang'
+  const dateOk = parseSaleDate(saleDate, today) !== null;
+  const canSubmit = dateOk && (mode === 'barang'
     ? !!productId && qtyOk(qty, selected ? selected.stock : undefined) && priceOk(price)
-    : priceOk(price) && priceNum > 0 && !pulsaTooLow;
+    : priceOk(price) && priceNum > 0 && !pulsaTooLow);
 
   const switchMode = (next: 'barang' | 'pulsa') => {
     if (next === mode) return;
@@ -70,9 +74,11 @@ export default function SaleForm({ products, pulsa, saleIds }: { products: Produ
     if (!canSubmit) {
       setResult({
         ok: false,
-        text: mode === 'pulsa'
-          ? 'Harga jual pulsa harus rupiah bulat lebih dari 0 dan saldo cukup.'
-          : 'Jumlah harus minimal 1 dan harga jual tidak boleh kosong.',
+        text: !dateOk
+          ? 'Tanggal transaksi tidak valid atau berada di masa depan.'
+          : mode === 'pulsa'
+            ? 'Harga jual pulsa harus rupiah bulat lebih dari 0 dan saldo cukup.'
+            : 'Jumlah harus minimal 1 dan harga jual tidak boleh kosong.',
       });
       return;
     }
@@ -81,7 +87,7 @@ export default function SaleForm({ products, pulsa, saleIds }: { products: Produ
       const res = await createSaleAction(fd);
       if (res.ok) {
         setResult({ ok: true, text: res.message || 'Transaksi tersimpan.' });
-        setProductId(null); setQuery(''); setQty('1'); setPrice(''); setNote('');
+        setProductId(null); setQuery(''); setQty('1'); setPrice(''); setNote(''); setSaleDate(today);
         router.refresh();
       } else {
         setResult({ ok: false, text: res.error });
@@ -96,13 +102,27 @@ export default function SaleForm({ products, pulsa, saleIds }: { products: Produ
 
   return (
     <form ref={formRef} onSubmit={onSubmit} noValidate className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-      <div className="lg:col-span-5 flex flex-wrap items-center gap-2" role="group" aria-label="Jenis transaksi">
-        <button type="button" onClick={() => switchMode('barang')} aria-pressed={mode === 'barang'} className={modeBtn(mode === 'barang')}>
-          <Package className="w-4 h-4" aria-hidden /> Barang
-        </button>
-        <button type="button" onClick={() => switchMode('pulsa')} aria-pressed={mode === 'pulsa'} className={modeBtn(mode === 'pulsa')}>
-          <Smartphone className="w-4 h-4" aria-hidden /> Pulsa / Kuota
-        </button>
+      <div className="lg:col-span-5 flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Jenis transaksi">
+          <button type="button" onClick={() => switchMode('barang')} aria-pressed={mode === 'barang'} className={modeBtn(mode === 'barang')}>
+            <Package className="w-4 h-4" aria-hidden /> Barang
+          </button>
+          <button type="button" onClick={() => switchMode('pulsa')} aria-pressed={mode === 'pulsa'} className={modeBtn(mode === 'pulsa')}>
+            <Smartphone className="w-4 h-4" aria-hidden /> Pulsa / Kuota
+          </button>
+        </div>
+        <div className="w-full sm:w-52">
+          <Field label="Tanggal transaksi">
+            <input
+              name="sale_date" type="date" required value={saleDate} max={today}
+              onChange={(e) => { setSaleDate(e.target.value); setResult(null); }}
+              className={inputCls}
+            />
+          </Field>
+          {dateOk && saleDate !== today && (
+            <p className="mt-1 text-xs text-amber-700">Mencatat transaksi untuk tanggal {fmtDate(saleDate)}.</p>
+          )}
+        </div>
       </div>
       <input type="hidden" name="kind" value={mode === 'pulsa' ? 'pulsa' : 'barang'} />
 

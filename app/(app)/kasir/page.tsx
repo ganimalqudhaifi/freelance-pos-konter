@@ -83,6 +83,7 @@ export default async function KasirPage({ searchParams }: { searchParams: Promis
         <div className="p-4 sm:p-5">
           <SaleForm
             pulsa={pulsa}
+            today={today}
             saleIds={sales.map((s) => s.id)}
             products={products.map((p) => ({
               id: p.id as number, name: p.name as string, category: p.category as string,
@@ -129,7 +130,7 @@ export default async function KasirPage({ searchParams }: { searchParams: Promis
         <div className="mt-3">
           <SalesTable
             sales={sales.map((s) => ({ ...s, unit_cost: isOwner ? Number(s.unit_cost) : 0 }))}
-            canEdit={canEdit} isOwner={isOwner} currentUserName={user.name}
+            canEdit={canEdit} isOwner={isOwner} currentUserName={user.name} today={today}
           />
         </div>
       </Card>
