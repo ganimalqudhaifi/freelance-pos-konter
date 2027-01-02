@@ -1,0 +1,333 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2027-01-02T06:21:45.867Z",
+  "title": "Design System: POS (Point of Sale) ADA CELL",
+  "extensions": {
+    "colorMeta": {
+      "brand-red": {
+        "role": "primary",
+        "displayName": "ADA Cell Red",
+        "canonical": "oklch(57.7% 0.245 27.325)",
+        "tonalRamp": [
+          "oklch(25.8% 0.092 26.042)",
+          "oklch(39.6% 0.141 25.723)",
+          "oklch(50.5% 0.213 27.518)",
+          "oklch(57.7% 0.245 27.325)",
+          "oklch(63.7% 0.237 25.331)",
+          "oklch(70.4% 0.191 22.216)",
+          "oklch(80.8% 0.114 19.571)",
+          "oklch(93.6% 0.032 17.717)"
+        ]
+      },
+      "midnight": {
+        "role": "neutral",
+        "displayName": "Midnight",
+        "canonical": "oklch(12.9% 0.042 264.695)",
+        "tonalRamp": [
+          "oklch(12.9% 0.042 264.695)",
+          "oklch(20.8% 0.042 265.755)",
+          "oklch(27.9% 0.041 260.031)",
+          "oklch(37.2% 0.044 257.287)",
+          "oklch(44.6% 0.043 257.281)",
+          "oklch(55.4% 0.046 257.417)",
+          "oklch(70.4% 0.04 256.788)",
+          "oklch(92.9% 0.013 255.508)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#0f172a",
+        "tonalRamp": [
+          "oklch(12.9% 0.042 264.695)",
+          "oklch(20.8% 0.042 265.755)",
+          "oklch(27.9% 0.041 260.031)",
+          "oklch(37.2% 0.044 257.287)",
+          "oklch(44.6% 0.043 257.281)",
+          "oklch(55.4% 0.046 257.417)",
+          "oklch(70.4% 0.04 256.788)",
+          "oklch(92.9% 0.013 255.508)"
+        ]
+      },
+      "success": {
+        "role": "success",
+        "displayName": "Profit Emerald",
+        "canonical": "oklch(50.8% 0.118 165.612)",
+        "tonalRamp": [
+          "oklch(43.2% 0.095 166.913)",
+          "oklch(50.8% 0.118 165.612)",
+          "oklch(59.6% 0.145 163.225)",
+          "oklch(69.6% 0.17 162.48)",
+          "oklch(76.5% 0.177 163.223)",
+          "oklch(84.5% 0.143 164.978)",
+          "oklch(90.5% 0.093 164.15)",
+          "oklch(95% 0.052 163.051)"
+        ]
+      },
+      "warning": {
+        "role": "warning",
+        "displayName": "Pending Amber",
+        "canonical": "oklch(55.5% 0.163 48.998)",
+        "tonalRamp": [
+          "oklch(27.9% 0.077 45.635)",
+          "oklch(41.4% 0.112 45.904)",
+          "oklch(47.3% 0.137 46.201)",
+          "oklch(55.5% 0.163 48.998)",
+          "oklch(66.6% 0.179 58.318)",
+          "oklch(82.8% 0.189 84.429)",
+          "oklch(92.4% 0.12 95.746)",
+          "oklch(98.7% 0.022 95.277)"
+        ]
+      },
+      "info-text": {
+        "role": "info",
+        "displayName": "Pulsa Sky",
+        "canonical": "oklch(44.3% 0.11 240.79)",
+        "tonalRamp": [
+          "oklch(29.3% 0.066 243.157)",
+          "oklch(39.1% 0.09 240.876)",
+          "oklch(44.3% 0.11 240.79)",
+          "oklch(50% 0.134 242.749)",
+          "oklch(58.8% 0.158 241.966)",
+          "oklch(68.5% 0.169 237.323)",
+          "oklch(82.8% 0.111 230.318)",
+          "oklch(95.1% 0.026 236.824)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Login brand statement only."
+      },
+      "headline": {
+        "displayName": "Page Headline",
+        "purpose": "Top-level page titles."
+      },
+      "stat": {
+        "displayName": "Stat Value",
+        "purpose": "KPI and stat-card currency or count values."
+      },
+      "title": {
+        "displayName": "Card Title",
+        "purpose": "Card headers, modal titles, and section headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Table cells, form values, and explanatory copy."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, uppercase table headers, metric captions, hints, and badges."
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "Compact chart annotations, tab count bubbles, stat hints, and print summary labels."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card-hairline",
+        "value": "0 1px 2px rgba(15,23,42,0.04)",
+        "purpose": "White cards, stat cards, and stand-alone phone cards."
+      },
+      {
+        "name": "drawer",
+        "value": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
+        "purpose": "Mobile navigation drawer."
+      },
+      {
+        "name": "modal",
+        "value": "0 25px 50px -12px rgb(0 0 0 / 0.25)",
+        "purpose": "Modal panels over a 55% midnight scrim."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Default transition timing for color, border, transform, and opacity changes."
+      },
+      {
+        "name": "duration-fast",
+        "value": "150ms",
+        "purpose": "Default transition duration used on hover and focus state changes."
+      },
+      {
+        "name": "spin",
+        "value": "1s linear infinite",
+        "purpose": "Loader spinner while server actions are pending."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "prefers-reduced-motion collapses transition and animation durations."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "2xl",
+        "value": "1536px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action in forms and page headers; brand-red fill at 44px height.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">\n  <svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 3h12a1 1 0 0 1 1 1v17l-3-2-3 2-3-2-3 2V4a1 1 0 0 1 1-1Z\"/><path d=\"M9 8h6M9 12h6\"/></svg>\n  Catat Transaksi\n</button>",
+      "css": ".ds-btn-primary { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; background: oklch(57.7% 0.245 27.325); color: #ffffff; font-family: \"Rubik\", ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1.25rem; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }\n.ds-btn-primary:hover { background: oklch(50.5% 0.213 27.518); }\n.ds-btn-primary:active { background: oklch(44.4% 0.177 26.899); }\n.ds-btn-primary:focus-visible { outline: 2px solid #dc2626; outline-offset: 2px; }\n.ds-btn-primary:disabled { background: oklch(93.6% 0.032 17.717); color: oklch(44.4% 0.177 26.899); cursor: not-allowed; }\n.ds-icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Quiet outlined action for cancel and non-primary choices.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">Batal</button>",
+      "css": ".ds-btn-secondary { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px; border: 1px solid oklch(86.9% 0.022 252.894); border-radius: 8px; background: #ffffff; color: #0f172a; font-family: \"Rubik\", ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1.25rem; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }\n.ds-btn-secondary:hover { background: oklch(98.4% 0.003 247.858); }\n.ds-btn-secondary:active { background: oklch(96.8% 0.007 247.896); }\n.ds-btn-secondary:focus-visible { outline: 2px solid #dc2626; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "44px form field with a red focus border and a soft red ring.",
+      "html": "<label class=\"ds-field\">\n  <span class=\"ds-label\">Nama barang</span>\n  <input class=\"ds-input\" type=\"text\" placeholder=\"Contoh: V. TELKOMSEL 10 GB\">\n</label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; max-width: 300px; font-family: \"Rubik\", ui-sans-serif, system-ui, sans-serif; }\n.ds-label { font-size: 0.875rem; font-weight: 500; line-height: 1.25rem; color: oklch(37.2% 0.044 257.287); }\n.ds-input { box-sizing: border-box; width: 100%; height: 44px; padding: 0 12px; border: 1px solid oklch(86.9% 0.022 252.894); border-radius: 8px; background: #ffffff; color: #0f172a; font-family: inherit; font-size: 0.875rem; line-height: 1.25rem; transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1); }\n.ds-input::placeholder { color: oklch(55.4% 0.046 257.417); }\n.ds-input:hover { border-color: oklch(70.4% 0.04 256.788); }\n.ds-input:focus { outline: none; border-color: oklch(63.7% 0.237 25.331); box-shadow: 0 0 0 2px oklch(63.7% 0.237 25.331 / 0.2); }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat white surface with a hairline border, divider header, and list rows.",
+      "html": "<section class=\"ds-card\">\n  <div class=\"ds-card-head\">\n    <div>\n      <h2 class=\"ds-card-title\">Stok Perlu Perhatian</h2>\n      <p class=\"ds-card-sub\">Barang dengan stok menipis atau habis</p>\n    </div>\n    <a class=\"ds-card-link\" href=\"#\">Kelola stok\n      <svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 12h14M13 6l6 6-6 6\"/></svg>\n    </a>\n  </div>\n  <ul class=\"ds-list\">\n    <li><span>KP. TSEL 10 GB</span><span class=\"ds-badge-amber\">Sisa 1 / min 3</span></li>\n    <li><span>KP. TSEL 25 GB</span><span class=\"ds-badge-amber\">Sisa 2 / min 3</span></li>\n  </ul>\n</section>",
+      "css": ".ds-card { overflow: hidden; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff; color: #0f172a; box-shadow: 0 1px 2px rgba(15,23,42,0.04); font-family: \"Rubik\", ui-sans-serif, system-ui, sans-serif; }\n.ds-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #e2e8f0; }\n.ds-card-title { margin: 0; font-size: 0.875rem; font-weight: 600; line-height: 1.25rem; }\n.ds-card-sub { margin: 2px 0 0; font-size: 0.75rem; line-height: 1rem; color: oklch(44.6% 0.043 257.281); }\n.ds-card-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -12px 0; color: oklch(50.5% 0.213 27.518); font-size: 0.875rem; font-weight: 500; text-decoration: none; border-radius: 6px; }\n.ds-card-link:hover { color: oklch(44.4% 0.177 26.899); }\n.ds-card-link:focus-visible { outline: 2px solid #dc2626; outline-offset: 2px; }\n.ds-list { margin: 0; padding: 0; list-style: none; }\n.ds-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; font-size: 0.875rem; line-height: 1.25rem; }\n.ds-list li + li { border-top: 1px solid oklch(96.8% 0.007 247.896); }\n.ds-badge-amber { display: inline-flex; align-items: center; border-radius: 9999px; padding: 2px 8px; background: oklch(96.2% 0.059 95.617); color: oklch(47.3% 0.137 46.201); font-size: 0.75rem; font-weight: 500; line-height: 1rem; white-space: nowrap; }\n.ds-icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }"
+    },
+    {
+      "name": "Stat Card",
+      "kind": "card",
+      "description": "KPI summary with uppercase label, tone icon chip, and tabular value.",
+      "html": "<div class=\"ds-stat-card\">\n  <div class=\"ds-stat-top\">\n    <p class=\"ds-stat-label\">Laba Bersih Hari Ini</p>\n    <span class=\"ds-stat-icon\" aria-hidden=\"true\">\n      <svg viewBox=\"0 0 24 24\"><path d=\"M3 17l6-6 4 4 8-8\"/><path d=\"M15 7h6v6\"/></svg>\n    </span>\n  </div>\n  <p class=\"ds-stat-value\">Rp 109.000</p>\n  <p class=\"ds-stat-sub\">Penjualan dikurangi modal</p>\n</div>",
+      "css": ".ds-stat-card { max-width: 260px; padding: 16px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff; color: #0f172a; box-shadow: 0 1px 2px rgba(15,23,42,0.04); font-family: \"Rubik\", ui-sans-serif, system-ui, sans-serif; }\n.ds-stat-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }\n.ds-stat-label { margin: 0; font-size: 0.75rem; font-weight: 500; line-height: 1rem; letter-spacing: 0.025em; text-transform: uppercase; color: oklch(55.4% 0.046 257.417); }\n.ds-stat-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 auto; border-radius: 8px; background: oklch(95% 0.052 163.051); color: oklch(50.8% 0.118 165.612); }\n.ds-stat-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }\n.ds-stat-value { margin: 8px 0 0; font-size: 1.5rem; font-weight: 600; line-height: 2rem; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }\n.ds-stat-sub { margin: 4px 0 0; font-size: 0.75rem; line-height: 1rem; color: oklch(44.6% 0.043 257.281); }"
+    },
+    {
+      "name": "Pulsa Badge",
+      "kind": "chip",
+      "refersTo": "badge-pulsa",
+      "description": "Sky-tinted pill that marks Pulsa / Kuota rows and sales.",
+      "html": "<span class=\"ds-badge-pulsa\">Pulsa</span>",
+      "css": ".ds-badge-pulsa { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 9999px; background: oklch(95.1% 0.026 236.824); color: oklch(44.3% 0.11 240.79); font-family: \"Rubik\", ui-sans-serif, system-ui, sans-serif; font-size: 0.75rem; font-weight: 500; line-height: 1rem; white-space: nowrap; }"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Midnight rail with a red active destination and 44px rows.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Navigasi utama\">\n  <a class=\"ds-nav-item ds-nav-item-active\" href=\"#\" aria-current=\"page\">\n    <svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/></svg>\n    Dashboard\n  </a>\n  <a class=\"ds-nav-item\" href=\"#\">\n    <svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 3h12a1 1 0 0 1 1 1v17l-3-2-3 2-3-2-3 2V4a1 1 0 0 1 1-1Z\"/><path d=\"M9 8h6M9 12h6\"/></svg>\n    Kasir / Transaksi\n  </a>\n  <a class=\"ds-nav-item\" href=\"#\">\n    <svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M21 8l-9-5-9 5v8l9 5 9-5V8Z\"/><path d=\"M3 8l9 5 9-5M12 13v8\"/></svg>\n    Stok Barang\n  </a>\n</nav>",
+      "css": ".ds-nav { display: flex; flex-direction: column; gap: 4px; width: 232px; padding: 16px 12px; border-radius: 12px; background: oklch(12.9% 0.042 264.695); font-family: \"Rubik\", ui-sans-serif, system-ui, sans-serif; }\n.ds-nav-item { box-sizing: border-box; display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border-radius: 8px; color: oklch(86.9% 0.022 252.894); font-size: 0.875rem; font-weight: 500; line-height: 1.25rem; text-decoration: none; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); }\n.ds-nav-item:hover { background: oklch(27.9% 0.041 260.031); color: #ffffff; }\n.ds-nav-item:active { background: oklch(37.2% 0.044 257.287); }\n.ds-nav-item:focus-visible { outline: 2px solid #dc2626; outline-offset: 2px; }\n.ds-nav-item-active, .ds-nav-item-active:hover { background: oklch(57.7% 0.245 27.325); color: #ffffff; }\n.ds-icon { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }"
+    },
+    {
+      "name": "Modal Surface",
+      "kind": "custom",
+      "refersTo": "modal-surface",
+      "description": "16px-rounded dialog panel with sticky header, close button, and footer actions.",
+      "html": "<div class=\"ds-modal\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Tambah barang baru\">\n  <div class=\"ds-modal-head\">\n    <div>\n      <h2 class=\"ds-modal-title\">Tambah barang baru</h2>\n      <p class=\"ds-modal-sub\">Harga modal hanya terlihat oleh owner.</p>\n    </div>\n    <button class=\"ds-modal-close\" type=\"button\" aria-label=\"Tutup\">\n      <svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg>\n    </button>\n  </div>\n  <div class=\"ds-modal-body\">\n    <p class=\"ds-modal-copy\">Isi nama, kategori, harga, dan stok barang. Perubahan tercatat di Riwayat.</p>\n  </div>\n  <div class=\"ds-modal-foot\">\n    <button class=\"ds-btn-ghost\" type=\"button\">Batal</button>\n    <button class=\"ds-btn-primary\" type=\"button\">Simpan barang</button>\n  </div>\n</div>",
+      "css": ".ds-modal { overflow: hidden; max-width: 448px; border: 1px solid #e2e8f0; border-radius: 16px; background: #ffffff; color: #0f172a; box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25); font-family: \"Rubik\", ui-sans-serif, system-ui, sans-serif; }\n.ds-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #e2e8f0; background: rgb(255 255 255 / 0.95); }\n.ds-modal-title { margin: 0; font-size: 0.875rem; font-weight: 600; line-height: 1.25rem; }\n.ds-modal-sub { margin: 2px 0 0; font-size: 0.75rem; line-height: 1rem; color: oklch(44.6% 0.043 257.281); }\n.ds-modal-close { display: grid; place-items: center; width: 44px; height: 44px; margin: -4px -8px -4px 0; flex: 0 0 auto; border: 0; border-radius: 8px; background: transparent; color: oklch(55.4% 0.046 257.417); cursor: pointer; }\n.ds-modal-close:hover { background: oklch(96.8% 0.007 247.896); color: #0f172a; }\n.ds-modal-close:focus-visible { outline: 2px solid #dc2626; outline-offset: 2px; }\n.ds-modal-body { padding: 20px; }\n.ds-modal-copy { margin: 0; font-size: 0.875rem; line-height: 1.375; color: oklch(44.6% 0.043 257.281); }\n.ds-modal-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 0 20px 20px; }\n.ds-btn-primary { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; background: oklch(57.7% 0.245 27.325); color: #ffffff; font-family: inherit; font-size: 0.875rem; font-weight: 500; cursor: pointer; }\n.ds-btn-primary:hover { background: oklch(50.5% 0.213 27.518); }\n.ds-btn-primary:active { background: oklch(44.4% 0.177 26.899); }\n.ds-btn-primary:focus-visible { outline: 2px solid #dc2626; outline-offset: 2px; }\n.ds-btn-ghost { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 16px; border: 1px solid oklch(86.9% 0.022 252.894); border-radius: 8px; background: #ffffff; color: #0f172a; font-family: inherit; font-size: 0.875rem; font-weight: 500; cursor: pointer; }\n.ds-btn-ghost:hover { background: oklch(98.4% 0.003 247.858); }\n.ds-btn-ghost:active { background: oklch(96.8% 0.007 247.896); }\n.ds-btn-ghost:focus-visible { outline: 2px solid #dc2626; outline-offset: 2px; }\n.ds-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }"
+    },
+    {
+      "name": "Correction Notice",
+      "kind": "custom",
+      "description": "Amber-tinted pending correction box with 44px approve and reject actions.",
+      "html": "<div class=\"ds-correction\">\n  <div class=\"ds-correction-top\">\n    <span class=\"ds-badge-amber\">Minta koreksi</span>\n    <span class=\"ds-correction-actor\">Karyawan ADA CELL</span>\n  </div>\n  <p class=\"ds-correction-line\">Qty 2 -&gt; 1</p>\n  <p class=\"ds-correction-reason\">Alasan: salah input jumlah</p>\n  <div class=\"ds-correction-actions\">\n    <button class=\"ds-chip-approve\" type=\"button\">\n      <svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 12l5 5L20 7\"/></svg>\n      Setujui\n    </button>\n    <button class=\"ds-chip-reject\" type=\"button\">\n      <svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg>\n      Tolak\n    </button>\n  </div>\n</div>",
+      "css": ".ds-correction { max-width: 320px; padding: 10px 12px; border: 1px solid oklch(92.4% 0.12 95.746); border-radius: 8px; background: oklch(98.7% 0.022 95.277); color: oklch(47.3% 0.137 46.201); font-family: \"Rubik\", ui-sans-serif, system-ui, sans-serif; font-size: 0.75rem; line-height: 1rem; }\n.ds-correction-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }\n.ds-badge-amber { display: inline-flex; align-items: center; border-radius: 9999px; padding: 2px 8px; background: oklch(96.2% 0.059 95.617); color: oklch(47.3% 0.137 46.201); font-size: 0.75rem; font-weight: 500; line-height: 1rem; white-space: nowrap; }\n.ds-correction-actor { color: oklch(55.5% 0.163 48.998); }\n.ds-correction-line { margin: 4px 0 0; font-variant-numeric: tabular-nums; }\n.ds-correction-reason { margin: 4px 0 0; }\n.ds-correction-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }\n.ds-chip-approve, .ds-chip-reject { box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; height: 44px; padding: 0 12px; border: 1px solid oklch(92.4% 0.12 95.746); border-radius: 6px; background: #ffffff; font-family: inherit; font-size: 0.75rem; font-weight: 500; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); }\n.ds-chip-approve { color: oklch(50.8% 0.118 165.612); }\n.ds-chip-approve:hover { background: oklch(97.9% 0.021 166.113); }\n.ds-chip-approve:focus-visible, .ds-chip-reject:focus-visible { outline: 2px solid #dc2626; outline-offset: 2px; }\n.ds-chip-reject { color: oklch(50.5% 0.213 27.518); }\n.ds-chip-reject:hover { background: oklch(97.1% 0.013 17.38); }\n.ds-icon { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Counter Ledger",
+    "overview": "POS ADA CELL is a counter tool first: a dark, fixed ledger rail frames a bright slate workbench where sales, stock, and money are read at a glance. The incumbent world pairs a midnight navy shell (`midnight`) with a soft grey canvas (`canvas`) and white paper-like cards (`surface`); there is no marketing chrome, illustration, or glassmorphism, only dense, legible operational information.\n\nRed is the single brand accent and always means action or ownership: active destination, primary button, brand shop mark, focus ring. Status is spoken in tinted semantic colors instead of decorative color: emerald for profit and active stock, amber for pending corrections and low stock, sky for Pulsa / Kuota, red for destructive actions and warnings. Numbers are the hero: semibold, tight-tracked, and set in tabular numerals so rupiah columns and counts align.\n\nRole boundaries are part of the visual language. Employee views strip owner-only money columns and pulsa settings entirely, replacing them with simpler permissions notes and correction requests; owner views add reports, history, cost price, and profit. Every screen is usable at the counter and on a phone: 44px controls, bottom-sheet modals, and list or card layouts below 1280px.",
+    "keyCharacteristics": [
+      "Midnight ledger rail (256px) with ADA Cell Red active state; light canvas with white surface cards.",
+      "Rubik throughout with semibold tight-tracked headings and tabular numerals for money and counts.",
+      "Flat hairline cards: 1px `line` border, 12px radius, `0 1px 2px rgba(15,23,42,0.04)` shadow.",
+      "Semantic status tints: amber for pending and low stock, emerald for profit and active stock, sky for Pulsa, red for brand and danger.",
+      "Touch-first mechanics: 44px minimum targets, visible red focus outlines, no horizontal page scroll at 390px or 1280px, and list or card views for tables below 1280px."
+    ],
+    "rules": [
+      {
+        "name": "The Red Is a Verb Rule",
+        "body": "Red marks what you can do, where you are, or what needs attention; never use it as a decorative wash without an action, selection, or warning behind it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Semantic Tint Rule",
+        "body": "Profit is emerald, pending or low stock is amber, Pulsa is sky, and red is brand action or destructive warning; never swap these roles.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Numeral Rule",
+        "body": "Every rupiah amount, quantity, count, percentage, and time uses tabular numerals so columns and totals align down the page.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tight Title Rule",
+        "body": "Negative tracking (-0.025em) belongs to display, headline, and stat values only; never apply it to body copy or labels.",
+        "section": "typography"
+      },
+      {
+        "name": "The 1280 Table Rule",
+        "body": "Tables are for wide screens only; below 1280px the same data becomes divided list rows or cards, never a horizontally scrolling page.",
+        "section": "layout"
+      },
+      {
+        "name": "The 44px Counter Rule",
+        "body": "Buttons, links styled as actions, inputs, selects, and switches are 44px tall or have a 44px hit area.",
+        "section": "layout"
+      },
+      {
+        "name": "The Border Lifts Rule",
+        "body": "On flat surfaces the 1px border and tonal step do the lifting; card shadows stay at or below 2px blur, and stronger shadows are reserved for overlays. No colored halos or hard offset shadows.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Use `brand-red` only for primary action, active state, brand mark, focus ring, and destructive confirmation.",
+      "Keep every button, action link, input, select, and switch at a 44px height or hit area.",
+      "Use 8px corners for controls and 12px corners for surfaces; keep modal corners at 16px.",
+      "Set every rupiah amount, quantity, count, percentage, and time in tabular numerals.",
+      "Switch tables to divided lists or cards below 1280px and verify no horizontal page scroll at 390px and 1280px.",
+      "Show owner-only cost, pulsa saldo, and profit data only in owner views; employee views never receive those fields or columns.",
+      "Keep body and placeholder contrast at 4.5:1 or better, using `ink-soft` on white and `ink-muted` on tinted surfaces.",
+      "Keep headings semibold and tightly tracked while body copy stays regular at 14px."
+    ],
+    "donts": [
+      "Don't use red as a decorative wash or swap the emerald, amber, and sky semantic roles.",
+      "Don't nest cards inside cards or use one-sided colored accent bars.",
+      "Don't add decorative colored halos or gradients outside the login brand panel.",
+      "Don't use glassmorphism, hard offset shadows, pill-shaped primary buttons, or a second primary accent color.",
+      "Don't use monospace as decoration, display serif faces, or a dark theme outside the midnight shell and data band.",
+      "Don't reveal required data on hover only or use icon-only buttons without an accessible name."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "9e6ab59d0af59517114d02e760d49ed39949746b2728601b7b8aa20330f771a3"
+  }
+}
