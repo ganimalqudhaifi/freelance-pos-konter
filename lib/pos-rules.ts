@@ -183,6 +183,15 @@ export function parseSaldo(raw: unknown): number | null {
   return Number.isSafeInteger(n) && n <= 1_000_000_000_000 ? n : null;
 }
 
+export const NEW_CATEGORY = '__new__';
+
+export function resolveCategory(existing: string[], picked: string, newName: string): string | null {
+  if (picked !== NEW_CATEGORY) return picked.trim() || null;
+  const name = newName.trim();
+  if (!name) return null;
+  return existing.find((c) => c.toLowerCase() === name.toLowerCase()) ?? name;
+}
+
 export function parseSaleDate(raw: unknown, today: string): string | null {
   const text = String(raw ?? '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(text) || text > today) return null;

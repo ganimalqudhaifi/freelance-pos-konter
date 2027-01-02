@@ -87,7 +87,6 @@ export async function upsertProductAction(formData: FormData): Promise<Result> {
     const id = Number(formData.get('id') || 0);
     const name = String(formData.get('name') || '').trim();
     const category = String(formData.get('category') || 'Lainnya').trim() || 'Lainnya';
-    const provider = String(formData.get('provider') || '').trim();
     const cost = Math.max(0, Math.round(Number(formData.get('cost_price') || 0)));
     const sell = Math.max(0, Math.round(Number(formData.get('sell_price') || 0)));
     const stock = Math.max(0, Math.round(Number(formData.get('stock') || 0)));
@@ -99,7 +98,7 @@ export async function upsertProductAction(formData: FormData): Promise<Result> {
       const old = (await sql`SELECT stock, name FROM products WHERE id = ${id}`)[0];
       if (!old) return { ok: false, error: 'Barang tidak ditemukan.' };
       await sql`
-        UPDATE products SET name=${name}, category=${category}, provider=${provider},
+        UPDATE products SET name=${name}, category=${category},
           cost_price=${cost}, sell_price=${sell}, stock=${stock}, min_stock=${minStock}, updated_at=now()
         WHERE id=${id}`;
       if (old.stock !== stock) {
@@ -110,8 +109,8 @@ export async function upsertProductAction(formData: FormData): Promise<Result> {
       await logActivity(u, 'edit_barang', `${name}: modal ${cost}, jual ${sell}, stok ${old.stock} -> ${stock}`);
     } else {
       const rows = await sql`
-        INSERT INTO products (name, category, provider, cost_price, sell_price, stock, min_stock)
-        VALUES (${name}, ${category}, ${provider}, ${cost}, ${sell}, ${stock}, ${minStock})
+        INSERT INTO products (name, category, cost_price, sell_price, stock, min_stock)
+        VALUES (${name}, ${category}, ${cost}, ${sell}, ${stock}, ${minStock})
         RETURNING id`;
       await sql`
         INSERT INTO stock_movements (product_id, product_name, kind, qty, stock_before, stock_after, note, actor_id, actor_name)

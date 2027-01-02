@@ -7,13 +7,14 @@ import { upsertProductAction, deleteProductAction, setPulsaSettingsAction } from
 import {
   filterProducts, qtyInput, priceInput, countOk, priceOk, nextStatus, StockStatus,
   sortProducts, nextSort, stockStatusLabel, marginPercent, parseSaldo, percentInput, percentOk,
+  resolveCategory, NEW_CATEGORY,
   type ProductSortKey, type SortState,
 } from '@/lib/pos-rules';
 import Modal, { Field, inputCls, btnPrimary, btnSecondary, btnDanger, Notice } from './Modal';
 import { Badge, Card, EmptyState } from './ui';
 
 type Product = {
-  id: number; name: string; category: string; provider: string;
+  id: number; name: string; category: string;
   cost_price: number; sell_price: number; stock: number; min_stock: number;
 };
 
@@ -60,7 +61,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
 
   const [editProduct, setEditProduct] = useState<Product | 'new' | null>(null);
   const [editMsg, setEditMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [form, setForm] = useState({ name: '', category: '', provider: '', cost_price: '', sell_price: '', stock: '', min_stock: '3' });
+  const [form, setForm] = useState({ name: '', category: '', newCategory: '', cost_price: '', sell_price: '', stock: '', min_stock: '3' });
 
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
   const [deleteMsg, setDeleteMsg] = useState<string | null>(null);
@@ -120,19 +121,26 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
 
   const openEdit = (p: Product | 'new') => {
     setEditProduct(p); setEditMsg(null);
-    if (p === 'new') setForm({ name: '', category: category !== 'Semua' ? category : '', provider: '', cost_price: '', sell_price: '', stock: '0', min_stock: '3' });
-    else setForm({ name: p.name, category: p.category, provider: p.provider, cost_price: String(p.cost_price), sell_price: String(p.sell_price), stock: String(p.stock), min_stock: String(p.min_stock) });
+    if (p === 'new') setForm({
+      name: '', category: category !== 'Semua' ? category : categories[0] ?? NEW_CATEGORY, newCategory: '',
+      cost_price: '', sell_price: '', stock: '0', min_stock: '3',
+    });
+    else setForm({
+      name: p.name, category: p.category, newCategory: '',
+      cost_price: String(p.cost_price), sell_price: String(p.sell_price), stock: String(p.stock), min_stock: String(p.min_stock),
+    });
   };
 
-  const editOk = form.name.trim() !== '' && form.category.trim() !== ''
+  const resolvedCategory = resolveCategory(categories, form.category, form.newCategory);
+  const editOk = form.name.trim() !== '' && resolvedCategory !== null
     && priceOk(form.cost_price) && priceOk(form.sell_price) && countOk(form.stock) && countOk(form.min_stock);
 
   const submitEdit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editOk) return;
+    if (!editOk || !resolvedCategory) return;
     const fd = new FormData();
     if (editProduct && editProduct !== 'new') fd.set('id', String(editProduct.id));
-    fd.set('name', form.name); fd.set('category', form.category); fd.set('provider', form.provider);
+    fd.set('name', form.name); fd.set('category', resolvedCategory);
     fd.set('cost_price', form.cost_price); fd.set('sell_price', form.sell_price);
     fd.set('stock', form.stock); fd.set('min_stock', form.min_stock);
     startTransition(async () => {
@@ -438,14 +446,21 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
             <Field label="Nama barang">
               <input type="text" required maxLength={160} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Contoh: V. TELKOMSEL 10 GB" className={inputCls} />
             </Field>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field label="Kategori">
-                <input type="text" required maxLength={80} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} placeholder="Contoh: VOCER TELKOMSEL HARIAN" className={inputCls} />
+            <Field label="Kategori">
+              <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className={inputCls}>
+                {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+                <option value={NEW_CATEGORY}>+ Tambah kategori baru...</option>
+              </select>
+            </Field>
+            {form.category === NEW_CATEGORY && (
+              <Field label="Nama kategori baru" hint="Jika sama dengan kategori yang sudah ada, sistem memakai kategori tersebut.">
+                <input
+                  type="text" maxLength={80} value={form.newCategory}
+                  onChange={(e) => setForm({ ...form, newCategory: e.target.value })}
+                  placeholder="Contoh: AKSESORIS HP" className={inputCls}
+                />
               </Field>
-              <Field label="Provider (opsional)">
-                <input type="text" maxLength={40} value={form.provider} onChange={(e) => setForm({ ...form, provider: e.target.value })} placeholder="Telkomsel, Indosat, ..." className={inputCls} />
-              </Field>
-            </div>
+            )}
             <div className="grid grid-cols-2 gap-3">
               <Field label="Harga modal (Rp)">
                 <input type="text" inputMode="numeric" value={form.cost_price} onChange={(e) => setForm({ ...form, cost_price: priceInput(e.target.value) })} className={inputCls} />
