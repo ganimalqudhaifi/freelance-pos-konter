@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Search, ReceiptText, Loader2, CheckCircle2, Package, Smartphone } from 'lucide-react';
 import { createSaleAction } from '@/lib/actions';
-import { qtyInput, priceInput, qtyOk, priceOk, pulsaSale, pulsaAutofillModal, parseSaleDate } from '@/lib/pos-rules';
+import { qtyInput, priceInput, qtyOk, priceOk, parseRupiah, pulsaSale, pulsaAutofillModal, parseSaleDate } from '@/lib/pos-rules';
 import { Field, inputCls, btnPrimary, Notice } from './Modal';
 
 type Product = { id: number; name: string; category: string; sell_price: number; stock: number };
@@ -32,8 +32,8 @@ export default function SaleForm({ products, pulsa, saleIds, today }: { products
   const note = drafts[mode].note;
   const setPrice = (v: string) => setDrafts((d) => {
     if (mode === 'pulsa' && pulsa && !modalTouched) {
-      const n = Number(v) || 0;
-      const auto = priceOk(v) && n > 0 ? String(pulsaAutofillModal(n, pulsa.labaPercent)) : '';
+      const n = parseRupiah(v) ?? 0;
+      const auto = n > 0 ? priceInput(String(pulsaAutofillModal(n, pulsa.labaPercent))) : '';
       return { ...d, pulsa: { ...d.pulsa, price: v, modal: auto } };
     }
     return { ...d, [mode]: { ...d[mode], price: v } };
@@ -72,8 +72,8 @@ export default function SaleForm({ products, pulsa, saleIds, today }: { products
 
   const selected = productId ? products.find((p) => p.id === productId) ?? null : null;
   const qtyNum = Number(qty) || 0;
-  const priceNum = Number(price) || 0;
-  const modalNum = Number(modal) || 0;
+  const priceNum = parseRupiah(price) ?? 0;
+  const modalNum = parseRupiah(modal) ?? 0;
   const pulsaFieldsOk = priceOk(price) && priceOk(modal) && priceNum > 0;
   const pulsaUnderModal = mode === 'pulsa' && pulsaFieldsOk && priceNum < modalNum;
   const pulsaPreview = mode === 'pulsa' && pulsa && pulsaFieldsOk
@@ -92,7 +92,7 @@ export default function SaleForm({ products, pulsa, saleIds, today }: { products
 
   const pick = (p: Product) => {
     setProductId(p.id);
-    setDrafts((d) => ({ ...d, barang: { ...d.barang, price: String(p.sell_price) } }));
+    setDrafts((d) => ({ ...d, barang: { ...d.barang, price: priceInput(String(p.sell_price)) } }));
     setQty('1');
     setResult(null);
   };
@@ -268,13 +268,13 @@ export default function SaleForm({ products, pulsa, saleIds, today }: { products
                 <input
                   name="unit_price" type="text" inputMode="numeric"
                   value={price} onChange={(e) => setPrice(priceInput(e.target.value))}
-                  placeholder={selected ? String(selected.sell_price) : '0'}
+                  placeholder={selected ? priceInput(String(selected.sell_price)) : '0'}
                   className={inputCls}
                 />
               </Field>
             </div>
             {selected && price !== '' && !priceOk(price) && (
-              <p role="alert" className="-mt-2 text-xs text-red-700">Harga harus angka bulat tanpa titik atau koma, contoh 10000.</p>
+              <p role="alert" className="-mt-2 text-xs text-red-700">Harga harus angka bulat, contoh 10.000. Titik ribuan terisi otomatis.</p>
             )}
             {selected && qtyOk(qty) && qtyNum > selected.stock && (
               <Notice kind="error">Jumlah melebihi stok ({selected.stock}).</Notice>
@@ -291,7 +291,7 @@ export default function SaleForm({ products, pulsa, saleIds, today }: { products
             {selected && (
               <div className="flex items-center justify-between rounded-lg bg-slate-50 border border-slate-200 px-3 py-2.5">
                 <span className="text-sm text-slate-600">Total</span>
-                <span className="text-lg font-semibold text-slate-900 tabular">{rupiah((Number(price) || 0) * qtyNum)}</span>
+                <span className="text-lg font-semibold text-slate-900 tabular">{rupiah(priceNum * qtyNum)}</span>
               </div>
             )}
 
@@ -341,23 +341,23 @@ export default function SaleForm({ products, pulsa, saleIds, today }: { products
               <input
                 name="unit_price" type="text" inputMode="numeric"
                 value={price} onChange={(e) => setPrice(priceInput(e.target.value))}
-                placeholder="Contoh: 505000"
+                placeholder="Contoh: 505.000"
                 className={inputCls}
               />
             </Field>
             {price !== '' && !priceOk(price) && (
-              <p role="alert" className="-mt-2 text-xs text-red-700">Harga harus angka bulat tanpa titik atau koma, contoh 505000.</p>
+              <p role="alert" className="-mt-2 text-xs text-red-700">Harga harus angka bulat, contoh 505.000.</p>
             )}
             <Field label="Harga modal / potongan saldo (Rp)" hint={pulsa ? 'Terisi otomatis dari persen laba, bisa diubah.' : 'Nilai pulsa yang dipotong dari saldo.'}>
               <input
                 name="unit_cost" type="text" inputMode="numeric"
                 value={modal} onChange={(e) => setModal(e.target.value)}
-                placeholder="Contoh: 500000"
+                placeholder="Contoh: 500.000"
                 className={inputCls}
               />
             </Field>
             {modal !== '' && !priceOk(modal) && (
-              <p role="alert" className="-mt-2 text-xs text-red-700">Harga modal harus angka bulat tanpa titik atau koma, contoh 500000.</p>
+              <p role="alert" className="-mt-2 text-xs text-red-700">Harga modal harus angka bulat, contoh 500.000.</p>
             )}
 
             <Field label="Catatan transaksi (opsional)">

@@ -8,7 +8,7 @@ import {
   sql, requireUser, requireOwner, verifyLogin, createSession,
   allowEmployeeEditSales, getPulsaSettings, logActivity, rupiah, pendingCorrectionCount, pendingPulsaCorrectionCount, SessionUser,
 } from './db';
-import { parseQty, parseSaldo, parsePercent, parseSaleDate, pulsaSale } from './pos-rules';
+import { parseQty, parseSaldo, parseRupiah, parsePercent, parseSaleDate, pulsaSale } from './pos-rules';
 import { safeNextPath } from './safe-next';
 
 const TZ = 'Asia/Jakarta';
@@ -148,8 +148,8 @@ export async function upsertProductAction(formData: FormData): Promise<Result> {
     const id = Number(formData.get('id') || 0);
     const name = String(formData.get('name') || '').trim();
     const category = String(formData.get('category') || 'Lainnya').trim() || 'Lainnya';
-    const inputCost = Math.max(0, Math.round(Number(formData.get('cost_price') || 0)));
-    const sell = Math.max(0, Math.round(Number(formData.get('sell_price') || 0)));
+    const inputCost = parseRupiah(formData.get('cost_price') ?? '') ?? 0;
+    const sell = parseRupiah(formData.get('sell_price') ?? '') ?? 0;
     const stock = Math.max(0, Math.round(Number(formData.get('stock') || 0)));
     const minStock = Math.max(0, Math.round(Number(formData.get('min_stock') || 3)));
     if (!name) return { ok: false, error: 'Nama barang wajib diisi.' };
@@ -273,8 +273,8 @@ export async function createSaleAction(formData: FormData): Promise<Result> {
     const prod = (await sql`SELECT id, name, sell_price FROM products WHERE id=${productId}`)[0];
     if (!prod) return { ok: false, error: 'Barang tidak ditemukan.' };
     const price = priceRaw !== null && String(priceRaw).trim() !== ''
-      ? Math.max(0, Math.round(Number(priceRaw))) : Number(prod.sell_price);
-    if (Number.isNaN(price)) return { ok: false, error: 'Harga jual tidak valid.' };
+      ? parseRupiah(priceRaw) : Number(prod.sell_price);
+    if (price === null || !Number.isFinite(price)) return { ok: false, error: 'Harga jual tidak valid.' };
 
     const rows = await sql`
       WITH upd AS (
@@ -342,7 +342,7 @@ function parseSaleEditFields(formData: FormData):
   | { ok: true; id: number; qty: number; price: number; note: string; saleDate: string } {
   const id = Number(formData.get('id') || 0);
   const qty = parseQty(formData.get('qty'));
-  const price = Math.max(0, Math.round(Number(formData.get('unit_price') || 0)));
+  const price = parseRupiah(formData.get('unit_price')) ?? 0;
   const note = String(formData.get('note') || '').trim();
   if (!id || qty === null) return { ok: false, error: 'Jumlah harus lebih dari 0.' };
   const saleDate = parseSaleDate(formData.get('sale_date'), todayJakarta());

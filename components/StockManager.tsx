@@ -9,7 +9,7 @@ import {
 } from '@/lib/actions';
 import {
   filterProducts, qtyInput, priceInput, countOk, priceOk, nextStatus, StockStatus,
-  sortProducts, nextSort, stockStatusLabel, marginPercent, parseSaldo, percentInput, percentOk,
+  sortProducts, nextSort, stockStatusLabel, marginPercent, parseSaldo, parseRupiah, percentInput, percentOk,
   resolveCategory, NEW_CATEGORY,
   type ProductSortKey, type SortState,
 } from '@/lib/pos-rules';
@@ -126,7 +126,7 @@ export default function StockManager({
 
   const openPulsa = () => {
     if (!isOwner || !pulsa) return;
-    setPulsaSaldo(String(pulsa.saldo));
+    setPulsaSaldo(priceInput(String(pulsa.saldo)));
     setPulsaLaba(String(pulsa.labaPercent));
     setPulsaMsg(null);
     setPulsaOpen(true);
@@ -200,7 +200,7 @@ export default function StockManager({
     });
     else setForm({
       name: p.name, category: p.category, newCategory: '',
-      cost_price: String(p.cost_price), sell_price: String(p.sell_price), stock: String(p.stock), min_stock: String(p.min_stock),
+      cost_price: priceInput(String(p.cost_price)), sell_price: priceInput(String(p.sell_price)), stock: String(p.stock), min_stock: String(p.min_stock),
     });
   };
 
@@ -689,9 +689,9 @@ export default function StockManager({
                 <input type="text" inputMode="numeric" value={form.min_stock} onChange={(e) => setForm({ ...form, min_stock: qtyInput(e.target.value) })} className={inputCls} />
               </Field>
             </div>
-            {isOwner && Number(form.sell_price) > 0 && Number(form.cost_price) > 0 && (
+            {isOwner && (parseRupiah(form.sell_price) ?? 0) > 0 && (parseRupiah(form.cost_price) ?? 0) > 0 && (
               <p className="text-xs text-slate-600">
-                Margin per unit: <span className="font-medium text-emerald-700 tabular">{rupiah(Number(form.sell_price) - Number(form.cost_price))}</span>
+                Margin per unit: <span className="font-medium text-emerald-700 tabular">{rupiah((parseRupiah(form.sell_price) ?? 0) - (parseRupiah(form.cost_price) ?? 0))}</span>
               </p>
             )}
             {editMsg && <Notice kind="error">{editMsg.text}</Notice>}
@@ -716,7 +716,7 @@ export default function StockManager({
             <input
               type="text" inputMode="numeric" value={reqSaldo}
               onChange={(e) => setReqSaldo(priceInput(e.target.value))}
-              placeholder="Contoh: 500000"
+              placeholder="Contoh: 500.000"
               className={inputCls}
             />
           </Field>

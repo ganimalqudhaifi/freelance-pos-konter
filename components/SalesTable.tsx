@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Pencil, Trash2, Loader2, ShieldOff, ReceiptText, Flag, Check, X, ArrowUpDown, ArrowUp, ArrowDown, RotateCcw } from 'lucide-react';
 import { updateSaleAction, deleteSaleAction, requestSaleCorrectionAction, approveSaleCorrectionAction, rejectSaleCorrectionAction, restoreSaleAction } from '@/lib/actions';
-import { qtyInput, priceInput, qtyOk, priceOk, parseSaleDate, sortSales, nextSort, type SaleSortKey, type SortState } from '@/lib/pos-rules';
+import { qtyInput, priceInput, qtyOk, priceOk, parseRupiah, parseSaleDate, sortSales, nextSort, type SaleSortKey, type SortState } from '@/lib/pos-rules';
 import Modal, { Field, inputCls, btnPrimary, btnSecondary, btnDanger, Notice } from './Modal';
 import { EmptyState, Badge } from './ui';
 
@@ -110,15 +110,15 @@ export default function SalesTable({
   }, [undoSale]);
 
   const qtyNum = Number(qty) || 0;
-  const priceNum = Number(price) || 0;
+  const priceNum = parseRupiah(price) ?? 0;
   const dateOk = parseSaleDate(saleDate, today) !== null;
   const editOk = qtyOk(qty) && priceOk(price) && dateOk;
   const corrQtyNum = Number(corrQty) || 0;
-  const corrPriceNum = Number(corrPrice) || 0;
+  const corrPriceNum = parseRupiah(corrPrice) ?? 0;
   const corrOk = qtyOk(corrQty) && priceOk(corrPrice) && parseSaleDate(corrDate, today) !== null;
 
   const openEdit = (s: SaleRow) => {
-    setEditing(s); setQty(String(s.qty)); setPrice(String(s.unit_price)); setNote(s.note); setSaleDate(jakartaDay(s.created_at)); setMsg(null);
+    setEditing(s); setQty(String(s.qty)); setPrice(priceInput(String(s.unit_price))); setNote(s.note); setSaleDate(jakartaDay(s.created_at)); setMsg(null);
   };
 
   const saveEdit = (e: React.FormEvent) => {
@@ -181,7 +181,7 @@ export default function SalesTable({
 
   const openRequest = (s: SaleRow) => {
     setRequesting(s);
-    setCorrQty(String(s.qty)); setCorrPrice(String(s.unit_price)); setCorrDate(jakartaDay(s.created_at));
+    setCorrQty(String(s.qty)); setCorrPrice(priceInput(String(s.unit_price))); setCorrDate(jakartaDay(s.created_at));
     setCorrNewNote(s.note); setCorrReason(''); setCorrMsg(null); setRowErr(null);
   };
 

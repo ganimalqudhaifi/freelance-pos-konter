@@ -2,9 +2,9 @@
 // Run: node verify/pulsa-check.mjs
 import { pulsaMath, pulsaSale, pulsaAutofillModal, percentInput, percentOk, parsePercent, parseSaldo } from '../lib/pos-rules.ts';
 
-const SALDO_INPUTS = ['0', '500', '1000', '9000', '-5', '12.5', 'abc', '', '1000000000001', '0010', '1000000000000'];
+const SALDO_INPUTS = ['0', '500', '1000', '9000', '-5', '12.5', 'abc', '', '1000000000001', '0010', '1000000000000', '1.000', '10.000', '1.000.000', '1.000.000.000.000', '1.000.000.000.001', '1.5', '1.00', '01.000'];
 const PCT_INPUTS = ['0', '10', '100', '12.5', '10,5', '-1', '101', '10.555', 'abc', '', '010'];
-const SALDO_STATE_INPUTS = ['0', '500', '1000', '9000', '-5', '12.5', 'abc', '', '1000000000001'];
+const SALDO_STATE_INPUTS = ['0', '500', '1000', '9000', '-5', '12.5', 'abc', '', '1000000000001', '1.000', '10.000'];
 const PCT_STATE_INPUTS = ['0', '10', '100', '12.5', '10,5', '-1', '101', '10.555', 'abc', ''];
 const PRICES = [0, -100, 12.5, 1, 500, 10000];
 const MATH_CASES = [
@@ -39,9 +39,9 @@ const specParsePercent = (raw) => {
 };
 const specParseSaldo = (raw) => {
   const text = String(raw ?? '').trim();
-  if (!/^\d+$/.test(text)) return null;
-  const n = Number(text);
-  if (!Number.isSafeInteger(n) || n > 1_000_000_000_000) return null;
+  if (!/^\d+$/.test(text) && !/^[1-9]\d{0,2}(\.\d{3})+$/.test(text)) return null;
+  const n = Number(text.replace(/\./g, ''));
+  if (!Number.isFinite(n) || n > 1_000_000_000_000) return null;
   return n;
 };
 // Independent spec: exact decimal arithmetic in hundredths of a percent (halves up). Deliberately not the code's float formula.

@@ -29,7 +29,16 @@ const specIds = (s) => PRODUCTS.filter((p) => specMatch(p, s)).map((p) => p.id).
 const specStatus = (cur, clicked) => clicked === 'Semua' ? 'Semua' : cur === clicked ? 'Semua' : clicked;
 const specDigits = (text) => text === '' || /^[0-9]+$/.test(text);
 const specQty = (text, max) => /^[0-9]+$/.test(text) && Number(text) >= 1 && (max === undefined || Number(text) <= max);
-const specPrice = (text) => /^[0-9]+$/.test(text);
+const specPrice = (text) => {
+  if (!/^[0-9]+$/.test(text) && !/^[1-9][0-9]{0,2}(\.[0-9]{3})+$/.test(text)) return false;
+  return Number(text.replace(/\./g, '')) <= 1_000_000_000_000;
+};
+const specPriceValue = (text) => Number(text.replace(/\./g, ''));
+const specPriceInput = (text) => {
+  const digits = text.replace(/\D/g, '');
+  if (!digits) return '';
+  return digits.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+};
 const specServerQty = (raw) => { const n = Math.round(Number(raw || 0)); return Number.isFinite(n) && n >= 1 ? n : null; };
 const withFilter = (s) => ({ ...s, visible: filterProducts(PRODUCTS, { query: s.query, category: s.category, status: s.status }).map((p) => p.id).join(',') });
 
@@ -42,7 +51,7 @@ const model = {
     'liveness assumes the owner can reset a submitted form and does so',
   ],
   refuses: 'throw',
-  init: () => ({ status: 'Semua', category: 'Semua', query: '', visible: specIds({ status: 'Semua', category: 'Semua', query: '' }), qty: '1', price: '5000', max: 5, submitted: false, total: 0 }),
+  init: () => ({ status: 'Semua', category: 'Semua', query: '', visible: specIds({ status: 'Semua', category: 'Semua', query: '' }), qty: '1', price: '5.000', max: 5, submitted: false, total: 0 }),
   terminal: () => false,
   actions: [
     {
@@ -97,13 +106,13 @@ const model = {
     },
     {
       name: 'typePrice',
-      params: () => ['', '0', '5000', '-5', '1.5', 'abc'],
+      params: () => ['', '0', '5000', '1000', '105000', '1.000', '1.000.000', '-5', '1.5', 'abc', '007'],
       pre: (s, p) => !s.submitted && typeof p === 'string',
       apply: (s, p) => {
         if (s.submitted) throw new Error('form already submitted');
         return { ...s, price: priceInput(p) };
       },
-      post: (b, a, p) => a.price === p || 'price must keep the exact typed text, including typos, 0 and empty',
+      post: (b, a, p) => a.price === specPriceInput(p) || 'price must be digit-grouped as typed (1000 -> 1.000)',
     },
     {
       name: 'submitSale',
@@ -111,16 +120,16 @@ const model = {
       pre: (s) => !s.submitted && specQty(s.qty, s.max) && specPrice(s.price),
       apply: (s) => {
         if (s.submitted || !qtyOk(s.qty, s.max) || !priceOk(s.price)) throw new Error('submit is disabled');
-        return { ...s, submitted: true, total: Number(s.qty) * Number(s.price) };
+        return { ...s, submitted: true, total: Number(s.qty) * specPriceValue(s.price) };
       },
       post: [
         (b, a) => a.submitted === true || 'submit must mark submitted',
-        (b, a) => a.total === Number(b.qty) * Number(b.price) || 'total must be qty times price',
+        (b, a) => a.total === Number(b.qty) * specPriceValue(b.price) || 'total must be qty times price ignoring thousands dots',
       ],
     },
     {
       name: 'checkGates',
-      params: () => ['', '0', '1', '5', '12', '-1', '1.5', 'abc', '007'],
+      params: () => ['', '0', '1', '5', '12', '5000', '5.000', '1.000.000', '1.00', '01.000', '1.5', '-1', 'abc', '007', '1000000000000', '1000000000001'],
       pre: (s, p) => typeof p === 'string',
       apply: (s, p) => {
         if (typeof p !== 'string') throw new Error('gate needs text');
@@ -161,7 +170,7 @@ const model = {
   invariants: [
     { name: 'visible-matches-spec', holds: (s) => s.visible === specIds(s) || 'visible list drifted from the filter spec' },
     { name: 'submitted-is-valid', holds: (s) => !s.submitted || (specQty(s.qty, s.max) && specPrice(s.price)) || 'submitted form holds invalid qty or price' },
-    { name: 'total-is-product', holds: (s) => (s.submitted ? s.total === Number(s.qty) * Number(s.price) : s.total === 0) || 'total does not match qty times price' },
+    { name: 'total-is-product', holds: (s) => (s.submitted ? s.total === Number(s.qty) * specPriceValue(s.price) : s.total === 0) || 'total does not match qty times price' },
   ],
   liveness: [
     { name: 'submitted-form-can-reset', from: (s) => s.submitted, to: (s) => !s.submitted },

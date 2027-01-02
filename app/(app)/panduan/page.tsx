@@ -114,7 +114,7 @@ export default async function PanduanPage() {
               <li>Saldo pulsa berkurang sebesar harga modal; laba = harga jual - harga modal. Harga modal terisi otomatis dari persen laba (khusus owner) dan bisa diubah manual. Harga jual tidak boleh lebih kecil dari modal.</li>
             </ol>
             <p className={pCls}>
-              Ketik angka polos tanpa titik atau koma, contoh <b>10000</b>. Daftar transaksi di bawah form punya tab <b>Hari ini</b>, <b>Kemarin</b>, dan <b>7 Hari Terakhir</b>.
+              Ketik angkanya saja, titik ribuan muncul otomatis (misal <b>10000</b> menjadi <b>10.000</b>). Daftar transaksi di bawah form punya tab <b>Hari ini</b>, <b>Kemarin</b>, dan <b>7 Hari Terakhir</b>.
             </p>
           </div>
         </Card>
@@ -266,7 +266,7 @@ export default async function PanduanPage() {
             </div>
             <div>
               <p className="text-sm font-medium text-slate-900">Kenapa tombol simpan transaksi tidak aktif?</p>
-              <p className={pCls}>Pastikan barang sudah dipilih, jumlah minimal 1 dan tidak melebihi stok, harga berisi angka bulat tanpa titik/koma, dan tanggal bukan tanggal masa depan.</p>
+              <p className={pCls}>Pastikan barang sudah dipilih, jumlah minimal 1 dan tidak melebihi stok, harga berisi angka bulat (titik ribuan terisi otomatis), dan tanggal bukan tanggal masa depan.</p>
             </div>
             <div>
               <p className="text-sm font-medium text-slate-900">Jam yang dipakai aplikasi?</p>

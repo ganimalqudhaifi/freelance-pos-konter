@@ -34,16 +34,27 @@ export function qtyOk(text: string, max?: number): boolean {
   return n >= 1 && (max === undefined || n <= max);
 }
 
+// Groups whole rupiah with dot thousands as typed: keeps digits only, drops leading zeros (1000 -> 1.000).
 export function priceInput(next: string): string {
-  return next;
+  const digits = next.replace(/\D/g, '');
+  if (!digits) return '';
+  return digits.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 
 export function countOk(text: string): boolean {
   return /^\d+$/.test(text);
 }
 
+// Accepts plain digits ("10000") or dot-grouped rupiah ("10.000"); rejects fractions, negatives and other text.
+export function parseRupiah(raw: unknown): number | null {
+  const text = String(raw ?? '').trim();
+  if (!/^\d+$/.test(text) && !/^[1-9]\d{0,2}(\.\d{3})+$/.test(text)) return null;
+  const n = Number(text.replace(/\./g, ''));
+  return Number.isFinite(n) && n <= 1_000_000_000_000 ? n : null;
+}
+
 export function priceOk(text: string): boolean {
-  return /^\d+$/.test(text);
+  return parseRupiah(text) !== null;
 }
 
 export function nextStatus(current: StockStatus, clicked: StockStatus): StockStatus {
@@ -186,10 +197,7 @@ export function percentOk(text: string): boolean {
 }
 
 export function parseSaldo(raw: unknown): number | null {
-  const text = String(raw ?? '').trim();
-  if (!/^\d+$/.test(text)) return null;
-  const n = Number(text);
-  return Number.isSafeInteger(n) && n <= 1_000_000_000_000 ? n : null;
+  return parseRupiah(raw);
 }
 
 export const NEW_CATEGORY = '__new__';

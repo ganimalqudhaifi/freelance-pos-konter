@@ -1,7 +1,7 @@
 // 100x verify sibling of property-checks: the browser states of the stock filter and qty inputs,
 // checked as pure functions of their inputs (the same functions StockManager.tsx and SaleForm.tsx import).
 // Run: node verify/filter-qty-check.mjs
-import { filterProducts, qtyInput, qtyOk, priceOk, parseSaleDate, resolveCategory, NEW_CATEGORY } from '../lib/pos-rules.ts';
+import { filterProducts, qtyInput, qtyOk, priceInput, priceOk, parseSaleDate, resolveCategory, NEW_CATEGORY } from '../lib/pos-rules.ts';
 
 const assert = (cond, msg) => { if (!cond) { console.error('FAIL ' + msg); process.exitCode = 1; } };
 
@@ -37,12 +37,24 @@ assert(qtyOk('2', undefined) === true, 'two allowed');
 assert(qtyOk('2', 1) === false, 'over stock disallowed');
 assert(qtyOk('12', undefined) === true, '12 allowed');
 
-// price input accepts clearing and 0
+// price input groups thousands as typed and accepts whole rupiah only
+assert(priceInput('1000') === '1.000', 'thousand grouped');
+assert(priceInput('10000') === '10.000', 'ten thousand grouped');
+assert(priceInput('105000') === '105.000', 'hundred thousand grouped');
+assert(priceInput('1000000') === '1.000.000', 'million grouped');
+assert(priceInput('1.000') === '1.000', 'already grouped stays');
+assert(priceInput('Rp 5.000') === '5.000', 'pasted text keeps digits');
+assert(priceInput('0005') === '5', 'leading zeros dropped');
+assert(priceInput('0') === '0', 'zero stays');
+assert(priceInput('') === '', 'empty stays empty');
 assert(priceOk('0') === true, 'price 0 allowed');
 assert(priceOk('1.5') === false, 'fraction price disables submit');
 assert(priceOk('-5') === false, 'negative price disables submit');
-assert(priceOk('5000') === true, 'price digits kept');
-assert(priceOk('-5') === false, 'negative price rejected');
+assert(priceOk('5000') === true, 'plain price digits kept');
+assert(priceOk('5.000') === true, 'grouped price allowed');
+assert(priceOk('1.000.000') === true, 'grouped million allowed');
+assert(priceOk('1.00') === false, 'bad grouping rejected');
+assert(priceOk('01.000') === false, 'leading-zero grouping rejected');
 assert(priceOk('') === false, 'empty price disabled');
 
 // sale date: real calendar past/today only, future and invalid rejected
