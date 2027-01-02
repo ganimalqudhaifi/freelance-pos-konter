@@ -70,6 +70,11 @@ export async function pendingCorrectionCount(): Promise<number> {
   return Number(rows[0]?.n || 0);
 }
 
+export async function pendingPulsaCorrectionCount(): Promise<number> {
+  const rows = await sql`SELECT count(*)::int AS n FROM pulsa_settings WHERE id = 1 AND correction_requested_at IS NOT NULL`;
+  return Number(rows[0]?.n || 0);
+}
+
 export async function logActivity(user: SessionUser, action: string, detail: string) {
   await sql`
     INSERT INTO activity_log (actor_id, actor_name, action, detail)

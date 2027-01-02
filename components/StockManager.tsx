@@ -2,8 +2,11 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, PackagePlus, Pencil, Loader2, AlertTriangle, Lock, Trash2, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
-import { upsertProductAction, deleteProductAction, setPulsaSettingsAction } from '@/lib/actions';
+import { Search, PackagePlus, Pencil, Loader2, AlertTriangle, Lock, Trash2, ArrowUpDown, ArrowUp, ArrowDown, Flag, Check, X } from 'lucide-react';
+import {
+  upsertProductAction, deleteProductAction, setPulsaSettingsAction,
+  requestPulsaCorrectionAction, approvePulsaCorrectionAction, rejectPulsaCorrectionAction,
+} from '@/lib/actions';
 import {
   filterProducts, qtyInput, priceInput, countOk, priceOk, nextStatus, StockStatus,
   sortProducts, nextSort, stockStatusLabel, marginPercent, parseSaldo, percentInput, percentOk,
@@ -19,6 +22,7 @@ type Product = {
 };
 
 export type PulsaInfo = { saldo: number; labaPercent: number; updatedAt: string };
+export type PulsaRequest = { saldo: number | null; labaPercent: number | null; note: string | null; requestedByName: string };
 
 const rupiah = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 const fmtPercent = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`;
@@ -47,7 +51,11 @@ function SortTh<K extends string>({
   );
 }
 
-export default function StockManager({ products, isOwner, pulsa }: { products: Product[]; isOwner: boolean; pulsa: PulsaInfo | null }) {
+export default function StockManager({
+  products, isOwner, pulsa, pulsaRequest, pulsaPending,
+}: {
+  products: Product[]; isOwner: boolean; pulsa: PulsaInfo | null; pulsaRequest: PulsaRequest | null; pulsaPending: boolean;
+}) {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('Semua');
@@ -58,6 +66,13 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
   const [pulsaSaldo, setPulsaSaldo] = useState('');
   const [pulsaLaba, setPulsaLaba] = useState('');
   const [pulsaMsg, setPulsaMsg] = useState<string | null>(null);
+
+  const [pulsaReqOpen, setPulsaReqOpen] = useState(false);
+  const [reqSaldo, setReqSaldo] = useState('');
+  const [reqLaba, setReqLaba] = useState('');
+  const [reqReason, setReqReason] = useState('');
+  const [reqMsg, setReqMsg] = useState<string | null>(null);
+  const [pulsaCorrMsg, setPulsaCorrMsg] = useState<string | null>(null);
 
   const [editProduct, setEditProduct] = useState<Product | 'new' | null>(null);
   const [editMsg, setEditMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -119,6 +134,48 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
     });
   };
 
+  const openPulsaReq = () => {
+    if (isOwner) return;
+    setReqSaldo(''); setReqLaba(''); setReqReason(''); setReqMsg(null);
+    setPulsaReqOpen(true);
+  };
+
+  const reqSaldoBad = reqSaldo.trim() !== '' && parseSaldo(reqSaldo) === null;
+  const reqLabaBad = reqLaba.trim() !== '' && !percentOk(reqLaba);
+  const reqOk = parseSaldo(reqSaldo) !== null && percentOk(reqLaba);
+
+  const submitPulsaReq = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reqOk) return;
+    const fd = new FormData();
+    fd.set('saldo', reqSaldo);
+    fd.set('laba_percent', reqLaba);
+    fd.set('reason', reqReason);
+    startTransition(async () => {
+      const res = await requestPulsaCorrectionAction(fd);
+      if (res.ok) { setPulsaReqOpen(false); router.refresh(); }
+      else setReqMsg(res.error);
+    });
+  };
+
+  const approvePulsa = () => {
+    setPulsaCorrMsg(null);
+    startTransition(async () => {
+      const res = await approvePulsaCorrectionAction();
+      if (res.ok) router.refresh();
+      else setPulsaCorrMsg(res.error);
+    });
+  };
+
+  const rejectPulsa = () => {
+    setPulsaCorrMsg(null);
+    startTransition(async () => {
+      const res = await rejectPulsaCorrectionAction();
+      if (res.ok) router.refresh();
+      else setPulsaCorrMsg(res.error);
+    });
+  };
+
   const openEdit = (p: Product | 'new') => {
     setEditProduct(p); setEditMsg(null);
     if (p === 'new') setForm({
@@ -133,7 +190,8 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
 
   const resolvedCategory = resolveCategory(categories, form.category, form.newCategory);
   const editOk = form.name.trim() !== '' && resolvedCategory !== null
-    && priceOk(form.cost_price) && priceOk(form.sell_price) && countOk(form.stock) && countOk(form.min_stock);
+    && priceOk(form.sell_price) && countOk(form.stock) && countOk(form.min_stock)
+    && (!isOwner || priceOk(form.cost_price));
 
   const submitEdit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -141,7 +199,8 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
     const fd = new FormData();
     if (editProduct && editProduct !== 'new') fd.set('id', String(editProduct.id));
     fd.set('name', form.name); fd.set('category', resolvedCategory);
-    fd.set('cost_price', form.cost_price); fd.set('sell_price', form.sell_price);
+    if (isOwner) fd.set('cost_price', form.cost_price);
+    fd.set('sell_price', form.sell_price);
     fd.set('stock', form.stock); fd.set('min_stock', form.min_stock);
     startTransition(async () => {
       const res = await upsertProductAction(fd);
@@ -162,6 +221,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
   return (
     <>
       <Card>
+        {pulsaCorrMsg && <div className="m-3 sm:m-5"><Notice kind="error">{pulsaCorrMsg}</Notice></div>}
         <div className="grid grid-cols-4 gap-2 p-3 sm:p-5 sm:gap-3 border-b border-slate-200">
           {cards.map((c) => {
             const on = status === c.key;
@@ -220,11 +280,9 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
               {sort.dir === 'asc' ? <ArrowUp className="w-4 h-4" aria-hidden /> : <ArrowDown className="w-4 h-4" aria-hidden />}
             </button>
           </div>
-          {isOwner && (
-            <button type="button" onClick={() => openEdit('new')} className={btnPrimary}>
-              <PackagePlus className="w-4 h-4" aria-hidden /> Tambah barang
-            </button>
-          )}
+          <button type="button" onClick={() => openEdit('new')} className={btnPrimary}>
+            <PackagePlus className="w-4 h-4" aria-hidden /> Tambah barang
+          </button>
         </div>
 
         <div className="hidden xl:block overflow-x-auto">
@@ -238,7 +296,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
                 {isOwner && <SortTh label="Laba" sortKey="margin" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} right />}
                 <SortTh label="Stok" sortKey="stock" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} right />
                 <SortTh label="Status" sortKey="status" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} />
-                {isOwner && <th scope="col" className="pl-2 pr-4 sm:pr-5 py-3 font-medium text-right">Aksi</th>}
+                <th scope="col" className="pl-2 pr-4 sm:pr-5 py-3 font-medium text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -246,6 +304,35 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
                 <td className="pl-4 pr-2 sm:pl-5 py-3">
                   <p className="text-slate-900 font-medium">Pulsa / Kuota</p>
                   <p className="text-xs text-slate-500 mt-0.5">{isOwner ? 'Saldo & laba dipakai di Kasir' : 'Saldo & laba hanya terlihat owner'}</p>
+                  {isOwner && pulsaRequest && (
+                    <div className="mt-1.5 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-2 text-xs text-amber-800">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Badge tone="amber">Minta koreksi</Badge>
+                        <span className="text-amber-700">{pulsaRequest.requestedByName}</span>
+                      </div>
+                      {pulsa && pulsaRequest.saldo !== null && <p className="mt-1">Saldo {rupiah(pulsa.saldo)} -&gt; {rupiah(pulsaRequest.saldo)}</p>}
+                      {pulsa && pulsaRequest.labaPercent !== null && <p>Laba {fmtPercent(pulsa.labaPercent)} -&gt; {fmtPercent(pulsaRequest.labaPercent)}</p>}
+                      {pulsaRequest.note && <p className="mt-1 break-words">Alasan: {pulsaRequest.note}</p>}
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {pulsaRequest.saldo !== null && pulsaRequest.labaPercent !== null && (
+                          <button
+                            type="button" onClick={approvePulsa} disabled={pending}
+                            aria-label="Setujui koreksi pulsa"
+                            className="inline-flex items-center gap-1 h-8 px-2 rounded-md bg-white border border-amber-200 text-xs font-medium text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors disabled:opacity-50"
+                          >
+                            <Check className="w-3.5 h-3.5" aria-hidden /> Setujui
+                          </button>
+                        )}
+                        <button
+                          type="button" onClick={rejectPulsa} disabled={pending}
+                          aria-label="Tolak koreksi pulsa"
+                          className="inline-flex items-center gap-1 h-8 px-2 rounded-md bg-white border border-amber-200 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer transition-colors disabled:opacity-50"
+                        >
+                          <X className="w-3.5 h-3.5" aria-hidden /> Tolak
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </td>
                 <td className="px-2 py-3 text-slate-600">Pulsa</td>
                 {isOwner && (
@@ -260,17 +347,26 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
                 <td className="px-2 py-3"><Badge tone="sky">Pulsa</Badge></td>
                 <td className="pl-2 pr-4 sm:pr-5 py-3">
                   <div className="flex items-center justify-end">
-                    {isOwner && pulsa ? (
-                      <button type="button" onClick={openPulsa} title="Atur saldo & laba pulsa" aria-label="Atur saldo dan laba pulsa" className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-red-100 cursor-pointer transition-colors"><Pencil className="w-4 h-4" aria-hidden /></button>
+                    {isOwner ? (
+                      pulsa ? (
+                        <button type="button" onClick={openPulsa} title="Atur saldo & laba pulsa" aria-label="Atur saldo dan laba pulsa" className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-red-100 cursor-pointer transition-colors"><Pencil className="w-4 h-4" aria-hidden /></button>
+                      ) : <span className="text-xs text-slate-600">-</span>
+                    ) : pulsaPending ? (
+                      <span title="Menunggu persetujuan owner" className="inline-flex items-center gap-1.5 h-11 px-2 text-xs font-medium text-amber-700 whitespace-nowrap"><Flag className="w-4 h-4" aria-hidden /> Menunggu</span>
                     ) : (
-                      <span className="text-xs text-slate-600">Hanya owner</span>
+                      <button
+                        type="button" onClick={openPulsaReq} title="Minta koreksi pulsa" aria-label="Minta koreksi pulsa / kuota"
+                        className="w-11 h-11 grid place-items-center rounded-lg text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
+                      >
+                        <Flag className="w-4 h-4" aria-hidden />
+                      </button>
                     )}
                   </div>
                 </td>
               </tr>
               {filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={isOwner ? 8 : 5}>
+                  <td colSpan={isOwner ? 8 : 6}>
                     <EmptyState icon={<AlertTriangle className="w-6 h-6" aria-hidden />} title="Tidak ada barang" text="Coba ubah kata kunci atau filter." />
                   </td>
                 </tr>
@@ -296,14 +392,12 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
                         <Badge tone={label === 'Habis' ? 'red' : label === 'Menipis' ? 'amber' : 'green'}>{label}</Badge>
                       </div>
                     </td>
-                    {isOwner && (
-                      <td className="pl-2 pr-4 sm:pr-5 py-3">
-                        <div className="flex items-center justify-end gap-1">
-                          <button type="button" onClick={() => openEdit(p)} title="Edit barang" aria-label={`Edit ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><Pencil className="w-4 h-4" aria-hidden /></button>
-                          <button type="button" onClick={() => { setDeleteTarget(p); setDeleteMsg(null); }} title="Hapus barang" aria-label={`Hapus ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-red-600 hover:bg-red-50 cursor-pointer transition-colors"><Trash2 className="w-4 h-4" aria-hidden /></button>
-                        </div>
-                      </td>
-                    )}
+                    <td className="pl-2 pr-4 sm:pr-5 py-3">
+                      <div className="flex items-center justify-end gap-1">
+                        <button type="button" onClick={() => openEdit(p)} title="Edit barang" aria-label={`Edit ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><Pencil className="w-4 h-4" aria-hidden /></button>
+                        <button type="button" onClick={() => { setDeleteTarget(p); setDeleteMsg(null); }} title="Hapus barang" aria-label={`Hapus ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-red-600 hover:bg-red-50 cursor-pointer transition-colors"><Trash2 className="w-4 h-4" aria-hidden /></button>
+                      </div>
+                    </td>
                   </tr>
                 );
               })}
@@ -314,7 +408,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
         {!isOwner && (
           <p className="flex items-start gap-2 px-4 sm:px-5 py-3 border-t border-slate-200 text-xs text-slate-600">
             <Lock className="w-4 h-4 shrink-0 mt-0.5 text-slate-400" aria-hidden />
-            Harga modal, saldo & laba pulsa, dan pengaturan barang hanya bisa diubah owner.
+            Harga modal dan pengaturan pulsa / kuota hanya bisa diubah owner. Untuk pulsa / kuota, ajukan <b className="font-medium">Minta koreksi</b> agar owner cukup menyetujuinya.
           </p>
         )}
       </Card>
@@ -340,6 +434,32 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
                   <dd className="text-sm font-medium text-slate-900 tabular break-words">{fmtPercent(pulsa.labaPercent)}</dd>
                 </div>
               </dl>
+              {pulsaRequest && (
+                <div className="mt-2.5 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
+                  <p className="font-medium">Minta koreksi &middot; {pulsaRequest.requestedByName}</p>
+                  {pulsaRequest.saldo !== null && <p className="mt-1">Saldo {rupiah(pulsa.saldo)} -&gt; {rupiah(pulsaRequest.saldo)}</p>}
+                  {pulsaRequest.labaPercent !== null && <p>Laba {fmtPercent(pulsa.labaPercent)} -&gt; {fmtPercent(pulsaRequest.labaPercent)}</p>}
+                  {pulsaRequest.note && <p className="mt-1 break-words">Alasan: {pulsaRequest.note}</p>}
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {pulsaRequest.saldo !== null && pulsaRequest.labaPercent !== null && (
+                      <button
+                        type="button" onClick={approvePulsa} disabled={pending}
+                        aria-label="Setujui koreksi pulsa"
+                        className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg bg-white border border-amber-200 text-xs font-medium text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors disabled:opacity-50"
+                      >
+                        <Check className="w-4 h-4" aria-hidden /> Setujui
+                      </button>
+                    )}
+                    <button
+                      type="button" onClick={rejectPulsa} disabled={pending}
+                      aria-label="Tolak koreksi pulsa"
+                      className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg bg-white border border-amber-200 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer transition-colors disabled:opacity-50"
+                    >
+                      <X className="w-4 h-4" aria-hidden /> Tolak
+                    </button>
+                  </div>
+                </div>
+              )}
               <div className="mt-2.5 pt-2 border-t border-red-200/70">
                 <button
                   type="button" onClick={openPulsa}
@@ -349,6 +469,22 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
                 </button>
               </div>
             </>
+          )}
+          {!isOwner && (
+            <div className="mt-2.5 pt-2 border-t border-red-200/70">
+              {pulsaPending ? (
+                <span title="Menunggu persetujuan owner" className="inline-flex items-center gap-1.5 h-11 text-xs font-medium text-amber-700">
+                  <Flag className="w-4 h-4" aria-hidden /> Menunggu koreksi owner
+                </span>
+              ) : (
+                <button
+                  type="button" onClick={openPulsaReq} aria-label="Minta koreksi pulsa / kuota"
+                  className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg bg-white border border-slate-200 text-xs font-medium text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
+                >
+                  <Flag className="w-4 h-4" aria-hidden /> Minta koreksi
+                </button>
+              )}
+            </div>
           )}
         </li>
         {filtered.length === 0 ? (
@@ -387,14 +523,12 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
                   Modal <span className="text-slate-700 tabular">{rupiah(p.cost_price)}</span> &middot; margin <span className="text-slate-700 tabular">{rupiah(p.sell_price - p.cost_price)}</span>
                 </p>
               )}
-              {isOwner && (
-                <div className="mt-2.5 pt-2 border-t border-slate-100">
-                  <div className="grid grid-cols-2 max-w-[110px]">
-                    <button type="button" onClick={() => openEdit(p)} title="Edit barang" aria-label={`Edit ${p.name}`} className="h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><Pencil className="w-[18px] h-[18px]" aria-hidden /></button>
-                    <button type="button" onClick={() => { setDeleteTarget(p); setDeleteMsg(null); }} title="Hapus barang" aria-label={`Hapus ${p.name}`} className="h-11 grid place-items-center rounded-lg text-red-600 hover:bg-red-50 cursor-pointer transition-colors"><Trash2 className="w-[18px] h-[18px]" aria-hidden /></button>
-                  </div>
+              <div className="mt-2.5 pt-2 border-t border-slate-100">
+                <div className="grid grid-cols-2 max-w-[110px]">
+                  <button type="button" onClick={() => openEdit(p)} title="Edit barang" aria-label={`Edit ${p.name}`} className="h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><Pencil className="w-[18px] h-[18px]" aria-hidden /></button>
+                  <button type="button" onClick={() => { setDeleteTarget(p); setDeleteMsg(null); }} title="Hapus barang" aria-label={`Hapus ${p.name}`} className="h-11 grid place-items-center rounded-lg text-red-600 hover:bg-red-50 cursor-pointer transition-colors"><Trash2 className="w-[18px] h-[18px]" aria-hidden /></button>
                 </div>
-              )}
+              </div>
             </li>
           );
         })}
@@ -435,11 +569,11 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
         )}
       </Modal>
 
-      {/* owner product edit modal */}
+      {/* product edit modal */}
       <Modal
         open={!!editProduct} onClose={() => setEditProduct(null)} wide
         title={editProduct === 'new' ? 'Tambah barang baru' : 'Edit barang'}
-        subtitle="Harga modal hanya terlihat oleh owner."
+        subtitle={isOwner ? 'Harga modal hanya terlihat oleh owner.' : 'Harga modal diatur oleh owner.'}
       >
         {editProduct && (
           <form onSubmit={submitEdit} noValidate className="space-y-4">
@@ -461,10 +595,12 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
                 />
               </Field>
             )}
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Harga modal (Rp)">
-                <input type="text" inputMode="numeric" value={form.cost_price} onChange={(e) => setForm({ ...form, cost_price: priceInput(e.target.value) })} className={inputCls} />
-              </Field>
+            <div className={`grid gap-3 ${isOwner ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              {isOwner && (
+                <Field label="Harga modal (Rp)">
+                  <input type="text" inputMode="numeric" value={form.cost_price} onChange={(e) => setForm({ ...form, cost_price: priceInput(e.target.value) })} className={inputCls} />
+                </Field>
+              )}
               <Field label="Harga jual (Rp)">
                 <input type="text" inputMode="numeric" value={form.sell_price} onChange={(e) => setForm({ ...form, sell_price: priceInput(e.target.value) })} className={inputCls} />
               </Field>
@@ -477,7 +613,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
                 <input type="text" inputMode="numeric" value={form.min_stock} onChange={(e) => setForm({ ...form, min_stock: qtyInput(e.target.value) })} className={inputCls} />
               </Field>
             </div>
-            {Number(form.sell_price) > 0 && Number(form.cost_price) > 0 && (
+            {isOwner && Number(form.sell_price) > 0 && Number(form.cost_price) > 0 && (
               <p className="text-xs text-slate-600">
                 Margin per unit: <span className="font-medium text-emerald-700 tabular">{rupiah(Number(form.sell_price) - Number(form.cost_price))}</span>
               </p>
@@ -491,6 +627,48 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
             </div>
           </form>
         )}
+      </Modal>
+
+      {/* employee pulsa correction modal */}
+      <Modal
+        open={pulsaReqOpen} onClose={() => setPulsaReqOpen(false)}
+        title="Minta koreksi pulsa / kuota"
+        subtitle="Usulan saldo dan laba dikirim ke owner. Saldo saat ini hanya terlihat owner."
+      >
+        <form onSubmit={submitPulsaReq} noValidate className="space-y-4">
+          <Field label="Usulan saldo pulsa (Rp)" hint="Rupiah bulat, 0 atau lebih.">
+            <input
+              type="text" inputMode="numeric" value={reqSaldo}
+              onChange={(e) => setReqSaldo(priceInput(e.target.value))}
+              placeholder="Contoh: 500000"
+              className={inputCls}
+            />
+          </Field>
+          {reqSaldoBad && <p role="alert" className="-mt-2 text-xs text-red-700">Saldo pulsa harus rupiah bulat 0 atau lebih (maksimal 1.000.000.000.000).</p>}
+          <Field label="Usulan laba (%)" hint="0 sampai 100 persen, maksimal 2 desimal.">
+            <input
+              type="text" inputMode="decimal" value={reqLaba}
+              onChange={(e) => setReqLaba(percentInput(e.target.value))}
+              placeholder="Contoh: 10"
+              className={inputCls}
+            />
+          </Field>
+          {reqLabaBad && <p role="alert" className="-mt-2 text-xs text-red-700">Laba harus 0 sampai 100 persen, maksimal 2 desimal.</p>}
+          <Field label="Alasan koreksi (opsional)">
+            <textarea
+              rows={2} maxLength={200} value={reqReason} onChange={(e) => setReqReason(e.target.value)}
+              placeholder="Contoh: saldo salah hitung, laba berubah"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none transition resize-none"
+            />
+          </Field>
+          {reqMsg && <Notice kind="error">{reqMsg}</Notice>}
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <button type="button" onClick={() => setPulsaReqOpen(false)} className={btnSecondary}>Batal</button>
+            <button type="submit" disabled={pending || !reqOk} className={btnPrimary}>
+              {pending && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />} Kirim permintaan
+            </button>
+          </div>
+        </form>
       </Modal>
 
       {/* owner delete product modal */}

@@ -67,7 +67,13 @@ CREATE TABLE IF NOT EXISTS pulsa_settings (
   id integer PRIMARY KEY CHECK (id = 1),
   saldo bigint DEFAULT 0 NOT NULL CHECK (saldo >= 0),
   laba_percent numeric(5,2) DEFAULT 0 NOT NULL CHECK (laba_percent >= 0 AND laba_percent <= 100),
-  updated_at timestamptz DEFAULT now() NOT NULL
+  updated_at timestamptz DEFAULT now() NOT NULL,
+  correction_saldo bigint CHECK (correction_saldo >= 0),
+  correction_laba_percent numeric(5,2) CHECK (correction_laba_percent >= 0 AND correction_laba_percent <= 100),
+  correction_note text,
+  correction_base_updated_at timestamptz,
+  correction_requested_by_name text,
+  correction_requested_at timestamptz
 );
 
 INSERT INTO pulsa_settings (id, saldo, laba_percent) VALUES (1, 0, 0) ON CONFLICT (id) DO NOTHING;

@@ -18,33 +18,39 @@ const NAV = [
   { href: '/pengaturan', label: 'Pengaturan', icon: Settings, roles: ['owner'] },
 ] as const;
 
-export default function Shell({ user, children, pendingCorrections: initialPending = 0 }: { user: SessionUser; children: React.ReactNode; pendingCorrections?: number }) {
+export default function Shell({
+  user, children, pendingCorrections: initialSales = 0, pendingPulsaCorrections: initialPulsa = 0,
+}: {
+  user: SessionUser; children: React.ReactNode; pendingCorrections?: number; pendingPulsaCorrections?: number;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [pendingCorrections, setPendingCorrections] = useState(initialPending);
-  const lastPending = useRef(initialPending);
+  const [pending, setPending] = useState({ sales: initialSales, pulsa: initialPulsa });
+  const lastPending = useRef({ sales: initialSales, pulsa: initialPulsa });
   const items = NAV.filter((n) => (n.roles as readonly string[]).includes(user.role));
 
   useEffect(() => {
-    lastPending.current = initialPending;
-    setPendingCorrections(initialPending);
-  }, [initialPending]);
+    lastPending.current = { sales: initialSales, pulsa: initialPulsa };
+    setPending({ sales: initialSales, pulsa: initialPulsa });
+  }, [initialSales, initialPulsa]);
 
-  // Owner badge updates without a reload; refresh the page only when the count actually changed.
+  // Owner badge updates without a reload; refresh the page only when a count actually changed.
   useEffect(() => {
     if (user.role !== 'owner') return;
     const timer = setInterval(() => {
-      pendingCorrectionCountAction().then((count) => {
-        if (count !== lastPending.current) {
-          lastPending.current = count;
-          setPendingCorrections(count);
+      pendingCorrectionCountAction().then((counts) => {
+        if (counts.sales !== lastPending.current.sales || counts.pulsa !== lastPending.current.pulsa) {
+          lastPending.current = counts;
+          setPending(counts);
           router.refresh();
         }
       }).catch(() => {});
     }, 30000);
     return () => clearInterval(timer);
   }, [user.role, router]);
+
+  const badgeCount = (href: string) => (href === '/kasir' ? pending.sales : href === '/stok' ? pending.pulsa : 0);
 
   const nav = (
     <nav className="flex-1 px-3 py-4 space-y-1" aria-label="Navigasi utama">
@@ -61,12 +67,12 @@ export default function Shell({ user, children, pendingCorrections: initialPendi
           >
             <Icon className="w-5 h-5 shrink-0" aria-hidden />
             {n.label}
-            {n.href === '/kasir' && pendingCorrections > 0 && (
+            {badgeCount(n.href) > 0 && (
               <span
-                aria-label={`${pendingCorrections} permintaan koreksi menunggu`}
+                aria-label={`${badgeCount(n.href)} permintaan koreksi menunggu`}
                 className="ml-auto min-w-5 h-5 px-1.5 grid place-items-center rounded-full bg-amber-400 text-amber-950 text-xs font-semibold tabular"
               >
-                {pendingCorrections}
+                {badgeCount(n.href)}
               </span>
             )}
           </Link>

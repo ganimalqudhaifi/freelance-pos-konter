@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import {
   sql, requireUser, requireOwner, verifyLogin, createSession,
-  allowEmployeeEditSales, getPulsaSettings, logActivity, rupiah, pendingCorrectionCount, SessionUser,
+  allowEmployeeEditSales, getPulsaSettings, logActivity, rupiah, pendingCorrectionCount, pendingPulsaCorrectionCount, SessionUser,
 } from './db';
 import { parseQty, parseSaldo, parsePercent, parseSaleDate, pulsaSale } from './pos-rules';
 
@@ -69,7 +69,9 @@ export async function setPulsaSettingsAction(formData: FormData): Promise<Result
     const version = String(formData.get('version') || '');
     if (!version) return { ok: false, error: 'Muat ulang halaman lalu coba lagi.' };
     const row = (await sql`
-      UPDATE pulsa_settings SET saldo = ${saldo}::bigint, laba_percent = ${labaPercent}, updated_at = now()
+      UPDATE pulsa_settings SET saldo = ${saldo}::bigint, laba_percent = ${labaPercent}, updated_at = now(),
+        correction_saldo = NULL, correction_laba_percent = NULL, correction_note = NULL,
+        correction_base_updated_at = NULL, correction_requested_by_name = NULL, correction_requested_at = NULL
       WHERE id = 1 AND updated_at = ${version}::timestamptz
       RETURNING id`)[0];
     if (!row) return { ok: false, error: 'Saldo pulsa sudah berubah (ada penjualan baru). Tutup lalu buka lagi pengaturan pulsa.' };
@@ -83,20 +85,22 @@ export async function setPulsaSettingsAction(formData: FormData): Promise<Result
 
 export async function upsertProductAction(formData: FormData): Promise<Result> {
   try {
-    const u = await requireOwner();
+    const u = await requireUser();
+    const isOwner = u.role === 'owner';
     const id = Number(formData.get('id') || 0);
     const name = String(formData.get('name') || '').trim();
     const category = String(formData.get('category') || 'Lainnya').trim() || 'Lainnya';
-    const cost = Math.max(0, Math.round(Number(formData.get('cost_price') || 0)));
+    const inputCost = Math.max(0, Math.round(Number(formData.get('cost_price') || 0)));
     const sell = Math.max(0, Math.round(Number(formData.get('sell_price') || 0)));
     const stock = Math.max(0, Math.round(Number(formData.get('stock') || 0)));
     const minStock = Math.max(0, Math.round(Number(formData.get('min_stock') || 3)));
     if (!name) return { ok: false, error: 'Nama barang wajib diisi.' };
-    if (sell < 0 || cost < 0) return { ok: false, error: 'Harga tidak valid.' };
+    if (sell < 0 || inputCost < 0) return { ok: false, error: 'Harga tidak valid.' };
 
     if (id > 0) {
-      const old = (await sql`SELECT stock, name FROM products WHERE id = ${id}`)[0];
+      const old = (await sql`SELECT stock, name, cost_price FROM products WHERE id = ${id}`)[0];
       if (!old) return { ok: false, error: 'Barang tidak ditemukan.' };
+      const cost = isOwner ? inputCost : Number(old.cost_price);
       await sql`
         UPDATE products SET name=${name}, category=${category},
           cost_price=${cost}, sell_price=${sell}, stock=${stock}, min_stock=${minStock}, updated_at=now()
@@ -104,10 +108,12 @@ export async function upsertProductAction(formData: FormData): Promise<Result> {
       if (old.stock !== stock) {
         await sql`
           INSERT INTO stock_movements (product_id, product_name, kind, qty, stock_before, stock_after, note, actor_id, actor_name)
-          VALUES (${id}, ${name}, 'adjust', ${stock - Number(old.stock)}, ${old.stock}, ${stock}, 'Edit barang (owner)', ${u.id}, ${u.name})`;
+          VALUES (${id}, ${name}, 'adjust', ${stock - Number(old.stock)}, ${old.stock}, ${stock}, ${`Edit barang (${isOwner ? 'owner' : u.name})`}, ${u.id}, ${u.name})`;
       }
-      await logActivity(u, 'edit_barang', `${name}: modal ${cost}, jual ${sell}, stok ${old.stock} -> ${stock}`);
+      const marginLog = isOwner ? `modal ${cost}, ` : '';
+      await logActivity(u, 'edit_barang', `${name}: ${marginLog}jual ${sell}, stok ${old.stock} -> ${stock}`);
     } else {
+      const cost = isOwner ? inputCost : 0;
       const rows = await sql`
         INSERT INTO products (name, category, cost_price, sell_price, stock, min_stock)
         VALUES (${name}, ${category}, ${cost}, ${sell}, ${stock}, ${minStock})
@@ -115,7 +121,8 @@ export async function upsertProductAction(formData: FormData): Promise<Result> {
       await sql`
         INSERT INTO stock_movements (product_id, product_name, kind, qty, stock_before, stock_after, note, actor_id, actor_name)
         VALUES (${rows[0].id}, ${name}, 'create', ${stock}, 0, ${stock}, 'Barang baru', ${u.id}, ${u.name})`;
-      await logActivity(u, 'tambah_barang', `${name}: modal ${cost}, jual ${sell}, stok ${stock}`);
+      const marginLog = isOwner ? `modal ${cost}, ` : '';
+      await logActivity(u, 'tambah_barang', `${name}: ${marginLog}jual ${sell}, stok ${stock}`);
     }
     refresh();
     return { ok: true, message: 'Barang tersimpan.' };
@@ -124,7 +131,7 @@ export async function upsertProductAction(formData: FormData): Promise<Result> {
 
 export async function deleteProductAction(id: number): Promise<Result> {
   try {
-    const u = await requireOwner();
+    const u = await requireUser();
     if (!id) return { ok: false, error: 'Barang tidak valid.' };
     const rows = await sql`DELETE FROM products WHERE id=${id} RETURNING name, stock`;
     if (!rows[0]) return { ok: false, error: 'Barang tidak ditemukan.' };
@@ -382,9 +389,76 @@ export async function rejectSaleCorrectionAction(id: number): Promise<Result> {
   } catch (e) { return fail(e); }
 }
 
-export async function pendingCorrectionCountAction(): Promise<number> {
+export async function requestPulsaCorrectionAction(formData: FormData): Promise<Result> {
+  try {
+    const u = await requireUser();
+    if (u.role === 'owner') return { ok: false, error: 'Owner bisa langsung mengatur pulsa.' };
+    const saldo = parseSaldo(formData.get('saldo'));
+    const labaPercent = parsePercent(formData.get('laba_percent'));
+    if (saldo === null) return { ok: false, error: 'Saldo pulsa harus rupiah bulat 0 atau lebih.' };
+    if (labaPercent === null) return { ok: false, error: 'Laba harus 0 sampai 100 persen (maksimal 2 desimal).' };
+    const reason = String(formData.get('reason') || '').trim().slice(0, 200);
+    const row = (await sql`SELECT updated_at::text AS updated_at FROM pulsa_settings WHERE id = 1`)[0];
+    if (!row) return { ok: false, error: 'Pengaturan pulsa tidak ditemukan.' };
+    await sql`
+      UPDATE pulsa_settings SET
+        correction_saldo = ${saldo}::bigint, correction_laba_percent = ${labaPercent},
+        correction_note = ${reason || null}, correction_base_updated_at = ${row.updated_at}::timestamptz,
+        correction_requested_by_name = ${u.name}, correction_requested_at = now()
+      WHERE id = 1`;
+    await logActivity(u, 'minta_koreksi_pulsa', `Usulan saldo ${rupiah(saldo)}, laba ${labaPercent.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%${reason ? `, alasan: ${reason}` : ''}`);
+    refresh();
+    return { ok: true, message: 'Permintaan koreksi pulsa dikirim ke owner.' };
+  } catch (e) { return fail(e); }
+}
+
+export async function approvePulsaCorrectionAction(): Promise<Result> {
+  try {
+    const u = await requireOwner();
+    const req = (await sql`
+      SELECT correction_saldo::bigint AS correction_saldo, correction_laba_percent,
+             correction_base_updated_at::text AS correction_base_updated_at, correction_requested_by_name
+      FROM pulsa_settings WHERE id = 1 AND correction_requested_at IS NOT NULL`)[0];
+    if (!req) return { ok: false, error: 'Tidak ada permintaan koreksi pulsa.' };
+    if (req.correction_saldo == null || req.correction_laba_percent == null || !req.correction_base_updated_at) {
+      return { ok: false, error: 'Permintaan koreksi pulsa tidak lengkap. Tolak lalu minta karyawan mengirim ulang.' };
+    }
+    const saldo = Number(req.correction_saldo);
+    const labaPercent = Number(req.correction_laba_percent);
+    const rows = await sql`
+      UPDATE pulsa_settings SET saldo = ${saldo}::bigint, laba_percent = ${labaPercent}, updated_at = now(),
+        correction_saldo = NULL, correction_laba_percent = NULL, correction_note = NULL,
+        correction_base_updated_at = NULL, correction_requested_by_name = NULL, correction_requested_at = NULL
+      WHERE id = 1 AND correction_requested_at IS NOT NULL
+        AND updated_at = ${req.correction_base_updated_at}::timestamptz
+      RETURNING id`;
+    if (!rows[0]) return { ok: false, error: 'Saldo pulsa sudah berubah sejak permintaan dibuat. Tolak lalu minta karyawan mengirim ulang.' };
+    await logActivity(u, 'setujui_koreksi_pulsa', `Usulan ${req.correction_requested_by_name || 'karyawan'} disetujui: saldo ${rupiah(saldo)}, laba ${labaPercent.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`);
+    refresh();
+    return { ok: true, message: 'Koreksi pulsa disetujui dan diterapkan.' };
+  } catch (e) { return fail(e); }
+}
+
+export async function rejectPulsaCorrectionAction(): Promise<Result> {
+  try {
+    const u = await requireOwner();
+    const rows = await sql`
+      UPDATE pulsa_settings SET
+        correction_saldo = NULL, correction_laba_percent = NULL, correction_note = NULL,
+        correction_base_updated_at = NULL, correction_requested_by_name = NULL, correction_requested_at = NULL
+      WHERE id = 1 AND correction_requested_at IS NOT NULL
+      RETURNING id`;
+    if (!rows[0]) return { ok: false, error: 'Tidak ada permintaan koreksi pulsa.' };
+    await logActivity(u, 'tolak_koreksi_pulsa', 'Permintaan koreksi pulsa ditolak');
+    refresh();
+    return { ok: true, message: 'Permintaan koreksi pulsa ditolak.' };
+  } catch (e) { return fail(e); }
+}
+
+export async function pendingCorrectionCountAction(): Promise<{ sales: number; pulsa: number }> {
   try {
     await requireOwner();
-    return await pendingCorrectionCount();
-  } catch { return 0; }
+    const [sales, pulsa] = await Promise.all([pendingCorrectionCount(), pendingPulsaCorrectionCount()]);
+    return { sales, pulsa };
+  } catch { return { sales: 0, pulsa: 0 }; }
 }
