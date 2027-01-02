@@ -15,9 +15,10 @@ export default async function PengaturanPage() {
 
   return (
     <>
-      <PageHeader title="Pengaturan" subtitle="Kontrol izin karyawan dan lihat akun yang terdaftar." />
+      <PageHeader title="Pengaturan" subtitle="Kontrol izin karyawan dan kelola akun yang terdaftar." />
       <SettingsClient
         allowEdit={allowEdit}
+        currentUserId={user.id}
         staff={staff.map((s) => ({ id: s.id as number, name: s.name as string, email: s.email as string, role: s.role as string, active: s.active as boolean }))}
       />
     </>

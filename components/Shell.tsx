@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  LayoutDashboard, ReceiptText, Package, BarChart3, Settings, History, LogOut, Menu, X, Store, ShieldCheck,
+  LayoutDashboard, ReceiptText, Package, BarChart3, Settings, History, LogOut, Menu, X, Store, ShieldCheck, BookOpen,
 } from 'lucide-react';
 import { logoutAction, pendingCorrectionCountAction } from '@/lib/actions';
 import type { SessionUser } from '@/lib/db';
@@ -16,6 +16,7 @@ const NAV = [
   { href: '/laporan', label: 'Laporan', icon: BarChart3, roles: ['owner'] },
   { href: '/riwayat', label: 'Riwayat', icon: History, roles: ['owner'] },
   { href: '/pengaturan', label: 'Pengaturan', icon: Settings, roles: ['owner'] },
+  { href: '/panduan', label: 'Panduan', icon: BookOpen, roles: ['owner', 'employee'] },
 ] as const;
 
 export default function Shell({

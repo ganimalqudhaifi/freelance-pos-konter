@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
+import bcrypt from 'bcryptjs';
 import {
   sql, requireUser, requireOwner, verifyLogin, createSession,
   allowEmployeeEditSales, getPulsaSettings, logActivity, rupiah, pendingCorrectionCount, pendingPulsaCorrectionCount, SessionUser,
@@ -55,6 +56,61 @@ export async function setEmployeeEditAction(enabled: boolean): Promise<Result> {
     await logActivity(u, 'ubah_izin', `Izin karyawan mengubah transaksi: ${enabled ? 'AKTIF' : 'NONAKTIF'}`);
     refresh();
     return { ok: true, message: enabled ? 'Karyawan sekarang bisa mengubah transaksi.' : 'Karyawan tidak bisa mengubah transaksi.' };
+  } catch (e) { return fail(e); }
+}
+
+export async function createStaffAction(formData: FormData): Promise<Result> {
+  try {
+    const u = await requireOwner();
+    const name = String(formData.get('name') || '').trim();
+    const email = String(formData.get('email') || '').trim().toLowerCase();
+    const password = String(formData.get('password') || '');
+    const passwordConfirm = String(formData.get('password_confirm') || '');
+    if (!name) return { ok: false, error: 'Nama wajib diisi.' };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'Email tidak valid.' };
+    if (password.length < 8) return { ok: false, error: 'Password minimal 8 karakter.' };
+    if (password !== passwordConfirm) return { ok: false, error: 'Password dan konfirmasi tidak sama.' };
+    const exists = (await sql`SELECT id FROM users WHERE lower(email) = ${email}`)[0];
+    if (exists) return { ok: false, error: 'Email sudah terdaftar.' };
+    await sql`
+      INSERT INTO users (email, name, password_hash, role, active)
+      VALUES (${email}, ${name}, ${bcrypt.hashSync(password, 10)}, 'employee', TRUE)`;
+    await logActivity(u, 'tambah_akun', `Akun karyawan ${name} (${email})`);
+    refresh();
+    return { ok: true, message: `Akun ${name} dibuat.` };
+  } catch (e) { return fail(e); }
+}
+
+export async function resetStaffPasswordAction(formData: FormData): Promise<Result> {
+  try {
+    const u = await requireOwner();
+    const id = Number(formData.get('id') || 0);
+    const password = String(formData.get('password') || '');
+    const passwordConfirm = String(formData.get('password_confirm') || '');
+    if (!id) return { ok: false, error: 'Akun tidak valid.' };
+    if (password.length < 8) return { ok: false, error: 'Password minimal 8 karakter.' };
+    if (password !== passwordConfirm) return { ok: false, error: 'Password dan konfirmasi tidak sama.' };
+    const target = (await sql`SELECT id, name FROM users WHERE id = ${id}`)[0];
+    if (!target) return { ok: false, error: 'Akun tidak ditemukan.' };
+    await sql`UPDATE users SET password_hash = ${bcrypt.hashSync(password, 10)} WHERE id = ${id}`;
+    await sql`DELETE FROM sessions WHERE user_id = ${id} AND user_id <> ${u.id}`;
+    await logActivity(u, 'reset_password', `Password akun ${target.name} direset`);
+    refresh();
+    return { ok: true, message: `Password ${target.name} diperbarui.` };
+  } catch (e) { return fail(e); }
+}
+
+export async function setStaffActiveAction(id: number, active: boolean): Promise<Result> {
+  try {
+    const u = await requireOwner();
+    if (!id) return { ok: false, error: 'Akun tidak valid.' };
+    if (id === u.id && !active) return { ok: false, error: 'Tidak bisa menonaktifkan akun sendiri.' };
+    const rows = await sql`UPDATE users SET active = ${active} WHERE id = ${id} RETURNING name, role`;
+    if (!rows[0]) return { ok: false, error: 'Akun tidak ditemukan.' };
+    if (!active) await sql`DELETE FROM sessions WHERE user_id = ${id}`;
+    await logActivity(u, 'ubah_status_akun', `Akun ${rows[0].name} (${rows[0].role}) ${active ? 'diaktifkan' : 'dinonaktifkan'}`);
+    refresh();
+    return { ok: true, message: active ? `Akun ${rows[0].name} diaktifkan.` : `Akun ${rows[0].name} dinonaktifkan.` };
   } catch (e) { return fail(e); }
 }
 

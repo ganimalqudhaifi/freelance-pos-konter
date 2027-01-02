@@ -5,6 +5,8 @@ import { History, Activity } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 
+const TZ = 'Asia/Jakarta';
+
 const KIND: Record<string, { label: string; tone: 'slate' | 'green' | 'amber' | 'red' | 'sky' }> = {
   in: { label: 'Stok masuk', tone: 'green' },
   out: { label: 'Stok keluar', tone: 'amber' },
@@ -23,37 +25,99 @@ const ACTION: Record<string, string> = {
   tambah_barang: 'Tambah barang',
   edit_barang: 'Edit barang', hapus_barang: 'Hapus barang', aktifkan_barang: 'Aktifkan barang',
   nonaktifkan_barang: 'Nonaktifkan barang', ubah_stok: 'Ubah stok', ubah_izin: 'Ubah izin edit',
-  ubah_pulsa: 'Ubah pulsa',
+  ubah_pulsa: 'Ubah pulsa', tambah_akun: 'Tambah akun', reset_password: 'Reset password',
+  ubah_status_akun: 'Ubah status akun',
 };
 
-const fmt = (iso: string) => new Date(iso).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+const ACTION_GROUPS: Record<string, { label: string; actions: string[] }> = {
+  transaksi: { label: 'Transaksi', actions: ['catat_penjualan', 'edit_transaksi', 'hapus_transaksi'] },
+  koreksi: {
+    label: 'Koreksi',
+    actions: ['minta_koreksi', 'setujui_koreksi', 'tolak_koreksi', 'minta_koreksi_pulsa', 'setujui_koreksi_pulsa', 'tolak_koreksi_pulsa'],
+  },
+  barang: {
+    label: 'Barang & stok',
+    actions: ['tambah_barang', 'edit_barang', 'hapus_barang', 'aktifkan_barang', 'nonaktifkan_barang', 'ubah_stok'],
+  },
+  pengaturan: { label: 'Pengaturan', actions: ['ubah_izin', 'ubah_pulsa', 'tambah_akun', 'reset_password', 'ubah_status_akun'] },
+};
 
-export default async function RiwayatPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+const fmt = (iso: string) => new Date(iso).toLocaleString('id-ID', { timeZone: TZ, day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const filterInput = 'h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none transition';
+
+const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : '');
+
+export default async function RiwayatPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string; from?: string; to?: string; actor?: string; q?: string; group?: string; kind?: string }>;
+}) {
   const user = await currentUser();
   if (!user) redirect('/login');
   if (user.role !== 'owner') redirect('/dashboard');
 
   const sp = await searchParams;
   const tab = sp.tab === 'aktivitas' ? 'aktivitas' : 'stok';
+  const rawFrom = one(sp.from);
+  const rawTo = one(sp.to);
+  let from = DAY_RE.test(rawFrom) ? rawFrom : '';
+  let to = DAY_RE.test(rawTo) ? rawTo : '';
+  if (from && to && from > to) [from, to] = [to, from];
+  const actor = one(sp.actor).slice(0, 160);
+  const q = one(sp.q).trim().slice(0, 100);
+  const groupKey = one(sp.group) in ACTION_GROUPS ? one(sp.group) : '';
+  const kind = one(sp.kind) in KIND ? one(sp.kind) : '';
+  const groupActions = groupKey ? ACTION_GROUPS[groupKey].actions.join(',') : '';
+  const hasFilter = tab === 'stok' ? !!(from || to || actor || q || kind) : !!(from || to || actor || q || groupKey);
+
+  const queryUrl = (overrides: Record<string, string>) => {
+    const p = new URLSearchParams();
+    const values: Record<string, string> = { tab, from, to, actor, q, group: groupKey, kind, ...overrides };
+    for (const [k, v] of Object.entries(values)) if (v) p.set(k, v);
+    return `/riwayat?${p.toString()}`;
+  };
 
   const movements = await sql`
     SELECT id, product_name, kind, qty, stock_before, stock_after, note, actor_name, created_at
-    FROM stock_movements ORDER BY created_at DESC LIMIT 100`;
+    FROM stock_movements
+    WHERE (${from} = '' OR (created_at AT TIME ZONE ${TZ})::date >= NULLIF(${from}, '')::date)
+      AND (${to} = '' OR (created_at AT TIME ZONE ${TZ})::date <= NULLIF(${to}, '')::date)
+      AND (${actor} = '' OR actor_name = ${actor})
+      AND (${q} = '' OR product_name ILIKE '%' || ${q} || '%' OR note ILIKE '%' || ${q} || '%')
+      AND (${kind} = '' OR kind = ${kind})
+    ORDER BY created_at DESC LIMIT 100`;
 
   const activity = await sql`
     SELECT id, actor_name, action, detail, created_at
-    FROM activity_log ORDER BY created_at DESC LIMIT 100`;
+    FROM activity_log
+    WHERE (${from} = '' OR (created_at AT TIME ZONE ${TZ})::date >= NULLIF(${from}, '')::date)
+      AND (${to} = '' OR (created_at AT TIME ZONE ${TZ})::date <= NULLIF(${to}, '')::date)
+      AND (${actor} = '' OR actor_name = ${actor})
+      AND (${q} = '' OR detail ILIKE '%' || ${q} || '%')
+      AND (${groupActions} = '' OR action = ANY(string_to_array(${groupActions}, ',')))
+    ORDER BY created_at DESC LIMIT 100`;
+
+  const movementTotal = (await sql`SELECT count(*)::int AS n FROM stock_movements`)[0]?.n ?? 0;
+  const activityTotal = (await sql`SELECT count(*)::int AS n FROM activity_log`)[0]?.n ?? 0;
+
+  const actors = await sql`
+    SELECT DISTINCT actor_name FROM (
+      SELECT actor_name FROM activity_log
+      UNION
+      SELECT actor_name FROM stock_movements
+    ) t WHERE actor_name <> '' ORDER BY actor_name`;
 
   const tabs = [
-    { key: 'stok', label: 'Perubahan Stok', href: '/riwayat?tab=stok', count: movements.length },
-    { key: 'aktivitas', label: 'Log Aktivitas', href: '/riwayat?tab=aktivitas', count: activity.length },
+    { key: 'stok', label: 'Perubahan Stok', href: queryUrl({ tab: 'stok', group: '' }), count: Number(movementTotal) },
+    { key: 'aktivitas', label: 'Log Aktivitas', href: queryUrl({ tab: 'aktivitas', kind: '' }), count: Number(activityTotal) },
   ];
 
   return (
     <>
       <PageHeader
         title="Riwayat Perubahan"
-        subtitle="Catatan siapa mengubah apa dan kapan - 100 aktivitas terakhir."
+        subtitle="Catatan siapa mengubah apa dan kapan - gunakan filter untuk audit, maksimal 100 baris terbaru ditampilkan."
       />
 
       <div className="flex flex-wrap gap-2 mb-4" role="tablist" aria-label="Jenis riwayat">
@@ -71,10 +135,66 @@ export default async function RiwayatPage({ searchParams }: { searchParams: Prom
         ))}
       </div>
 
+      <form method="get" action="/riwayat" className="mb-4 rounded-xl bg-white border border-slate-200 p-4 flex flex-wrap items-end gap-3">
+        <input type="hidden" name="tab" value={tab} />
+        <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
+          Dari tanggal
+          <input type="date" name="from" defaultValue={from} className={filterInput} />
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
+          Sampai tanggal
+          <input type="date" name="to" defaultValue={to} className={filterInput} />
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
+          Aktor
+          <select name="actor" defaultValue={actor} className={`${filterInput} min-w-[150px]`}>
+            <option value="">Semua aktor</option>
+            {actors.map((a) => <option key={a.actor_name as string} value={a.actor_name as string}>{a.actor_name as string}</option>)}
+          </select>
+        </label>
+        {tab === 'aktivitas' ? (
+          <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
+            Kelompok aksi
+            <select name="group" defaultValue={groupKey} className={`${filterInput} min-w-[150px]`}>
+              <option value="">Semua aksi</option>
+              {Object.entries(ACTION_GROUPS).map(([k, g]) => <option key={k} value={k}>{g.label}</option>)}
+            </select>
+          </label>
+        ) : (
+          <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
+            Jenis perubahan
+            <select name="kind" defaultValue={kind} className={`${filterInput} min-w-[150px]`}>
+              <option value="">Semua jenis</option>
+              {Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+            </select>
+          </label>
+        )}
+        <label className="flex flex-col gap-1 text-xs font-medium text-slate-600 flex-1 min-w-[180px]">
+          Cari
+          <input
+            type="search" name="q" defaultValue={q}
+            placeholder={tab === 'aktivitas' ? 'Cari detail aktivitas...' : 'Cari barang atau catatan...'}
+            className={filterInput}
+          />
+        </label>
+        <button type="submit" className="h-11 px-4 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium cursor-pointer transition-colors">
+          Terapkan
+        </button>
+        {hasFilter && (
+          <a href={`/riwayat?tab=${tab}`} className="inline-flex items-center h-11 px-4 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors">
+            Reset
+          </a>
+        )}
+      </form>
+
       {tab === 'stok' ? (
-        <Card title="Perubahan Stok" subtitle="Masuk, keluar, return, penjualan, edit, dan hapus transaksi">
+        <Card title="Perubahan Stok" subtitle={`Menampilkan ${movements.length} dari ${Number(movementTotal)} baris (100 terbaru)`}>
           {movements.length === 0 ? (
-            <EmptyState icon={<History className="w-6 h-6" aria-hidden />} title="Belum ada perubahan stok" />
+            <EmptyState
+              icon={<History className="w-6 h-6" aria-hidden />}
+              title={hasFilter ? 'Tidak ada data yang cocok' : 'Belum ada perubahan stok'}
+              text={hasFilter ? 'Coba ubah atau reset filter.' : undefined}
+            />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm min-w-[760px]">
@@ -114,9 +234,13 @@ export default async function RiwayatPage({ searchParams }: { searchParams: Prom
           )}
         </Card>
       ) : (
-        <Card title="Log Aktivitas" subtitle="Semua aksi penting yang dilakukan owner dan karyawan">
+        <Card title="Log Aktivitas" subtitle={`Menampilkan ${activity.length} dari ${Number(activityTotal)} baris (100 terbaru)`}>
           {activity.length === 0 ? (
-            <EmptyState icon={<Activity className="w-6 h-6" aria-hidden />} title="Belum ada aktivitas" />
+            <EmptyState
+              icon={<Activity className="w-6 h-6" aria-hidden />}
+              title={hasFilter ? 'Tidak ada data yang cocok' : 'Belum ada aktivitas'}
+              text={hasFilter ? 'Coba ubah atau reset filter.' : undefined}
+            />
           ) : (
             <ul className="divide-y divide-slate-100">
               {activity.map((a) => (
