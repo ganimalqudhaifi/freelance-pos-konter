@@ -13,9 +13,9 @@ export default async function StokPage() {
   const products = await sql`
     SELECT id, name, category, provider,
            cost_price::bigint AS cost_price, sell_price::bigint AS sell_price,
-           stock, min_stock, active
+           stock, min_stock
     FROM products
-    ORDER BY active DESC, category ASC, name ASC`;
+    ORDER BY category ASC, name ASC`;
   const pulsa = isOwner ? await getPulsaSettings() : null;
 
   return (
@@ -30,7 +30,7 @@ export default async function StokPage() {
         products={products.map((p) => ({
           id: p.id as number, name: p.name as string, category: p.category as string, provider: p.provider as string,
           cost_price: isOwner ? Number(p.cost_price) : 0, sell_price: Number(p.sell_price),
-          stock: p.stock as number, min_stock: p.min_stock as number, active: p.active as boolean,
+          stock: p.stock as number, min_stock: p.min_stock as number,
         }))}
       />
     </>

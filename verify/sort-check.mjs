@@ -3,13 +3,13 @@
 import { sortProducts, sortSales, nextSort, marginPercent, stockStatusLabel, saleProfit } from '../lib/pos-rules.ts';
 
 const PRODUCTS = Object.freeze([
-  { id: 1, name: 'Telkomsel 10 GB', category: 'VOCER', active: true, stock: 5, min_stock: 3, cost_price: 44000, sell_price: 51000 },
-  { id: 2, name: 'Indosat 5 GB', category: 'VOCER', active: true, stock: 2, min_stock: 3, cost_price: 30000, sell_price: 35000 },
-  { id: 3, name: 'XL 3 GB', category: 'AKSESORIS', active: false, stock: 0, min_stock: 1, cost_price: 5000, sell_price: 0 },
-  { id: 4, name: 'Kabel USB', category: 'AKSESORIS', active: true, stock: 0, min_stock: 1, cost_price: 8000, sell_price: 12000 },
-  { id: 5, name: 'Smart 1 GB', category: 'VOCER', active: true, stock: 3, min_stock: 3, cost_price: 20000, sell_price: 25000 },
-  { id: 6, name: 'AXIS 15 GB', category: 'VOUCHER', active: true, stock: 4, min_stock: 3, cost_price: 1000, sell_price: 2000 },
-  { id: 7, name: 'AXIS 5 GB', category: 'VOUCHER', active: true, stock: 1, min_stock: 3, cost_price: 1000, sell_price: 2000 },
+  { id: 1, name: 'Telkomsel 10 GB', category: 'VOCER', stock: 5, min_stock: 3, cost_price: 44000, sell_price: 51000 },
+  { id: 2, name: 'Indosat 5 GB', category: 'VOCER', stock: 2, min_stock: 3, cost_price: 30000, sell_price: 35000 },
+  { id: 3, name: 'XL 3 GB', category: 'AKSESORIS', stock: 0, min_stock: 1, cost_price: 5000, sell_price: 0 },
+  { id: 4, name: 'Kabel USB', category: 'AKSESORIS', stock: 0, min_stock: 1, cost_price: 8000, sell_price: 12000 },
+  { id: 5, name: 'Smart 1 GB', category: 'VOCER', stock: 3, min_stock: 3, cost_price: 20000, sell_price: 25000 },
+  { id: 6, name: 'AXIS 15 GB', category: 'VOUCHER', stock: 4, min_stock: 3, cost_price: 1000, sell_price: 2000 },
+  { id: 7, name: 'AXIS 5 GB', category: 'VOUCHER', stock: 1, min_stock: 3, cost_price: 1000, sell_price: 2000 },
 ]);
 const SALES = Object.freeze([
   { id: 11, product_name: 'Indosat 5 GB', qty: 2, unit_cost: 30000, unit_price: 35000, total: 70000, created_at: '2027-01-01T03:00:00.000Z' },
@@ -24,7 +24,7 @@ const SALE_KEYS = ['created_at', 'product_name', 'qty', 'unit_price', 'total', '
 const collator = new Intl.Collator('id', { sensitivity: 'base', numeric: true });
 const cmpText = (a, b) => collator.compare(a, b);
 
-const specStatus = (p) => (!p.active ? 3 : p.stock <= p.min_stock ? (p.stock === 0 ? 0 : 1) : 2);
+const specStatus = (p) => (p.stock <= 0 ? 0 : p.stock <= p.min_stock ? 1 : 2);
 const specMargin = (p) => (p.sell_price > 0 ? ((p.sell_price - p.cost_price) / p.sell_price) * 100 : 0);
 const specProductValue = (p, key) => {
   if (key === 'name') return p.name;
@@ -121,7 +121,7 @@ const model = {
     },
     {
       name: 'product-helpers-match-spec',
-      holds: () => PRODUCTS.every((p) => stockStatusLabel(p) === ['Habis', 'Menipis', 'Aktif', 'Nonaktif'][specStatus(p)]
+      holds: () => PRODUCTS.every((p) => stockStatusLabel(p) === ['Habis', 'Menipis', 'Aktif'][specStatus(p)]
         && Math.abs(marginPercent(p.cost_price, p.sell_price) - specMargin(p)) < 1e-9)
         || 'status label or margin percent differs from spec',
     },

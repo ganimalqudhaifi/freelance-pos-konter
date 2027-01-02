@@ -120,16 +120,6 @@ export async function upsertProductAction(formData: FormData): Promise<Result> {
   } catch (e) { return fail(e); }
 }
 
-export async function toggleProductActiveAction(id: number, active: boolean): Promise<Result> {
-  try {
-    const u = await requireOwner();
-    const rows = await sql`UPDATE products SET active=${active}, updated_at=now() WHERE id=${id} RETURNING name`;
-    if (rows[0]) await logActivity(u, active ? 'aktifkan_barang' : 'nonaktifkan_barang', rows[0].name as string);
-    refresh();
-    return { ok: true };
-  } catch (e) { return fail(e); }
-}
-
 export async function deleteProductAction(id: number): Promise<Result> {
   try {
     const u = await requireOwner();
@@ -184,8 +174,8 @@ export async function createSaleAction(formData: FormData): Promise<Result> {
       if (!pulsa) return { ok: false, error: 'Saldo pulsa tidak cukup.' };
       const rows = await sql`
         WITH upd AS (
-          UPDATE pulsa_settings SET saldo = saldo - ${pulsa.modal}::bigint, updated_at = now()
-          WHERE id = 1 AND saldo >= ${pulsa.modal}::bigint
+          UPDATE pulsa_settings SET saldo = saldo - ${price}::bigint, updated_at = now()
+          WHERE id = 1 AND saldo >= ${price}::bigint
           RETURNING saldo::bigint AS saldo_after
         ), ins AS (
           INSERT INTO sales (product_id, product_name, qty, unit_cost, unit_price, total, note, created_by, created_by_name, is_pulsa)
@@ -205,8 +195,8 @@ export async function createSaleAction(formData: FormData): Promise<Result> {
     if (!productId) return { ok: false, error: 'Pilih barang dulu.' };
     if (qty === null) return { ok: false, error: 'Jumlah harus lebih dari 0.' };
 
-    const prod = (await sql`SELECT id, name, sell_price FROM products WHERE id=${productId} AND active=TRUE`)[0];
-    if (!prod) return { ok: false, error: 'Barang tidak ditemukan atau nonaktif.' };
+    const prod = (await sql`SELECT id, name, sell_price FROM products WHERE id=${productId}`)[0];
+    if (!prod) return { ok: false, error: 'Barang tidak ditemukan.' };
     const price = priceRaw !== null && String(priceRaw).trim() !== ''
       ? Math.max(0, Math.round(Number(priceRaw))) : Number(prod.sell_price);
     if (Number.isNaN(price)) return { ok: false, error: 'Harga jual tidak valid.' };
@@ -286,15 +276,15 @@ export async function deleteSaleAction(id: number): Promise<Result> {
       const rows = await sql`
         WITH del AS (
           DELETE FROM sales WHERE id = ${id} AND is_pulsa = TRUE
-          RETURNING id, product_name, unit_price, unit_cost
+          RETURNING id, product_name, unit_price
         ), upd AS (
-          UPDATE pulsa_settings SET saldo = saldo + (SELECT unit_cost FROM del), updated_at = now()
+          UPDATE pulsa_settings SET saldo = saldo + (SELECT unit_price FROM del), updated_at = now()
           WHERE id = 1 AND EXISTS (SELECT 1 FROM del)
           RETURNING saldo::bigint AS saldo_after
         )
-        SELECT del.id, del.product_name, del.unit_price, del.unit_cost, upd.saldo_after FROM del LEFT JOIN upd ON TRUE`;
+        SELECT del.id, del.product_name, del.unit_price, upd.saldo_after FROM del LEFT JOIN upd ON TRUE`;
       if (!rows[0]) return { ok: false, error: 'Transaksi tidak ditemukan.' };
-      await logActivity(u, 'hapus_transaksi', `#${id} ${rows[0].product_name} ${rupiah(Number(rows[0].unit_price))} dihapus, saldo pulsa dikembalikan ${rupiah(Number(rows[0].unit_cost))} (saldo ${rows[0].saldo_after != null ? rupiah(Number(rows[0].saldo_after)) : '-'})`);
+      await logActivity(u, 'hapus_transaksi', `#${id} ${rows[0].product_name} ${rupiah(Number(rows[0].unit_price))} dihapus, saldo pulsa dikembalikan ${rupiah(Number(rows[0].unit_price))} (saldo ${rows[0].saldo_after != null ? rupiah(Number(rows[0].saldo_after)) : '-'})`);
       refresh();
       return { ok: true, message: `Transaksi #${id} dihapus, saldo pulsa dikembalikan.` };
     }

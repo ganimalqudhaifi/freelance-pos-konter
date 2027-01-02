@@ -46,7 +46,7 @@ export default async function KasirPage({ searchParams }: { searchParams: Promis
 
   const products = await sql`
     SELECT id, name, category, sell_price::bigint AS sell_price, stock
-    FROM products WHERE active = TRUE ORDER BY category, name`;
+    FROM products ORDER BY category, name`;
 
   const sales = (await sql`
     SELECT id, product_id, product_name, qty, unit_cost::bigint AS unit_cost, unit_price::bigint AS unit_price,

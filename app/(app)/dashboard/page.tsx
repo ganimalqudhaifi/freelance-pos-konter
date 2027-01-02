@@ -24,7 +24,7 @@ export default async function DashboardPage() {
 
   const lowStock = await sql`
     SELECT id, name, stock, min_stock FROM products
-    WHERE active = TRUE AND stock <= min_stock ORDER BY stock ASC, name ASC LIMIT 6`;
+    WHERE stock <= min_stock ORDER BY stock ASC, name ASC LIMIT 6`;
 
   const recent = await sql`
     SELECT id, product_name, qty, unit_price, total, created_by_name, created_at
@@ -49,11 +49,12 @@ export default async function DashboardPage() {
     : [];
 
   const stockValue = isOwner
-    ? (await sql`SELECT coalesce(sum(cost_price * stock), 0)::bigint AS modal, coalesce(sum(sell_price * stock), 0)::bigint AS jual, coalesce(sum(stock), 0)::int AS units FROM products WHERE active = TRUE`)[0]
+    ? (await sql`SELECT coalesce(sum(cost_price * stock), 0)::bigint AS modal, coalesce(sum(sell_price * stock), 0)::bigint AS jual, coalesce(sum(stock), 0)::int AS units FROM products`)[0]
     : null;
 
-  const totalUnits = (await sql`SELECT coalesce(sum(stock), 0)::int AS units, count(*)::int AS items FROM products WHERE active = TRUE`)[0];
-  const lowCount = (await sql`SELECT count(*)::int AS n FROM products WHERE active = TRUE AND stock <= min_stock`)[0];
+  const totalUnits = (await sql`SELECT coalesce(sum(stock), 0)::int AS units, count(*)::int AS items FROM products`)[0];
+  const lowCount = (await sql`SELECT count(*)::int AS n FROM products WHERE stock > 0 AND stock <= min_stock`)[0];
+  const outCount = (await sql`SELECT count(*)::int AS n FROM products WHERE stock <= 0`)[0];
 
   const maxRev = Math.max(1, ...series.map((s) => Number(s.revenue)));
   const fmtShort = (n: number) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}jt` : n >= 1000 ? `${Math.round(n / 1000)}rb` : String(n);
@@ -111,10 +112,19 @@ export default async function DashboardPage() {
         <StatCard
           label="Stok Menipis"
           value={String(lowCount.n)}
-          sub={`${totalUnits.items} barang aktif, ${totalUnits.units} unit`}
+          sub={`${totalUnits.items} barang, ${totalUnits.units} unit`}
           tone={lowCount.n > 0 ? 'warn' : 'default'}
           icon={<AlertTriangle className="w-5 h-5" aria-hidden />}
         />
+        {isOwner && (
+          <StatCard
+            label="Stok Habis"
+            value={String(outCount.n)}
+            sub="Barang dengan stok 0"
+            tone={outCount.n > 0 ? 'warn' : 'default'}
+            icon={<Package className="w-5 h-5" aria-hidden />}
+          />
+        )}
       </div>
 
       {isOwner && stockValue && (
@@ -162,8 +172,8 @@ export default async function DashboardPage() {
         )}
 
         <Card
-          title="Stok Menipis"
-          subtitle="Barang aktif dengan stok di bawah atau sama dengan batas minimum"
+          title="Stok Perlu Perhatian"
+          subtitle="Barang dengan stok menipis atau habis"
           className={isOwner ? '' : 'xl:col-span-2'}
           actions={<Link href="/stok" className="text-sm font-medium text-red-700 hover:text-red-800 inline-flex items-center gap-1">Kelola stok <ArrowRight className="w-4 h-4" aria-hidden /></Link>}
         >

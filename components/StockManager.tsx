@@ -2,8 +2,8 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, PackagePlus, ArrowDownToLine, ArrowUpFromLine, RotateCcw, Pencil, Loader2, Power, AlertTriangle, Lock, Trash2, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
-import { upsertProductAction, toggleProductActiveAction, adjustStockAction, deleteProductAction, setPulsaSettingsAction } from '@/lib/actions';
+import { Search, PackagePlus, ArrowDownToLine, ArrowUpFromLine, RotateCcw, Pencil, Loader2, AlertTriangle, Lock, Trash2, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { upsertProductAction, adjustStockAction, deleteProductAction, setPulsaSettingsAction } from '@/lib/actions';
 import {
   filterProducts, qtyInput, priceInput, countOk, qtyOk, priceOk, nextStatus, StockStatus,
   sortProducts, nextSort, stockStatusLabel, marginPercent, parseSaldo, percentInput, percentOk,
@@ -14,7 +14,7 @@ import { Badge, Card, EmptyState } from './ui';
 
 type Product = {
   id: number; name: string; category: string; provider: string;
-  cost_price: number; sell_price: number; stock: number; min_stock: number; active: boolean;
+  cost_price: number; sell_price: number; stock: number; min_stock: number;
 };
 
 export type PulsaInfo = { saldo: number; labaPercent: number; updatedAt: string };
@@ -77,16 +77,16 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
 
   const stats = useMemo(() => ({
     total: products.length,
-    active: products.filter((p) => p.active).length,
-    low: products.filter((p) => p.active && p.stock <= p.min_stock).length,
-    inactive: products.filter((p) => !p.active).length,
+    active: products.filter((p) => p.stock > p.min_stock).length,
+    low: products.filter((p) => p.stock > 0 && p.stock <= p.min_stock).length,
+    out: products.filter((p) => p.stock <= 0).length,
   }), [products]);
 
   const cards: { key: StockStatus; label: string; short: string; value: number; warn?: boolean }[] = [
     { key: 'Semua', label: 'Total barang', short: 'Total', value: stats.total },
     { key: 'Aktif', label: 'Aktif dijual', short: 'Aktif', value: stats.active },
     { key: 'Menipis', label: 'Stok menipis', short: 'Tipis', value: stats.low, warn: stats.low > 0 },
-    { key: 'Nonaktif', label: 'Nonaktif', short: 'Mati', value: stats.inactive },
+    { key: 'Habis', label: 'Stok habis', short: 'Habis', value: stats.out, warn: stats.out > 0 },
   ];
 
   const filtered = useMemo(
@@ -164,13 +164,6 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
       const res = await upsertProductAction(fd);
       if (res.ok) { setEditProduct(null); router.refresh(); }
       else setEditMsg({ ok: false, text: res.error });
-    });
-  };
-
-  const toggleActive = (p: Product) => {
-    startTransition(async () => {
-      await toggleProductActiveAction(p.id, !p.active);
-      router.refresh();
     });
   };
 
@@ -304,7 +297,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
                 const label = stockStatusLabel(p);
                 const low = label === 'Menipis' || label === 'Habis';
                 return (
-                  <tr key={p.id} className={`hover:bg-slate-50 transition-colors ${p.active ? '' : 'opacity-55'}`}>
+                  <tr key={p.id} className="hover:bg-slate-50 transition-colors">
                     <td className="px-3 sm:px-2 py-3">
                       <p className="text-slate-900 font-medium">{p.name}</p>
                       {isOwner && <p className="text-xs text-slate-500 mt-0.5">Modal {rupiah(p.cost_price)} - margin {rupiah(p.sell_price - p.cost_price)}</p>}
@@ -319,7 +312,7 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
                     </td>
                     <td className="px-2 py-3">
                       <div className="flex items-center gap-1.5">
-                        {p.active ? <Badge tone={low ? 'amber' : 'green'}>{label}</Badge> : <Badge>Nonaktif</Badge>}
+                        <Badge tone={label === 'Habis' ? 'red' : label === 'Menipis' ? 'amber' : 'green'}>{label}</Badge>
                       </div>
                     </td>
                     <td className="px-2 py-3">
@@ -330,7 +323,6 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
                         {isOwner && (
                           <>
                             <button type="button" onClick={() => openEdit(p)} title="Edit barang" aria-label={`Edit ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><Pencil className="w-4 h-4" aria-hidden /></button>
-                            <button type="button" onClick={() => toggleActive(p)} disabled={pending} title={p.active ? 'Nonaktifkan' : 'Aktifkan'} aria-label={`${p.active ? 'Nonaktifkan' : 'Aktifkan'} ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer transition-colors disabled:opacity-50"><Power className="w-4 h-4" aria-hidden /></button>
                             <button type="button" onClick={() => { setDeleteTarget(p); setDeleteMsg(null); }} title="Hapus barang" aria-label={`Hapus ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-red-600 hover:bg-red-50 cursor-pointer transition-colors"><Trash2 className="w-4 h-4" aria-hidden /></button>
                           </>
                         )}
@@ -391,14 +383,14 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
           const label = stockStatusLabel(p);
           const low = label === 'Menipis' || label === 'Habis';
           return (
-            <li key={p.id} className={`rounded-xl bg-white border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] px-2 py-3 ${p.active ? '' : 'opacity-55'}`}>
+            <li key={p.id} className="rounded-xl bg-white border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] px-2 py-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-slate-900 break-words">{p.name}</p>
                   <p className="text-xs text-slate-500 mt-0.5 break-words">{p.category}</p>
                 </div>
                 <span className="shrink-0">
-                  {p.active ? <Badge tone={low ? 'amber' : 'green'}>{label}</Badge> : <Badge>Nonaktif</Badge>}
+                  <Badge tone={label === 'Habis' ? 'red' : label === 'Menipis' ? 'amber' : 'green'}>{label}</Badge>
                 </span>
               </div>
               <dl className="mt-2.5 grid grid-cols-2 gap-x-4">
@@ -420,14 +412,13 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
                 </p>
               )}
               <div className="mt-2.5 pt-2 border-t border-slate-100">
-                <div className="grid grid-cols-3 min-[360px]:grid-cols-6 max-w-[300px]">
+                <div className={`grid ${isOwner ? 'grid-cols-3 min-[360px]:grid-cols-5' : 'grid-cols-3'} max-w-[260px]`}>
                   <button type="button" onClick={() => openStock(p, 'in')} title="Tambah stok" aria-label={`Tambah stok ${p.name}`} className="h-11 grid place-items-center rounded-lg text-red-700 hover:bg-red-50 cursor-pointer transition-colors"><ArrowDownToLine className="w-[18px] h-[18px]" aria-hidden /></button>
                   <button type="button" onClick={() => openStock(p, 'out')} title="Kurangi stok" aria-label={`Kurangi stok ${p.name}`} className="h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><ArrowUpFromLine className="w-[18px] h-[18px]" aria-hidden /></button>
                   <button type="button" onClick={() => openStock(p, 'return')} title="Return" aria-label={`Return ${p.name}`} className="h-11 grid place-items-center rounded-lg text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"><RotateCcw className="w-[18px] h-[18px]" aria-hidden /></button>
                   {isOwner && (
                     <>
                       <button type="button" onClick={() => openEdit(p)} title="Edit barang" aria-label={`Edit ${p.name}`} className="h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><Pencil className="w-[18px] h-[18px]" aria-hidden /></button>
-                      <button type="button" onClick={() => toggleActive(p)} disabled={pending} title={p.active ? 'Nonaktifkan' : 'Aktifkan'} aria-label={`${p.active ? 'Nonaktifkan' : 'Aktifkan'} ${p.name}`} className="h-11 grid place-items-center rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer transition-colors disabled:opacity-50"><Power className="w-[18px] h-[18px]" aria-hidden /></button>
                       <button type="button" onClick={() => { setDeleteTarget(p); setDeleteMsg(null); }} title="Hapus barang" aria-label={`Hapus ${p.name}`} className="h-11 grid place-items-center rounded-lg text-red-600 hover:bg-red-50 cursor-pointer transition-colors"><Trash2 className="w-[18px] h-[18px]" aria-hidden /></button>
                     </>
                   )}
@@ -442,11 +433,11 @@ export default function StockManager({ products, isOwner, pulsa }: { products: P
       <Modal
         open={pulsaOpen} onClose={() => setPulsaOpen(false)}
         title="Atur pulsa / kuota"
-        subtitle="Laba dihitung persen dari harga jual. Saldo berkurang sesuai modal."
+        subtitle="Laba dihitung persen dari harga jual. Saldo berkurang sebesar harga jual."
       >
         {pulsa && (
           <form onSubmit={submitPulsa} noValidate className="space-y-4">
-            <Field label="Saldo pulsa (Rp)" hint="Rupiah bulat, 0 atau lebih. Berkurang sebesar modal saat penjualan pulsa.">
+            <Field label="Saldo pulsa (Rp)" hint="Rupiah bulat, 0 atau lebih. Berkurang sebesar harga jual saat penjualan pulsa.">
               <input
                 type="text" inputMode="numeric" value={pulsaSaldo}
                 onChange={(e) => setPulsaSaldo(priceInput(e.target.value))}

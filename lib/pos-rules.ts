@@ -1,13 +1,13 @@
-export type StockStatus = 'Semua' | 'Aktif' | 'Menipis' | 'Nonaktif';
+export type StockStatus = 'Semua' | 'Aktif' | 'Menipis' | 'Habis';
 
 export type StockProduct = {
-  name: string; category: string; active: boolean; stock: number; min_stock: number;
+  name: string; category: string; stock: number; min_stock: number;
 };
 
 export function matchesStatus(p: StockProduct, status: StockStatus): boolean {
-  if (status === 'Aktif') return p.active;
-  if (status === 'Nonaktif') return !p.active;
-  if (status === 'Menipis') return p.active && p.stock <= p.min_stock;
+  if (status === 'Aktif') return p.stock > p.min_stock;
+  if (status === 'Menipis') return p.stock > 0 && p.stock <= p.min_stock;
+  if (status === 'Habis') return p.stock <= 0;
   return true;
 }
 
@@ -77,13 +77,13 @@ export function marginPercent(cost: number, sell: number): number {
   return sell > 0 ? ((sell - cost) / sell) * 100 : 0;
 }
 
-export function stockStatusLabel(p: StockProduct): 'Habis' | 'Menipis' | 'Aktif' | 'Nonaktif' {
-  if (!p.active) return 'Nonaktif';
-  if (p.stock <= p.min_stock) return p.stock === 0 ? 'Habis' : 'Menipis';
+export function stockStatusLabel(p: StockProduct): 'Habis' | 'Menipis' | 'Aktif' {
+  if (p.stock <= 0) return 'Habis';
+  if (p.stock <= p.min_stock) return 'Menipis';
   return 'Aktif';
 }
 
-const STATUS_RANK: Record<string, number> = { Habis: 0, Menipis: 1, Aktif: 2, Nonaktif: 3 };
+const STATUS_RANK: Record<string, number> = { Habis: 0, Menipis: 1, Aktif: 2 };
 
 export function sortProducts<T extends SortableProduct>(products: T[], sort: SortState<ProductSortKey>): T[] {
   const key = sort.key;
@@ -155,8 +155,9 @@ export function pulsaMath(hargaJual: number, labaPercent: number): PulsaMath {
 
 export function pulsaSale(saldo: number, hargaJual: number, labaPercent: number): (PulsaMath & { saldoAfter: number }) | null {
   const { laba, modal } = pulsaMath(hargaJual, labaPercent);
-  if (!Number.isFinite(saldo) || saldo < 0 || modal > saldo) return null;
-  return { laba, modal, saldoAfter: saldo - modal };
+  const price = Math.max(0, Math.round(hargaJual));
+  if (!Number.isFinite(saldo) || saldo < 0 || !Number.isFinite(price) || price > saldo) return null;
+  return { laba, modal, saldoAfter: saldo - price };
 }
 
 export function percentInput(next: string): string {

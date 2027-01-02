@@ -3,23 +3,23 @@
 import { filterProducts, matchesStatus, qtyInput, priceInput, qtyOk, priceOk, nextStatus, parseQty } from '../lib/pos-rules.ts';
 
 const PRODUCTS = [
-  { id: 1, name: 'Telkomsel 10 GB', category: 'VOCER', active: true, stock: 5, min_stock: 3 },
-  { id: 2, name: 'Indosat 5 GB', category: 'VOCER', active: true, stock: 2, min_stock: 3 },
-  { id: 3, name: 'XL 3 GB', category: 'VOCER', active: false, stock: 9, min_stock: 3 },
-  { id: 4, name: 'Kabel USB', category: 'AKSESORIS', active: true, stock: 0, min_stock: 1 },
-  { id: 5, name: 'Smart 1 GB', category: 'VOCER', active: true, stock: 3, min_stock: 3 },
-  { id: 6, name: 'XL 9 GB', category: 'AKSESORIS', active: false, stock: 0, min_stock: 1 },
+  { id: 1, name: 'Telkomsel 10 GB', category: 'VOCER', stock: 5, min_stock: 3 },
+  { id: 2, name: 'Indosat 5 GB', category: 'VOCER', stock: 2, min_stock: 3 },
+  { id: 3, name: 'XL 3 GB', category: 'VOCER', stock: 9, min_stock: 3 },
+  { id: 4, name: 'Kabel USB', category: 'AKSESORIS', stock: 0, min_stock: 1 },
+  { id: 5, name: 'Smart 1 GB', category: 'VOCER', stock: 3, min_stock: 3 },
+  { id: 6, name: 'XL 9 GB', category: 'AKSESORIS', stock: 0, min_stock: 1 },
 ];
-const STATUSES = ['Semua', 'Aktif', 'Menipis', 'Nonaktif'];
+const STATUSES = ['Semua', 'Aktif', 'Menipis', 'Habis'];
 const CATEGORIES = ['Semua', 'VOCER', 'AKSESORIS'];
 
 // Independent specs written here so a defect in lib/pos-rules.ts cannot satisfy its own promise.
 const specMatch = (p, s) => {
   if (s.category !== 'Semua' && p.category !== s.category) return false;
   if (s.status === 'Semua') { /* all */ }
-  else if (s.status === 'Aktif') { if (!p.active) return false; }
-  else if (s.status === 'Nonaktif') { if (p.active) return false; }
-  else if (s.status === 'Menipis') { if (!(p.active && p.stock <= p.min_stock)) return false; }
+  else if (s.status === 'Aktif') { if (!(p.stock > p.min_stock)) return false; }
+  else if (s.status === 'Habis') { if (!(p.stock <= 0)) return false; }
+  else if (s.status === 'Menipis') { if (!(p.stock > 0 && p.stock <= p.min_stock)) return false; }
   else return false;
   const q = s.query.trim().toLowerCase();
   if (q !== '' && !(p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q))) return false;
@@ -36,7 +36,7 @@ const withFilter = (s) => ({ ...s, visible: filterProducts(PRODUCTS, { query: s.
 const model = {
   name: 'POS stock filter, qty/price input and submit gates',
   assumptions: [
-    'six fixed products represent the stock list (includes stock == min_stock and inactive low-stock rows); database rows, React rendering, network and concurrent users are left out',
+    'six fixed products represent the stock list (includes stock == min_stock, stock == 0 and stock above the minimum); database rows, React rendering, network and concurrent users are left out',
     'filter, status toggle, qty/price gates and server qty parse are compared against independent specs written in this checker',
     'server SQL (stock never negative, atomic decrement) is outside this model',
     'liveness assumes the owner can reset a submitted form and does so',

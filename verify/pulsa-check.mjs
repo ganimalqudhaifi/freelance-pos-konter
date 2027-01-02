@@ -16,6 +16,7 @@ const SALE_CASES = [
   [NaN, 500, 100], [Infinity, 500, 100], [-Infinity, 500, 100], [null, 500, 100], [-1, 500, 100],
   [-1000000, 500, 0], [-1000000, 500, 10], [-1, 999999999999, 0],
   [0, 500, 100], [0, 500, 0], [4500, 5000, 10], [4499, 5000, 10], [995500, 5000, 10], [500, 500, 100], [100, 10000, 10],
+  [5000, 5000, 10], [1000000, 100000, 10],
 ];
 // Raw values that only parsePercent receives, including non-strings and odd shapes the UI can never send.
 const PCT_RAW_CASES = [null, undefined, 0, 10, 100, 500, 1e21, '1e2', '+5', ' 10 ', '10.', '.5', '5,25', '5.255', '000', '099.99', '100.00', '100.01', '-0'];
@@ -46,10 +47,11 @@ const specPulsaMath = (hargaJual, labaPercent) => {
   const laba = Number((price * pctHundredths + 5000n) / 10000n);
   return { laba, modal: Number(price) - laba };
 };
-const specSale = (saldo, price, pct) => {
-  const m = specPulsaMath(price, pct);
-  if (!Number.isFinite(saldo) || saldo < 0 || m.modal > saldo) return null;
-  return { ...m, saldoAfter: saldo - m.modal };
+const specSale = (saldo, priceInput, pct) => {
+  const m = specPulsaMath(priceInput, pct);
+  const price = Number.isFinite(priceInput) ? Math.max(0, Math.round(priceInput)) : NaN;
+  if (!Number.isFinite(saldo) || saldo < 0 || !Number.isFinite(price) || price > saldo) return null;
+  return { ...m, saldoAfter: saldo - price };
 };
 const sameSale = (a, b) => (a === null
   ? b === null
@@ -59,7 +61,7 @@ const model = {
   name: 'POS pulsa settings parsing and saldo money math',
   assumptions: [
     'the saldo account is modelled with one stored pulsa sale at a time; multiple concurrent sales and the Neon SQL update/delete statements are outside this model and are checked end-to-end against the live database',
-    'delete restore models the SQL saldo = saldo + unit_cost in lib/actions.ts; the model checks that refunding the stored modal returns to a non-negative balance',
+    'delete restore models the SQL saldo = saldo + unit_price in lib/actions.ts; the model checks that refunding the stored selling price returns to a non-negative balance',
     'pulsa prices are whole rupiah > 0 (enforced by parseSaldo and the UI); pulsaMath itself is also checked directly on clamped and fractional inputs',
   ],
   refuses: 'throw',
@@ -90,7 +92,7 @@ const model = {
     },
     {
       name: 'sellPulsa',
-      leavesOut: 'a price above the largest tried has no finite ceiling in the pure rule: at 100% laba the modal is 0, so any whole rupiah above 0 is accepted. The owner sets laba 0..100 and the UI/server still require saldo >= modal',
+      leavesOut: 'a price above the largest tried has no finite ceiling in the pure rule; the UI/server still require saldo >= harga jual',
       params: () => PRICES,
       pre: (s, p) => s.sale === null && typeof p === 'number' && Number.isInteger(p) && p > 0 && specSale(s.saldo, p, s.pct) !== null,
       apply: (s, p) => {
@@ -101,11 +103,11 @@ const model = {
         return { ...s, saldo: result.saldoAfter, sale: { price: p, laba: result.laba, modal: result.modal } };
       },
       post: [
-        (b, a, p) => a.saldo === specSale(b.saldo, p, b.pct).saldoAfter || 'saldo after sale must be saldo minus modal',
+        (b, a, p) => a.saldo === specSale(b.saldo, p, b.pct).saldoAfter || 'saldo after sale must be saldo minus selling price',
         (b, a, p) => a.sale.price === p || 'stored sale price must equal the typed price',
         (b, a, p) => a.sale.laba === specSale(b.saldo, p, b.pct).laba || 'sale laba must be rounded percent of price',
         (b, a, p) => a.sale.modal === specSale(b.saldo, p, b.pct).modal || 'sale modal must be price minus laba',
-        (b, a) => a.sale.modal <= b.saldo || 'sale modal must not exceed the previous saldo',
+        (b, a) => a.sale.price <= b.saldo || 'sale price must not exceed the previous saldo',
       ],
     },
     {
@@ -114,11 +116,11 @@ const model = {
       pre: (s) => s.sale !== null,
       apply: (s) => {
         if (!s.sale) throw new Error('no open sale');
-        return { ...s, saldo: s.saldo + s.sale.modal, sale: null };
+        return { ...s, saldo: s.saldo + s.sale.price, sale: null };
       },
       post: [
         (b, a) => a.sale === null || 'delete must clear the stored sale',
-        (b, a) => a.saldo === b.saldo + b.sale.modal || 'delete must restore the stored modal exactly',
+        (b, a) => a.saldo === b.saldo + b.sale.price || 'delete must restore the stored selling price exactly',
       ],
     },
     {
@@ -202,20 +204,24 @@ const model = {
         const a = pulsaMath(12345, 10);
         const b = pulsaMath(500, 100);
         const c = pulsaSale(1000000, 10000, 10);
-        const d = pulsaSale(0, 500, 100);
+        const d = pulsaSale(500, 500, 100);
         const e = pulsaMath(1500, 2.3);
         const f = pulsaMath(5000, 2.01);
         const g = pulsaMath(25000, 1.15);
         const h = pulsaMath(1500, 33.3);
+        const i = pulsaSale(1000000, 100000, 10);
+        const j = pulsaSale(90000, 100000, 10);
         return (a.laba === 1235 && a.modal === 11110
           && b.laba === 500 && b.modal === 0
-          && c && c.laba === 1000 && c.modal === 9000 && c.saldoAfter === 991000
+          && c && c.laba === 1000 && c.modal === 9000 && c.saldoAfter === 990000
           && d && d.modal === 0 && d.saldoAfter === 0
           && e.laba === 35 && e.modal === 1465
           && f.laba === 101 && f.modal === 4899
           && g.laba === 288 && g.modal === 24712
-          && h.laba === 500 && h.modal === 1000)
-          || 'hand money cases disagree: integer and fractional percent rounds, 1,000,000 at 10% selling 10,000';
+          && h.laba === 500 && h.modal === 1000
+          && i && i.laba === 10000 && i.modal === 90000 && i.saldoAfter === 900000
+          && j === null)
+          || 'hand money cases disagree: integer and fractional percent rounds, saldo minus full selling price, 1,000,000 at 10% selling 100,000 leaves 900,000';
       },
     },
   ],

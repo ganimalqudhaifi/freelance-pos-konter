@@ -7,21 +7,21 @@ const assert = (cond, msg) => { if (!cond) { console.error('FAIL ' + msg); proce
 
 // status filters and combination with search/category
 const products = [
-  { id: 1, name: 'Telkomsel 10 GB', category: 'VOCER', active: true, stock: 5, min_stock: 3 },
-  { id: 2, name: 'Indosat 5 GB', category: 'VOCER', active: true, stock: 2, min_stock: 3 },
-  { id: 3, name: 'XL 3 GB', category: 'VOCER', active: false, stock: 9, min_stock: 3 },
-  { id: 4, name: 'Kabel USB', category: 'AKSESORIS', active: true, stock: 0, min_stock: 1 },
+  { id: 1, name: 'Telkomsel 10 GB', category: 'VOCER', stock: 5, min_stock: 3 },
+  { id: 2, name: 'Indosat 5 GB', category: 'VOCER', stock: 2, min_stock: 3 },
+  { id: 3, name: 'XL 3 GB', category: 'VOCER', stock: 9, min_stock: 3 },
+  { id: 4, name: 'Kabel USB', category: 'AKSESORIS', stock: 0, min_stock: 1 },
 ];
 const ids = (list) => list.map((p) => p.id).join(',');
 const run = (opts) => filterProducts(products, { query: '', category: 'Semua', status: 'Semua', ...opts });
 assert(ids(run({})) === '1,2,3,4', 'Semua shows all');
-assert(ids(run({ status: 'Aktif' })) === '1,2,4', 'Aktif shows active rows');
-assert(ids(run({ status: 'Nonaktif' })) === '3', 'Nonaktif shows inactive rows');
-assert(ids(run({ status: 'Menipis' })) === '2,4', 'Menipis shows active low stock rows only');
-assert(ids(run({ status: 'Menipis', query: 'kabel' })) === '4', 'search combines with status');
-assert(ids(run({ status: 'Aktif', category: 'VOCER' })) === '1,2', 'category combines with status');
-assert(ids(run({ status: 'Nonaktif', category: 'AKSESORIS' })) === '', 'non-matching combo is empty');
-assert(ids(run({ status: 'Menipis', query: 'xl' })) === '', 'inactive low item is not Menipis');
+assert(ids(run({ status: 'Aktif' })) === '1,3', 'Aktif shows stock above minimum');
+assert(ids(run({ status: 'Menipis' })) === '2', 'Menipis shows low stock above zero');
+assert(ids(run({ status: 'Habis' })) === '4', 'Habis shows zero stock');
+assert(ids(run({ status: 'Habis', query: 'kabel' })) === '4', 'search combines with status');
+assert(ids(run({ status: 'Aktif', category: 'VOCER' })) === '1,3', 'category combines with status');
+assert(ids(run({ status: 'Menipis', category: 'AKSESORIS' })) === '', 'non-matching combo is empty');
+assert(ids(run({ status: 'Menipis', query: 'kabel' })) === '', 'zero-stock item is Habis, not Menipis');
 
 // qty input accepts typed text, including clearing and first digit 2
 assert(qtyInput('') === '', 'clearing qty keeps empty');
