@@ -4,6 +4,11 @@ import { useActionState, useState } from 'react';
 import { loginAction } from '@/lib/actions';
 import { Loader2, LockKeyhole, Mail, Store } from 'lucide-react';
 
+const DEMO = [
+  { role: 'Owner', email: 'owner@konter.test', password: 'owner123', desc: 'Akses penuh: stok, transaksi, modal, laba, izin karyawan' },
+  { role: 'Karyawan', email: 'karyawan@konter.test', password: 'karyawan123', desc: 'Catat transaksi dan ubah stok masuk, keluar, return' },
+];
+
 export default function LoginForm() {
   const [state, action, pending] = useActionState(loginAction, null);
   const [email, setEmail] = useState('');
@@ -91,6 +96,26 @@ export default function LoginForm() {
               {pending ? 'Memeriksa...' : 'Masuk'}
             </button>
           </form>
+
+          <div className="mt-8 pt-6 border-t border-slate-200">
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500 mb-3">Akun demo</p>
+            <div className="space-y-2.5">
+              {DEMO.map((d) => (
+                <button
+                  key={d.role} type="button"
+                  onClick={() => { setEmail(d.email); setPassword(d.password); }}
+                  className="w-full text-left rounded-lg border border-slate-200 bg-white hover:border-red-400 hover:bg-red-50/50 px-4 py-3 cursor-pointer transition-colors"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-slate-900">{d.role}</span>
+                    <span className="text-xs font-medium text-red-700 bg-red-100 rounded-full px-2 py-0.5">Isi otomatis</span>
+                  </div>
+                  <p className="text-xs text-slate-600 mt-0.5 font-mono break-all">{d.email} / {d.password}</p>
+                  <p className="text-xs text-slate-500 mt-1">{d.desc}</p>
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
     </div>

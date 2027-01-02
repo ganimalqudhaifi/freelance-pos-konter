@@ -15,9 +15,14 @@ Buka http://localhost:3000. Salin `.env.example` ke `.env.local` lalu isi `DATAB
 
 `npm test` menjalankan pemeriksaan aturan filter, input jumlah/harga, sorting, dan perhitungan pulsa (`verify/pos-rules-check.mjs`, `verify/filter-qty-check.mjs`, `verify/sort-check.mjs`, `verify/pulsa-check.mjs`).
 
-## Akun
+## Akun demo
 
-Akun Owner dan Karyawan dibuat lewat `npm run seed` (atau langsung di tabel `users`). Password tidak ditampilkan di halaman login maupun di README ini; minta kredensial ke pemilik database. Untuk mengganti password akun, update kolom `password_hash` dengan hash bcrypt baru.
+| Peran | Email | Password |
+|---|---|---|
+| Owner | `owner@konter.test` | `owner123` |
+| Karyawan | `karyawan@konter.test` | `karyawan123` |
+
+Di halaman login ada tombol **Isi otomatis** untuk kedua akun. Akun dibuat lewat `npm run seed`. Untuk mengganti password akun, update kolom `password_hash` dengan hash bcrypt baru.
 
 ## Fitur
 
