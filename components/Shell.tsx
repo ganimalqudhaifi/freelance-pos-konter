@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutDashboard, ReceiptText, Package, BarChart3, Settings, History, LogOut, Menu, X, Store, ShieldCheck,
 } from 'lucide-react';
-import { logoutAction } from '@/lib/actions';
+import { logoutAction, pendingCorrectionCountAction } from '@/lib/actions';
 import type { SessionUser } from '@/lib/db';
 
 const NAV = [
@@ -18,10 +18,33 @@ const NAV = [
   { href: '/pengaturan', label: 'Pengaturan', icon: Settings, roles: ['owner'] },
 ] as const;
 
-export default function Shell({ user, children }: { user: SessionUser; children: React.ReactNode }) {
+export default function Shell({ user, children, pendingCorrections: initialPending = 0 }: { user: SessionUser; children: React.ReactNode; pendingCorrections?: number }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [pendingCorrections, setPendingCorrections] = useState(initialPending);
+  const lastPending = useRef(initialPending);
   const items = NAV.filter((n) => (n.roles as readonly string[]).includes(user.role));
+
+  useEffect(() => {
+    lastPending.current = initialPending;
+    setPendingCorrections(initialPending);
+  }, [initialPending]);
+
+  // Owner badge updates without a reload; refresh the page only when the count actually changed.
+  useEffect(() => {
+    if (user.role !== 'owner') return;
+    const timer = setInterval(() => {
+      pendingCorrectionCountAction().then((count) => {
+        if (count !== lastPending.current) {
+          lastPending.current = count;
+          setPendingCorrections(count);
+          router.refresh();
+        }
+      }).catch(() => {});
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [user.role, router]);
 
   const nav = (
     <nav className="flex-1 px-3 py-4 space-y-1" aria-label="Navigasi utama">
@@ -38,6 +61,14 @@ export default function Shell({ user, children }: { user: SessionUser; children:
           >
             <Icon className="w-5 h-5 shrink-0" aria-hidden />
             {n.label}
+            {n.href === '/kasir' && pendingCorrections > 0 && (
+              <span
+                aria-label={`${pendingCorrections} permintaan koreksi menunggu`}
+                className="ml-auto min-w-5 h-5 px-1.5 grid place-items-center rounded-full bg-amber-400 text-amber-950 text-xs font-semibold tabular"
+              >
+                {pendingCorrections}
+              </span>
+            )}
           </Link>
         );
       })}

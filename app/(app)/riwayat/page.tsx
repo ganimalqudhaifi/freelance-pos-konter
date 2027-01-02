@@ -18,7 +18,7 @@ const KIND: Record<string, { label: string; tone: 'slate' | 'green' | 'amber' | 
 
 const ACTION: Record<string, string> = {
   catat_penjualan: 'Catat penjualan', edit_transaksi: 'Edit transaksi', hapus_transaksi: 'Hapus transaksi',
-  minta_koreksi: 'Minta koreksi', koreksi_selesai: 'Koreksi selesai', tambah_barang: 'Tambah barang',
+  minta_koreksi: 'Minta koreksi', setujui_koreksi: 'Setujui koreksi', tolak_koreksi: 'Tolak koreksi', tambah_barang: 'Tambah barang',
   edit_barang: 'Edit barang', hapus_barang: 'Hapus barang', aktifkan_barang: 'Aktifkan barang',
   nonaktifkan_barang: 'Nonaktifkan barang', ubah_stok: 'Ubah stok', ubah_izin: 'Ubah izin edit',
   ubah_pulsa: 'Ubah pulsa',

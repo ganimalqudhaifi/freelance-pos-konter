@@ -45,7 +45,7 @@ export default function SettingsClient({ allowEdit, staff }: { allowEdit: boolea
                 <p className="text-xs text-slate-600 mt-1 leading-relaxed">
                   {enabled
                     ? 'Semua karyawan bisa mengedit jumlah, harga, dan catatan transaksi. Setiap edit tercatat di riwayat.'
-                    : 'Karyawan bisa mencatat transaksi baru, melihat daftar transaksi, dan menandai transaksi salah dengan Minta koreksi. Hanya owner yang bisa mengedit dan menghapus.'}
+                    : 'Karyawan bisa mencatat transaksi baru, melihat daftar transaksi, dan mengajukan Minta koreksi (usulan perubahan yang tinggal disetujui owner). Hanya owner yang bisa mengedit dan menghapus.'}
                 </p>
               </div>
             </div>

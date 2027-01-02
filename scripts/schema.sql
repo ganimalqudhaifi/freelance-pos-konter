@@ -54,6 +54,10 @@ CREATE TABLE IF NOT EXISTS sales (
   edited_by integer REFERENCES users(id),
   edited_by_name text,
   correction_note text,
+  correction_qty integer,
+  correction_unit_price bigint,
+  correction_sale_date date,
+  correction_new_note text,
   correction_requested_by_name text,
   correction_requested_at timestamptz,
   is_pulsa boolean DEFAULT false NOT NULL

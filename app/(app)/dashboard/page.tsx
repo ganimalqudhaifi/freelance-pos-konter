@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import {
-  Wallet, TrendingUp, ReceiptText, Package, AlertTriangle, ArrowRight, ShieldCheck, ShieldOff, Boxes,
+  Wallet, TrendingUp, ReceiptText, Package, AlertTriangle, ArrowRight, ShieldCheck, ShieldOff, Boxes, Flag,
 } from 'lucide-react';
-import { sql, currentUser, allowEmployeeEditSales, rupiah } from '@/lib/db';
+import { sql, currentUser, allowEmployeeEditSales, pendingCorrectionCount, rupiah } from '@/lib/db';
 import { PageHeader, StatCard, Card, EmptyState, Badge } from '@/components/ui';
 
 export const dynamic = 'force-dynamic';
@@ -14,6 +14,7 @@ export default async function DashboardPage() {
   if (!user) return null;
   const isOwner = user.role === 'owner';
   const allowEdit = await allowEmployeeEditSales();
+  const pendingCorrections = isOwner ? await pendingCorrectionCount() : 0;
 
   const today = (await sql`
     SELECT count(*)::int AS count,
@@ -74,6 +75,17 @@ export default async function DashboardPage() {
           </Link>
         }
       />
+
+      {isOwner && pendingCorrections > 0 && (
+        <Link
+          href="/kasir"
+          className="mb-4 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 hover:bg-amber-100 transition-colors"
+        >
+          <Flag className="w-5 h-5 shrink-0 text-amber-600" aria-hidden />
+          <span><b className="font-semibold">{pendingCorrections}</b> permintaan koreksi menunggu persetujuan.</span>
+          <ArrowRight className="w-4 h-4 ml-auto shrink-0" aria-hidden />
+        </Link>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard

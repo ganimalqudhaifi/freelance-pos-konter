@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import {
   sql, requireUser, requireOwner, verifyLogin, createSession,
-  allowEmployeeEditSales, getPulsaSettings, logActivity, rupiah, SessionUser,
+  allowEmployeeEditSales, getPulsaSettings, logActivity, rupiah, pendingCorrectionCount, SessionUser,
 } from './db';
 import { parseQty, parseSaldo, parsePercent, parseSaleDate, pulsaSale } from './pos-rules';
 
@@ -208,47 +208,65 @@ async function canEditSales(user: SessionUser): Promise<boolean> {
   return allowEmployeeEditSales();
 }
 
+async function applySaleUpdate(
+  u: SessionUser, input: { id: number; qty: number; price: number; note: string; saleDate: string },
+) {
+  const { id, qty, price, note, saleDate } = input;
+  const sale = (await sql`
+    SELECT id, product_id, product_name, qty, unit_price, total, note, is_pulsa,
+           to_char((created_at AT TIME ZONE ${TZ})::date, 'YYYY-MM-DD') AS sale_date
+    FROM sales WHERE id=${id}`)[0];
+  if (!sale) return { ok: false as const, error: 'Transaksi tidak ditemukan.' };
+  if (sale.is_pulsa) return { ok: false as const, error: 'Transaksi pulsa tidak bisa diedit. Hapus lalu catat ulang agar saldo kembali.' };
+  if (!sale.product_id) return { ok: false as const, error: 'Barang sudah dihapus, transaksi ini tidak bisa diubah.' };
+  const delta = Number(sale.qty) - qty; // positive = stock returns to shelf
+  const rows = await sql`
+    WITH upd AS (
+      UPDATE products SET stock = stock + ${delta}, updated_at = now()
+      WHERE id = ${sale.product_id} AND stock + ${delta} >= 0
+      RETURNING id, name, stock AS stock_after
+    ), s AS (
+      UPDATE sales SET qty=${qty}, unit_price=${price}, total=${price * qty}, note=${note},
+        created_at=((${saleDate}::date + (created_at AT TIME ZONE ${TZ})::time) AT TIME ZONE ${TZ}),
+        edited_at=now(), edited_by=${u.id}, edited_by_name=${u.name},
+        correction_note=NULL, correction_qty=NULL, correction_unit_price=NULL, correction_sale_date=NULL,
+        correction_new_note=NULL, correction_requested_by_name=NULL, correction_requested_at=NULL
+      WHERE id=${id} AND EXISTS (SELECT 1 FROM upd)
+      RETURNING id
+    ), mv AS (
+      INSERT INTO stock_movements (product_id, product_name, kind, qty, stock_before, stock_after, note, actor_id, actor_name)
+      SELECT upd.id, upd.name, 'sale_edit', ${delta}, upd.stock_after - ${delta}, upd.stock_after, 'Edit transaksi #' || s.id, ${u.id}, ${u.name} FROM upd, s
+    )
+    SELECT s.id FROM s`;
+  if (!rows[0]) return { ok: false as const, error: 'Stok tidak cukup untuk perubahan jumlah ini.' };
+  return { ok: true as const, sale };
+}
+
+function parseSaleEditFields(formData: FormData):
+  | { ok: false; error: string }
+  | { ok: true; id: number; qty: number; price: number; note: string; saleDate: string } {
+  const id = Number(formData.get('id') || 0);
+  const qty = parseQty(formData.get('qty'));
+  const price = Math.max(0, Math.round(Number(formData.get('unit_price') || 0)));
+  const note = String(formData.get('note') || '').trim();
+  if (!id || qty === null) return { ok: false, error: 'Jumlah harus lebih dari 0.' };
+  const saleDate = parseSaleDate(formData.get('sale_date'), todayJakarta());
+  if (!saleDate) return { ok: false, error: 'Tanggal transaksi tidak valid atau berada di masa depan.' };
+  return { ok: true, id, qty, price, note, saleDate };
+}
+
 export async function updateSaleAction(formData: FormData): Promise<Result> {
   try {
     const u = await requireUser();
     if (!(await canEditSales(u))) {
       return { ok: false, error: 'Izin mengubah transaksi sedang dinonaktifkan oleh owner.' };
     }
-    const id = Number(formData.get('id') || 0);
-    const qty = parseQty(formData.get('qty'));
-    const price = Math.max(0, Math.round(Number(formData.get('unit_price') || 0)));
-    const note = String(formData.get('note') || '').trim();
-    if (!id || qty === null) return { ok: false, error: 'Jumlah harus lebih dari 0.' };
-    const today = todayJakarta();
-    const saleDate = parseSaleDate(formData.get('sale_date'), today);
-    if (!saleDate) return { ok: false, error: 'Tanggal transaksi tidak valid atau berada di masa depan.' };
-
-    const sale = (await sql`
-      SELECT id, product_id, product_name, qty, unit_price, total, note, is_pulsa,
-             to_char((created_at AT TIME ZONE ${TZ})::date, 'YYYY-MM-DD') AS sale_date
-      FROM sales WHERE id=${id}`)[0];
-    if (!sale) return { ok: false, error: 'Transaksi tidak ditemukan.' };
-    if (sale.is_pulsa) return { ok: false, error: 'Transaksi pulsa tidak bisa diedit. Hapus lalu catat ulang agar saldo kembali.' };
-    if (!sale.product_id) return { ok: false, error: 'Barang sudah dihapus, transaksi ini tidak bisa diubah.' };
-    const delta = Number(sale.qty) - qty; // positive = stock returns to shelf
-    const rows = await sql`
-      WITH upd AS (
-        UPDATE products SET stock = stock + ${delta}, updated_at = now()
-        WHERE id = ${sale.product_id} AND stock + ${delta} >= 0
-        RETURNING id, name, stock AS stock_after
-      ), s AS (
-        UPDATE sales SET qty=${qty}, unit_price=${price}, total=${price * qty}, note=${note},
-          created_at=((${saleDate}::date + (created_at AT TIME ZONE ${TZ})::time) AT TIME ZONE ${TZ}),
-          edited_at=now(), edited_by=${u.id}, edited_by_name=${u.name},
-          correction_note=NULL, correction_requested_by_name=NULL, correction_requested_at=NULL
-        WHERE id=${id} AND EXISTS (SELECT 1 FROM upd)
-        RETURNING id
-      ), mv AS (
-        INSERT INTO stock_movements (product_id, product_name, kind, qty, stock_before, stock_after, note, actor_id, actor_name)
-        SELECT upd.id, upd.name, 'sale_edit', ${delta}, upd.stock_after - ${delta}, upd.stock_after, 'Edit transaksi #' || s.id, ${u.id}, ${u.name} FROM upd, s
-      )
-      SELECT s.id FROM s`;
-    if (!rows[0]) return { ok: false, error: 'Stok tidak cukup untuk perubahan jumlah ini.' };
+    const fields = parseSaleEditFields(formData);
+    if (!fields.ok) return { ok: false, error: fields.error };
+    const { id, qty, price, note, saleDate } = fields;
+    const res = await applySaleUpdate(u, { id, qty, price, note, saleDate });
+    if (!res.ok) return { ok: false, error: res.error };
+    const { sale } = res;
     const dateLog = sale.sale_date === saleDate ? '' : `, tanggal ${sale.sale_date} -> ${saleDate}`;
     await logActivity(u, 'edit_transaksi', `#${id} ${sale.product_name}: qty ${sale.qty} -> ${qty}, harga ${sale.unit_price} -> ${price}, total ${sale.total} -> ${price * qty}${dateLog}${note ? `, catatan: ${note}` : ''}`);
     refresh();
@@ -301,31 +319,72 @@ export async function requestSaleCorrectionAction(formData: FormData): Promise<R
     const u = await requireUser();
     if (u.role === 'owner') return { ok: false, error: 'Owner bisa langsung mengedit atau menghapus transaksi.' };
     if (await canEditSales(u)) return { ok: false, error: 'Izin edit transaksi sedang aktif, edit langsung transaksinya.' };
-    const id = Number(formData.get('id') || 0);
-    const note = String(formData.get('note') || '').trim().slice(0, 200);
-    if (!id) return { ok: false, error: 'Transaksi tidak valid.' };
-    const sale = (await sql`SELECT id, product_name FROM sales WHERE id=${id}`)[0];
+    const fields = parseSaleEditFields(formData);
+    if (!fields.ok) return { ok: false, error: fields.error };
+    const { id, qty, price, note, saleDate } = fields;
+    const reason = String(formData.get('reason') || '').trim().slice(0, 200);
+    const sale = (await sql`SELECT id, product_name, is_pulsa, product_id FROM sales WHERE id=${id}`)[0];
     if (!sale) return { ok: false, error: 'Transaksi tidak ditemukan.' };
+    if (sale.is_pulsa) return { ok: false, error: 'Transaksi pulsa tidak bisa dikoreksi. Minta owner menghapus lalu mencatat ulang.' };
+    if (!sale.product_id) return { ok: false, error: 'Barang sudah dihapus, transaksi ini tidak bisa diubah.' };
     await sql`
-      UPDATE sales SET correction_note=${note || null}, correction_requested_by_name=${u.name}, correction_requested_at=now()
+      UPDATE sales SET correction_qty=${qty}, correction_unit_price=${price}, correction_sale_date=${saleDate}::date,
+        correction_new_note=${note}, correction_note=${reason || null},
+        correction_requested_by_name=${u.name}, correction_requested_at=now()
       WHERE id=${id}`;
-    await logActivity(u, 'minta_koreksi', `#${id} ${sale.product_name}: ${note || 'tanpa catatan'}`);
+    await logActivity(u, 'minta_koreksi', `#${id} ${sale.product_name}: usulan qty ${qty}, harga ${price}, tanggal ${saleDate}${reason ? `, alasan: ${reason}` : ''}`);
     refresh();
     return { ok: true, message: `Permintaan koreksi transaksi #${id} dikirim ke owner.` };
   } catch (e) { return fail(e); }
 }
 
-export async function clearSaleCorrectionAction(id: number): Promise<Result> {
+export async function approveSaleCorrectionAction(id: number): Promise<Result> {
+  try {
+    const u = await requireOwner();
+    if (!id) return { ok: false, error: 'Transaksi tidak valid.' };
+    const req = (await sql`
+      SELECT product_name, correction_qty, correction_unit_price::bigint AS correction_unit_price,
+             to_char(correction_sale_date, 'YYYY-MM-DD') AS correction_sale_date, correction_new_note,
+             correction_requested_by_name
+      FROM sales WHERE id=${id} AND correction_requested_at IS NOT NULL`)[0];
+    if (!req) return { ok: false, error: 'Tidak ada permintaan koreksi pada transaksi ini.' };
+    if (req.correction_qty == null || req.correction_unit_price == null || !req.correction_sale_date) {
+      return { ok: false, error: 'Permintaan koreksi ini tidak berisi usulan perubahan. Tolak lalu minta karyawan mengirim ulang.' };
+    }
+    const qty = Number(req.correction_qty);
+    const price = Number(req.correction_unit_price);
+    const saleDate = String(req.correction_sale_date);
+    const note = String(req.correction_new_note || '');
+    const res = await applySaleUpdate(u, { id, qty, price, note, saleDate });
+    if (!res.ok) return { ok: false, error: res.error };
+    const { sale } = res;
+    const dateLog = sale.sale_date === saleDate ? '' : `, tanggal ${sale.sale_date} -> ${saleDate}`;
+    await logActivity(u, 'setujui_koreksi', `#${id} ${sale.product_name}: usulan ${req.correction_requested_by_name || 'karyawan'} disetujui, qty ${sale.qty} -> ${qty}, harga ${sale.unit_price} -> ${price}, total ${sale.total} -> ${price * qty}${dateLog}${note ? `, catatan: ${note}` : ''}`);
+    refresh();
+    return { ok: true, message: `Koreksi transaksi #${id} disetujui dan diterapkan.` };
+  } catch (e) { return fail(e); }
+}
+
+export async function rejectSaleCorrectionAction(id: number): Promise<Result> {
   try {
     const u = await requireOwner();
     if (!id) return { ok: false, error: 'Transaksi tidak valid.' };
     const rows = await sql`
-      UPDATE sales SET correction_note=NULL, correction_requested_by_name=NULL, correction_requested_at=NULL
+      UPDATE sales SET correction_note=NULL, correction_qty=NULL, correction_unit_price=NULL,
+        correction_sale_date=NULL, correction_new_note=NULL,
+        correction_requested_by_name=NULL, correction_requested_at=NULL
       WHERE id=${id} AND correction_requested_at IS NOT NULL
       RETURNING id, product_name`;
     if (!rows[0]) return { ok: false, error: 'Tidak ada permintaan koreksi pada transaksi ini.' };
-    await logActivity(u, 'koreksi_selesai', `#${id} ${rows[0].product_name}: permintaan koreksi ditandai selesai`);
+    await logActivity(u, 'tolak_koreksi', `#${id} ${rows[0].product_name}: permintaan koreksi ditolak`);
     refresh();
-    return { ok: true, message: `Permintaan koreksi transaksi #${id} ditandai selesai.` };
+    return { ok: true, message: `Permintaan koreksi transaksi #${id} ditolak.` };
   } catch (e) { return fail(e); }
+}
+
+export async function pendingCorrectionCountAction(): Promise<number> {
+  try {
+    await requireOwner();
+    return await pendingCorrectionCount();
+  } catch { return 0; }
 }

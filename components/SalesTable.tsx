@@ -2,8 +2,8 @@
 
 import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Pencil, Trash2, Loader2, ShieldOff, ReceiptText, Flag, Check, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
-import { updateSaleAction, deleteSaleAction, requestSaleCorrectionAction, clearSaleCorrectionAction } from '@/lib/actions';
+import { Pencil, Trash2, Loader2, ShieldOff, ReceiptText, Flag, Check, X, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import { updateSaleAction, deleteSaleAction, requestSaleCorrectionAction, approveSaleCorrectionAction, rejectSaleCorrectionAction } from '@/lib/actions';
 import { qtyInput, priceInput, qtyOk, priceOk, parseSaleDate, sortSales, nextSort, type SaleSortKey, type SortState } from '@/lib/pos-rules';
 import Modal, { Field, inputCls, btnPrimary, btnSecondary, btnDanger, Notice } from './Modal';
 import { EmptyState, Badge } from './ui';
@@ -22,6 +22,10 @@ export type SaleRow = {
   edited_by_name: string | null;
   edited_at: string | null;
   correction_note: string | null;
+  correction_qty: number | null;
+  correction_unit_price: number | null;
+  correction_sale_date: string | null;
+  correction_new_note: string | null;
   correction_requested_by_name: string | null;
   correction_requested_at: string | null;
   is_pulsa: boolean;
@@ -30,6 +34,17 @@ export type SaleRow = {
 const rupiah = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 const fmtTime = (iso: string) => new Date(iso).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 const jakartaDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+const correctionChanges = (s: SaleRow) => {
+  const out: string[] = [];
+  if (s.correction_qty !== null && s.correction_qty !== s.qty) out.push(`Qty ${s.qty} -> ${s.correction_qty}`);
+  if (s.correction_unit_price !== null && Number(s.correction_unit_price) !== Number(s.unit_price)) {
+    out.push(`Harga ${rupiah(Number(s.unit_price))} -> ${rupiah(Number(s.correction_unit_price))}`);
+  }
+  const oldDate = jakartaDay(s.created_at);
+  if (s.correction_sale_date && s.correction_sale_date !== oldDate) out.push(`Tanggal ${oldDate} -> ${s.correction_sale_date}`);
+  if (s.correction_new_note !== null && s.correction_new_note !== s.note) out.push(`Catatan: ${s.correction_new_note || '(kosong)'}`);
+  return out;
+};
 
 function SortTh({
   label, sortKey, sort, onSort, right,
@@ -75,7 +90,11 @@ export default function SalesTable({
   const [saleDate, setSaleDate] = useState(today);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [requesting, setRequesting] = useState<SaleRow | null>(null);
-  const [corrNote, setCorrNote] = useState('');
+  const [corrQty, setCorrQty] = useState('1');
+  const [corrPrice, setCorrPrice] = useState('0');
+  const [corrDate, setCorrDate] = useState(today);
+  const [corrNewNote, setCorrNewNote] = useState('');
+  const [corrReason, setCorrReason] = useState('');
   const [corrMsg, setCorrMsg] = useState<string | null>(null);
   const [rowMsg, setRowMsg] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -84,6 +103,9 @@ export default function SalesTable({
   const priceNum = Number(price) || 0;
   const dateOk = parseSaleDate(saleDate, today) !== null;
   const editOk = qtyOk(qty) && priceOk(price) && dateOk;
+  const corrQtyNum = Number(corrQty) || 0;
+  const corrPriceNum = Number(corrPrice) || 0;
+  const corrOk = qtyOk(corrQty) && priceOk(corrPrice) && parseSaleDate(corrDate, today) !== null;
 
   const openEdit = (s: SaleRow) => {
     setEditing(s); setQty(String(s.qty)); setPrice(String(s.unit_price)); setNote(s.note); setSaleDate(jakartaDay(s.created_at)); setMsg(null);
@@ -115,15 +137,21 @@ export default function SalesTable({
   };
 
   const openRequest = (s: SaleRow) => {
-    setRequesting(s); setCorrNote(''); setCorrMsg(null); setRowMsg(null);
+    setRequesting(s);
+    setCorrQty(String(s.qty)); setCorrPrice(String(s.unit_price)); setCorrDate(jakartaDay(s.created_at));
+    setCorrNewNote(s.note); setCorrReason(''); setCorrMsg(null); setRowMsg(null);
   };
 
   const submitRequest = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!requesting) return;
+    if (!requesting || !corrOk) return;
     const fd = new FormData();
     fd.set('id', String(requesting.id));
-    fd.set('note', corrNote);
+    fd.set('qty', String(corrQtyNum));
+    fd.set('unit_price', String(corrPriceNum));
+    fd.set('sale_date', corrDate);
+    fd.set('note', corrNewNote);
+    fd.set('reason', corrReason);
     startTransition(async () => {
       const res = await requestSaleCorrectionAction(fd);
       if (res.ok) { setRequesting(null); router.refresh(); }
@@ -131,10 +159,19 @@ export default function SalesTable({
     });
   };
 
-  const dismissCorrection = (s: SaleRow) => {
+  const approveCorrection = (s: SaleRow) => {
     setRowMsg(null);
     startTransition(async () => {
-      const res = await clearSaleCorrectionAction(s.id);
+      const res = await approveSaleCorrectionAction(s.id);
+      if (res.ok) router.refresh();
+      else setRowMsg(res.error);
+    });
+  };
+
+  const rejectCorrection = (s: SaleRow) => {
+    setRowMsg(null);
+    startTransition(async () => {
+      const res = await rejectSaleCorrectionAction(s.id);
       if (res.ok) router.refresh();
       else setRowMsg(res.error);
     });
@@ -182,15 +219,31 @@ export default function SalesTable({
                         <Badge tone="amber">Minta koreksi</Badge>
                         <span className="text-amber-700">{s.correction_requested_by_name}</span>
                       </div>
-                      <p className="mt-1 break-words">{s.correction_note || 'Tanpa catatan'}</p>
+                      {correctionChanges(s).length > 0 && (
+                        <ul className="mt-1 space-y-0.5">
+                          {correctionChanges(s).map((c) => <li key={c}>{c}</li>)}
+                        </ul>
+                      )}
+                      {s.correction_note && <p className="mt-1 break-words">Alasan: {s.correction_note}</p>}
                       {isOwner && (
-                        <button
-                          type="button" onClick={() => dismissCorrection(s)} disabled={pending}
-                          aria-label={`Tandai koreksi transaksi #${s.id} selesai`}
-                          className="mt-1.5 inline-flex items-center gap-1 h-8 px-2 rounded-md bg-white border border-amber-200 text-xs font-medium text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors disabled:opacity-50"
-                        >
-                          <Check className="w-3.5 h-3.5" aria-hidden /> Tandai selesai
-                        </button>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {s.correction_qty !== null && (
+                            <button
+                              type="button" onClick={() => approveCorrection(s)} disabled={pending}
+                              aria-label={`Setujui koreksi transaksi #${s.id}`}
+                              className="inline-flex items-center gap-1 h-8 px-2 rounded-md bg-white border border-amber-200 text-xs font-medium text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors disabled:opacity-50"
+                            >
+                              <Check className="w-3.5 h-3.5" aria-hidden /> Setujui
+                            </button>
+                          )}
+                          <button
+                            type="button" onClick={() => rejectCorrection(s)} disabled={pending}
+                            aria-label={`Tolak koreksi transaksi #${s.id}`}
+                            className="inline-flex items-center gap-1 h-8 px-2 rounded-md bg-white border border-amber-200 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer transition-colors disabled:opacity-50"
+                          >
+                            <X className="w-3.5 h-3.5" aria-hidden /> Tolak
+                          </button>
+                        </div>
                       )}
                     </div>
                   )}
@@ -232,7 +285,9 @@ export default function SalesTable({
                     ) : canEdit ? (
                       <span title={lockTitle(s)} aria-label={lockTitle(s)} role="img" className="w-11 h-11 grid place-items-center text-slate-400"><ShieldOff className="w-4 h-4" aria-hidden /></span>
                     ) : s.correction_requested_at ? (
-                      <span title="Menunggu koreksi dari owner" className="inline-flex items-center gap-1.5 h-11 px-2 text-xs font-medium text-amber-700 whitespace-nowrap"><Flag className="w-4 h-4" aria-hidden /> Menunggu</span>
+                      <span title="Menunggu persetujuan owner" className="inline-flex items-center gap-1.5 h-11 px-2 text-xs font-medium text-amber-700 whitespace-nowrap"><Flag className="w-4 h-4" aria-hidden /> Menunggu</span>
+                    ) : !canEditSale(s) ? (
+                      <span title={lockTitle(s)} aria-label={lockTitle(s)} role="img" className="w-11 h-11 grid place-items-center text-slate-400"><ShieldOff className="w-4 h-4" aria-hidden /></span>
                     ) : (
                       <button
                         type="button" onClick={() => openRequest(s)} aria-label={`Minta koreksi transaksi #${s.id}`} title="Minta koreksi"
@@ -294,7 +349,12 @@ export default function SalesTable({
             {s.correction_requested_at && (
               <div className="mt-2.5 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
                 <p className="font-medium">Minta koreksi &middot; {s.correction_requested_by_name}</p>
-                <p className="mt-0.5 break-words">{s.correction_note || 'Tanpa catatan'}</p>
+                {correctionChanges(s).length > 0 && (
+                  <ul className="mt-1 space-y-0.5">
+                    {correctionChanges(s).map((c) => <li key={c}>{c}</li>)}
+                  </ul>
+                )}
+                {s.correction_note && <p className="mt-1 break-words">Alasan: {s.correction_note}</p>}
               </div>
             )}
             <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
@@ -325,13 +385,24 @@ export default function SalesTable({
               {isOwner ? (
                 <>
                   {s.correction_requested_at && (
-                    <button
-                      type="button" onClick={() => dismissCorrection(s)} disabled={pending}
-                      aria-label={`Tandai koreksi transaksi #${s.id} selesai`}
-                      className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg text-xs font-medium text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors disabled:opacity-50"
-                    >
-                      <Check className="w-4 h-4" aria-hidden /> Selesai
-                    </button>
+                    <>
+                      {s.correction_qty !== null && (
+                        <button
+                          type="button" onClick={() => approveCorrection(s)} disabled={pending}
+                          aria-label={`Setujui koreksi transaksi #${s.id}`}
+                          className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg text-xs font-medium text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors disabled:opacity-50"
+                        >
+                          <Check className="w-4 h-4" aria-hidden /> Setujui
+                        </button>
+                      )}
+                      <button
+                        type="button" onClick={() => rejectCorrection(s)} disabled={pending}
+                        aria-label={`Tolak koreksi transaksi #${s.id}`}
+                        className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer transition-colors disabled:opacity-50"
+                      >
+                        <X className="w-4 h-4" aria-hidden /> Tolak
+                      </button>
+                    </>
                   )}
                   {canEdit && canEditSale(s) ? (
                     <button
@@ -364,8 +435,12 @@ export default function SalesTable({
                       <ShieldOff className="w-4 h-4" aria-hidden /> {s.is_pulsa ? 'Pulsa: hapus untuk koreksi' : 'Terkunci'}
                 </span>
               ) : s.correction_requested_at ? (
-                <span title="Menunggu koreksi dari owner" className="inline-flex items-center gap-1.5 h-11 px-3 text-xs font-medium text-amber-700">
+                <span title="Menunggu persetujuan owner" className="inline-flex items-center gap-1.5 h-11 px-3 text-xs font-medium text-amber-700">
                   <Flag className="w-4 h-4" aria-hidden /> Menunggu koreksi
+                </span>
+              ) : !canEditSale(s) ? (
+                <span title={lockTitle(s)} className="inline-flex items-center gap-1.5 h-11 px-3 text-xs font-medium text-slate-400">
+                  <ShieldOff className="w-4 h-4" aria-hidden /> {s.is_pulsa ? 'Pulsa: hapus untuk koreksi' : 'Terkunci'}
                 </span>
               ) : (
                 <button
@@ -449,9 +524,31 @@ export default function SalesTable({
       >
         {requesting && (
           <form onSubmit={submitRequest} noValidate className="space-y-4">
-            <Field label="Apa yang perlu dikoreksi?" hint="Owner melihat catatan ini di daftar transaksi, lalu mengedit atau menghapus transaksinya.">
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Jumlah">
+                <input type="text" inputMode="numeric" value={corrQty} onChange={(e) => setCorrQty(qtyInput(e.target.value))} className={inputCls} />
+              </Field>
+              <Field label="Harga jual / unit">
+                <input type="text" inputMode="numeric" value={corrPrice} onChange={(e) => setCorrPrice(priceInput(e.target.value))} className={inputCls} />
+              </Field>
+            </div>
+            <Field label="Tanggal transaksi">
+              <input
+                type="date" value={corrDate} max={today} required
+                onChange={(e) => setCorrDate(e.target.value)}
+                className={inputCls}
+              />
+            </Field>
+            <Field label="Catatan transaksi">
+              <textarea rows={3} maxLength={300} value={corrNewNote} onChange={(e) => setCorrNewNote(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none transition resize-none" />
+            </Field>
+            <div className="flex items-center justify-between rounded-lg bg-slate-50 border border-slate-200 px-3 py-2.5">
+              <span className="text-sm text-slate-600">Total usulan</span>
+              <span className="text-lg font-semibold text-slate-900 tabular">{rupiah(corrPriceNum * corrQtyNum)}</span>
+            </div>
+            <Field label="Alasan koreksi (opsional)" hint="Transaksi belum berubah. Owner cukup menyetujui atau menolak usulan ini.">
               <textarea
-                rows={3} maxLength={200} value={corrNote} onChange={(e) => setCorrNote(e.target.value)}
+                rows={2} maxLength={200} value={corrReason} onChange={(e) => setCorrReason(e.target.value)}
                 placeholder="Contoh: qty seharusnya 1, harga salah, salah pilih barang"
                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none transition resize-none"
               />
@@ -459,7 +556,7 @@ export default function SalesTable({
             {corrMsg && <Notice kind="error">{corrMsg}</Notice>}
             <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
               <button type="button" onClick={() => setRequesting(null)} className={btnSecondary}>Batal</button>
-              <button type="submit" disabled={pending} className={btnPrimary}>
+              <button type="submit" disabled={pending || !corrOk} className={btnPrimary}>
                 {pending && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />} Kirim permintaan
               </button>
             </div>
