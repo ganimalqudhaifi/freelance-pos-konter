@@ -239,25 +239,28 @@ export async function createSaleAction(formData: FormData): Promise<Result> {
     const dateMessage = saleDate === today ? '' : ` untuk tanggal ${saleDate}`;
     if (String(formData.get('kind') || '') === 'pulsa') {
       const price = parseSaldo(formData.get('unit_price'));
+      const modal = parseSaldo(formData.get('unit_cost'));
       if (price === null || price <= 0) return { ok: false, error: 'Harga jual pulsa harus rupiah bulat lebih dari 0.' };
+      if (modal === null) return { ok: false, error: 'Harga modal pulsa harus rupiah bulat 0 atau lebih.' };
+      if (price < modal) return { ok: false, error: 'Harga jual tidak boleh lebih kecil dari harga modal.' };
       const settings = await getPulsaSettings();
-      const pulsa = pulsaSale(settings.saldo, price, settings.labaPercent);
+      const pulsa = pulsaSale(settings.saldo, price, modal);
       if (!pulsa) return { ok: false, error: 'Saldo pulsa tidak cukup.' };
       const rows = await sql`
         WITH upd AS (
-          UPDATE pulsa_settings SET saldo = saldo - ${price}::bigint, updated_at = now()
-          WHERE id = 1 AND saldo >= ${price}::bigint
+          UPDATE pulsa_settings SET saldo = saldo - ${pulsa.modal}::bigint, updated_at = now()
+          WHERE id = 1 AND saldo >= ${pulsa.modal}::bigint
           RETURNING saldo::bigint AS saldo_after
         ), ins AS (
-          INSERT INTO sales (product_id, product_name, qty, unit_cost, unit_price, total, note, created_by, created_by_name, is_pulsa, created_at)
-          SELECT NULL, 'Pulsa / Kuota', 1, ${pulsa.modal}, ${price}, ${price}, ${note}, ${u.id}, ${u.name}, TRUE,
+          INSERT INTO sales (product_id, product_name, qty, unit_cost, unit_price, total, note, created_by, created_by_name, is_pulsa, pulsa_saldo_used, created_at)
+          SELECT NULL, 'Pulsa / Kuota', 1, ${pulsa.modal}, ${price}, ${price}, ${note}, ${u.id}, ${u.name}, TRUE, ${pulsa.modal},
             (${saleDate}::date + (now() AT TIME ZONE ${TZ})::time) AT TIME ZONE ${TZ}
           FROM upd
           RETURNING id
         )
         SELECT ins.id, upd.saldo_after FROM ins, upd`;
       if (!rows[0]) return { ok: false, error: 'Saldo pulsa tidak cukup.' };
-      await logActivity(u, 'catat_penjualan', `Pulsa / Kuota ${rupiah(price)} (laba ${rupiah(pulsa.laba)}, saldo ${rupiah(Number(rows[0].saldo_after))}) (transaksi #${rows[0].id})${dateLog}${note ? `, catatan: ${note}` : ''}`);
+      await logActivity(u, 'catat_penjualan', `Pulsa / Kuota ${rupiah(price)} (modal ${rupiah(pulsa.modal)}, laba ${rupiah(pulsa.laba)}, saldo ${rupiah(Number(rows[0].saldo_after))}) (transaksi #${rows[0].id})${dateLog}${note ? `, catatan: ${note}` : ''}`);
       refresh();
       return { ok: true, message: `Transaksi #${rows[0].id} tersimpan${dateMessage}.` };
     }
@@ -372,18 +375,20 @@ export async function deleteSaleAction(id: number): Promise<Result> {
     const sale = (await sql`SELECT id, product_id, product_name, qty, unit_cost, unit_price, total, is_pulsa FROM sales WHERE id=${id}`)[0];
     if (!sale) return { ok: false, error: 'Transaksi tidak ditemukan.' };
     if (sale.is_pulsa) {
+      // Old pulsa sales (before explicit modal) deducted unit_price; new ones record pulsa_saldo_used.
       const rows = await sql`
         WITH del AS (
           DELETE FROM sales WHERE id = ${id} AND is_pulsa = TRUE
-          RETURNING id, product_name, unit_price
+          RETURNING id, product_name, unit_price, coalesce(pulsa_saldo_used, unit_price)::bigint AS saldo_used
         ), upd AS (
-          UPDATE pulsa_settings SET saldo = saldo + (SELECT unit_price FROM del), updated_at = now()
+          UPDATE pulsa_settings SET saldo = saldo + (SELECT saldo_used FROM del), updated_at = now()
           WHERE id = 1 AND EXISTS (SELECT 1 FROM del)
           RETURNING saldo::bigint AS saldo_after
         )
-        SELECT del.id, del.product_name, del.unit_price, upd.saldo_after FROM del LEFT JOIN upd ON TRUE`;
+        SELECT del.id, del.product_name, del.unit_price, del.saldo_used, upd.saldo_after FROM del LEFT JOIN upd ON TRUE`;
       if (!rows[0]) return { ok: false, error: 'Transaksi tidak ditemukan.' };
-      await logActivity(u, 'hapus_transaksi', `#${id} ${rows[0].product_name} ${rupiah(Number(rows[0].unit_price))} dihapus, saldo pulsa dikembalikan ${rupiah(Number(rows[0].unit_price))} (saldo ${rows[0].saldo_after != null ? rupiah(Number(rows[0].saldo_after)) : '-'})`);
+      const used = Number(rows[0].saldo_used);
+      await logActivity(u, 'hapus_transaksi', `#${id} ${rows[0].product_name} ${rupiah(Number(rows[0].unit_price))} dihapus, saldo pulsa dikembalikan ${rupiah(used)} (saldo ${rows[0].saldo_after != null ? rupiah(Number(rows[0].saldo_after)) : '-'})`);
       refresh();
       return { ok: true, message: `Transaksi #${id} dihapus, saldo pulsa dikembalikan.` };
     }
@@ -409,6 +414,7 @@ export async function deleteSaleAction(id: number): Promise<Result> {
 export type SaleSnapshot = {
   product_id: number | null; product_name: string; qty: number; unit_cost: number;
   unit_price: number; total: number; note: string; created_by_name: string; created_at: string; is_pulsa: boolean;
+  pulsa_saldo_used?: number | null;
 };
 
 export async function restoreSaleAction(snapshot: SaleSnapshot): Promise<Result> {
@@ -425,14 +431,15 @@ export async function restoreSaleAction(snapshot: SaleSnapshot): Promise<Result>
     if (!name || !qty || !price || Number.isNaN(when.getTime())) return { ok: false, error: 'Data transaksi tidak valid.' };
     const iso = when.toISOString();
     if (snapshot.is_pulsa) {
+      const used = snapshot.pulsa_saldo_used != null ? Math.max(0, Math.round(Number(snapshot.pulsa_saldo_used))) : price;
       const rows = await sql`
         WITH upd AS (
-          UPDATE pulsa_settings SET saldo = saldo - ${price}::bigint, updated_at = now()
-          WHERE id = 1 AND saldo >= ${price}::bigint
+          UPDATE pulsa_settings SET saldo = saldo - ${used}::bigint, updated_at = now()
+          WHERE id = 1 AND saldo >= ${used}::bigint
           RETURNING id
         ), ins AS (
-          INSERT INTO sales (product_id, product_name, qty, unit_cost, unit_price, total, note, created_by, created_by_name, is_pulsa, created_at)
-          SELECT NULL, 'Pulsa / Kuota', ${qty}, ${cost}, ${price}, ${total}, ${note}, ${u.id}, ${creator}, TRUE, ${iso}::timestamptz
+          INSERT INTO sales (product_id, product_name, qty, unit_cost, unit_price, total, note, created_by, created_by_name, is_pulsa, pulsa_saldo_used, created_at)
+          SELECT NULL, 'Pulsa / Kuota', ${qty}, ${cost}, ${price}, ${total}, ${note}, ${u.id}, ${creator}, TRUE, ${used}, ${iso}::timestamptz
           FROM upd
           RETURNING id
         )

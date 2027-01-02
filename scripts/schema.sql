@@ -60,7 +60,8 @@ CREATE TABLE IF NOT EXISTS sales (
   correction_new_note text,
   correction_requested_by_name text,
   correction_requested_at timestamptz,
-  is_pulsa boolean DEFAULT false NOT NULL
+  is_pulsa boolean DEFAULT false NOT NULL,
+  pulsa_saldo_used bigint CHECK (pulsa_saldo_used >= 0)
 );
 
 CREATE TABLE IF NOT EXISTS pulsa_settings (

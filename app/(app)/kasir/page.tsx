@@ -61,7 +61,7 @@ export default async function KasirPage({ searchParams }: { searchParams: Promis
              total::bigint AS total, note, created_by_name, created_at, edited_by_name, edited_at,
              correction_note, correction_qty, correction_unit_price::bigint AS correction_unit_price,
              to_char(correction_sale_date, 'YYYY-MM-DD') AS correction_sale_date, correction_new_note,
-             correction_requested_by_name, correction_requested_at, is_pulsa
+             correction_requested_by_name, correction_requested_at, is_pulsa, pulsa_saldo_used::bigint AS pulsa_saldo_used
       FROM sales
       WHERE correction_requested_at IS NOT NULL
       ORDER BY correction_requested_at DESC`) as unknown as SaleRow[];
@@ -80,7 +80,7 @@ export default async function KasirPage({ searchParams }: { searchParams: Promis
              total::bigint AS total, note, created_by_name, created_at, edited_by_name, edited_at,
              correction_note, correction_qty, correction_unit_price::bigint AS correction_unit_price,
              to_char(correction_sale_date, 'YYYY-MM-DD') AS correction_sale_date, correction_new_note,
-             correction_requested_by_name, correction_requested_at, is_pulsa
+             correction_requested_by_name, correction_requested_at, is_pulsa, pulsa_saldo_used::bigint AS pulsa_saldo_used
       FROM sales
       ORDER BY created_at DESC LIMIT ${PAGE_SIZE} OFFSET ${offset}`) as unknown as SaleRow[];
     const t = (await sql`
@@ -95,7 +95,7 @@ export default async function KasirPage({ searchParams }: { searchParams: Promis
              total::bigint AS total, note, created_by_name, created_at, edited_by_name, edited_at,
              correction_note, correction_qty, correction_unit_price::bigint AS correction_unit_price,
              to_char(correction_sale_date, 'YYYY-MM-DD') AS correction_sale_date, correction_new_note,
-             correction_requested_by_name, correction_requested_at, is_pulsa
+             correction_requested_by_name, correction_requested_at, is_pulsa, pulsa_saldo_used::bigint AS pulsa_saldo_used
       FROM sales
       WHERE (created_at AT TIME ZONE ${TZ})::date BETWEEN ${fromDay}::date AND ${toDay}::date
       ORDER BY created_at DESC`) as unknown as SaleRow[];

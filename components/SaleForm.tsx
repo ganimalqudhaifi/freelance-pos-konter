@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Search, ReceiptText, Loader2, CheckCircle2, Package, Smartphone } from 'lucide-react';
 import { createSaleAction } from '@/lib/actions';
-import { qtyInput, priceInput, qtyOk, priceOk, pulsaSale, parseSaleDate } from '@/lib/pos-rules';
+import { qtyInput, priceInput, qtyOk, priceOk, pulsaSale, pulsaAutofillModal, parseSaleDate } from '@/lib/pos-rules';
 import { Field, inputCls, btnPrimary, Notice } from './Modal';
 
 type Product = { id: number; name: string; category: string; sell_price: number; stock: number };
@@ -23,14 +23,24 @@ export default function SaleForm({ products, pulsa, saleIds, today }: { products
   const [query, setQuery] = useState('');
   const [productId, setProductId] = useState<number | null>(null);
   const [qty, setQty] = useState('1');
-  const [drafts, setDrafts] = useState<Record<Mode, { price: string; note: string }>>({
-    barang: { price: '', note: '' }, pulsa: { price: '', note: '' },
+  const [drafts, setDrafts] = useState<Record<Mode, { price: string; modal: string; note: string }>>({
+    barang: { price: '', modal: '', note: '' }, pulsa: { price: '', modal: '', note: '' },
   });
+  const [modalTouched, setModalTouched] = useState(false);
   const price = drafts[mode].price;
+  const modal = drafts.pulsa.modal;
   const note = drafts[mode].note;
-  const setPrice = (v: string) => setDrafts((d) => ({ ...d, [mode]: { ...d[mode], price: v } }));
+  const setPrice = (v: string) => setDrafts((d) => {
+    if (mode === 'pulsa' && pulsa && !modalTouched) {
+      const n = Number(v) || 0;
+      const auto = priceOk(v) && n > 0 ? String(pulsaAutofillModal(n, pulsa.labaPercent)) : '';
+      return { ...d, pulsa: { ...d.pulsa, price: v, modal: auto } };
+    }
+    return { ...d, [mode]: { ...d[mode], price: v } };
+  });
+  const setModal = (v: string) => { setModalTouched(true); setDrafts((d) => ({ ...d, pulsa: { ...d.pulsa, modal: priceInput(v) } })); };
   const setNote = (v: string) => setDrafts((d) => ({ ...d, [mode]: { ...d[mode], note: v } }));
-  const clearDraft = (m: Mode) => setDrafts((d) => ({ ...d, [m]: { price: '', note: '' } }));
+  const clearDraft = (m: Mode) => { setDrafts((d) => ({ ...d, [m]: { price: '', modal: '', note: '' } })); if (m === 'pulsa') setModalTouched(false); };
   const [saleDate, setSaleDate] = useState(today);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [highlight, setHighlight] = useState(0);
@@ -63,18 +73,21 @@ export default function SaleForm({ products, pulsa, saleIds, today }: { products
   const selected = productId ? products.find((p) => p.id === productId) ?? null : null;
   const qtyNum = Number(qty) || 0;
   const priceNum = Number(price) || 0;
-  const pulsaPreview = mode === 'pulsa' && pulsa && priceOk(price) && priceNum > 0
-    ? pulsaSale(pulsa.saldo, priceNum, pulsa.labaPercent)
+  const modalNum = Number(modal) || 0;
+  const pulsaFieldsOk = priceOk(price) && priceOk(modal) && priceNum > 0;
+  const pulsaUnderModal = mode === 'pulsa' && pulsaFieldsOk && priceNum < modalNum;
+  const pulsaPreview = mode === 'pulsa' && pulsa && pulsaFieldsOk
+    ? pulsaSale(pulsa.saldo, priceNum, modalNum)
     : null;
-  const pulsaTooLow = mode === 'pulsa' && !!pulsa && priceOk(price) && priceNum > 0 && pulsaPreview === null;
+  const pulsaTooLow = mode === 'pulsa' && !!pulsa && pulsaFieldsOk && !pulsaUnderModal && pulsaPreview === null;
   const dateOk = parseSaleDate(saleDate, today) !== null;
   const canSubmit = dateOk && (mode === 'barang'
     ? !!productId && qtyOk(qty, selected ? selected.stock : undefined) && priceOk(price)
-    : priceOk(price) && priceNum > 0 && !pulsaTooLow);
+    : pulsaFieldsOk && !pulsaUnderModal && !pulsaTooLow);
 
   const switchMode = (next: Mode) => {
     if (next === mode) return;
-    setMode(next); setProductId(null); setQuery(''); setQty('1'); setResult(null); setHighlight(0);
+    setMode(next); setProductId(null); setQuery(''); setQty('1'); setResult(null); setHighlight(0); setModalTouched(false);
   };
 
   const pick = (p: Product) => {
@@ -117,7 +130,9 @@ export default function SaleForm({ products, pulsa, saleIds, today }: { products
         text: !dateOk
           ? 'Tanggal transaksi tidak valid atau berada di masa depan.'
           : mode === 'pulsa'
-            ? 'Harga jual pulsa harus rupiah bulat lebih dari 0 dan saldo cukup.'
+            ? pulsaUnderModal
+              ? 'Harga jual tidak boleh lebih kecil dari harga modal.'
+              : 'Harga jual dan modal pulsa harus rupiah bulat, harga jual lebih dari 0.'
             : !productId
               ? 'Pilih barang dulu.'
               : 'Jumlah harus minimal 1 dan harga jual tidak boleh kosong.',
@@ -296,7 +311,7 @@ export default function SaleForm({ products, pulsa, saleIds, today }: { products
             <div className="rounded-lg border border-sky-200 bg-sky-50/60 p-4">
               <p className="text-sm font-medium text-slate-900">Isi pulsa / kuota</p>
               <p className="mt-1 text-xs text-slate-600">
-                Masukkan harga jual. Sistem menghitung laba dan mengurangi saldo pulsa otomatis.
+                Masukkan harga jual dan harga modal. Saldo pulsa berkurang sebesar harga modal, laba dari selisihnya.
               </p>
               {pulsa && (pulsa.saldo === 0 || pulsa.labaPercent === 0) && (
                 <p className="mt-2 text-xs text-slate-700">
@@ -311,7 +326,7 @@ export default function SaleForm({ products, pulsa, saleIds, today }: { products
                     <dd className="text-sm font-medium text-slate-900 tabular">{rupiah(pulsa.saldo)}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs font-medium uppercase tracking-wide text-slate-600">Laba</dt>
+                    <dt className="text-xs font-medium uppercase tracking-wide text-slate-600">Autofill modal</dt>
                     <dd className="text-sm font-medium text-slate-900 tabular">{fmtPercent(pulsa.labaPercent)} dari harga jual</dd>
                   </div>
                 </dl>
@@ -326,12 +341,23 @@ export default function SaleForm({ products, pulsa, saleIds, today }: { products
               <input
                 name="unit_price" type="text" inputMode="numeric"
                 value={price} onChange={(e) => setPrice(priceInput(e.target.value))}
-                placeholder="Contoh: 10000"
+                placeholder="Contoh: 505000"
                 className={inputCls}
               />
             </Field>
             {price !== '' && !priceOk(price) && (
-              <p role="alert" className="-mt-2 text-xs text-red-700">Harga harus angka bulat tanpa titik atau koma, contoh 10000.</p>
+              <p role="alert" className="-mt-2 text-xs text-red-700">Harga harus angka bulat tanpa titik atau koma, contoh 505000.</p>
+            )}
+            <Field label="Harga modal / potongan saldo (Rp)" hint={pulsa ? 'Terisi otomatis dari persen laba, bisa diubah.' : 'Nilai pulsa yang dipotong dari saldo.'}>
+              <input
+                name="unit_cost" type="text" inputMode="numeric"
+                value={modal} onChange={(e) => setModal(e.target.value)}
+                placeholder="Contoh: 500000"
+                className={inputCls}
+              />
+            </Field>
+            {modal !== '' && !priceOk(modal) && (
+              <p role="alert" className="-mt-2 text-xs text-red-700">Harga modal harus angka bulat tanpa titik atau koma, contoh 500000.</p>
             )}
 
             <Field label="Catatan transaksi (opsional)">
@@ -342,7 +368,7 @@ export default function SaleForm({ products, pulsa, saleIds, today }: { products
               />
             </Field>
 
-            {priceOk(price) && priceNum > 0 && (
+            {pulsaFieldsOk && (
               <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2.5 space-y-1.5">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-slate-600">Total</span>
@@ -351,7 +377,7 @@ export default function SaleForm({ products, pulsa, saleIds, today }: { products
                 {pulsa && pulsaPreview && (
                   <>
                     <div className="flex items-center justify-between text-xs text-slate-700">
-                      <span>Laba ({fmtPercent(pulsa.labaPercent)})</span>
+                      <span>Laba</span>
                       <span className="font-medium text-emerald-700 tabular">{rupiah(pulsaPreview.laba)}</span>
                     </div>
                     <div className="flex items-center justify-between text-xs text-slate-700">
@@ -362,7 +388,8 @@ export default function SaleForm({ products, pulsa, saleIds, today }: { products
                 )}
               </div>
             )}
-            {pulsaTooLow && <Notice kind="error">Saldo pulsa tidak cukup untuk harga jual ini.</Notice>}
+            {pulsaUnderModal && <Notice kind="error">Harga jual tidak boleh lebih kecil dari harga modal.</Notice>}
+            {pulsaTooLow && <Notice kind="error">Saldo pulsa tidak cukup untuk harga modal ini.</Notice>}
 
             {result && <Notice kind={result.ok ? 'ok' : 'error'}>{result.text}</Notice>}
 

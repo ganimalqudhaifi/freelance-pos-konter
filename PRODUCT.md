@@ -34,7 +34,7 @@ A role-scoped counter POS where owner-only cost and profit data (product modal, 
 ## Capabilities and Constraints
 
 - **Kasir**: single-line sale (product or Pulsa / Kuota mode, qty, editable selling price, note, transaction date); tabbed sales list for Hari ini, Kemarin, and 7 Hari Terakhir (today plus previous 6 Jakarta days) with matching unit/revenue/profit totals; sortable columns.
-- **Pulsa / Kuota**: owner sets saldo (whole rupiah >= 0) and laba percent (0–100, up to 2 decimals); pulsa sale profit = round(harga jual * laba% / 100), modal = harga jual - laba, and saldo drops by the full harga jual; saldo can never go negative; pulsa sales are delete-only and deleting (or undoing the delete) restores the full harga jual.
+- **Pulsa / Kuota**: owner sets saldo (whole rupiah >= 0) and laba percent (0–100, up to 2 decimals); a pulsa sale takes explicit harga jual and harga modal (harga jual > 0, harga jual >= modal, modal <= saldo); the laba percent only autofills modal from harga jual for the owner and stays editable; saldo drops by modal and profit = harga jual - modal; saldo can never go negative; pulsa sales are delete-only and deleting (or undoing the delete) restores the saldo used by that sale (old rows restore harga jual).
 - **Stok Barang**: summary cards filter by status (Aktif dijual, Stok menipis, Stok habis); add/edit/delete products; owner-only harga modal; sortable columns; pinned Pulsa / Kuota row; employees can request a correction to pulsa settings that the owner approves or rejects (rejected if saldo changed since request).
 - **Employee permissions**: owner toggle (default off) allows employees to edit sale qty/price/date/note; delete stays owner-only; every edit records editor and time; when off, employees submit correction requests that the owner approves or rejects; all logged in Riwayat.
 - **Pengaturan**: owner toggles employee edit permission, manages employee accounts, resets passwords (ends that account's sessions), activates/deactivates accounts (not own).
@@ -57,7 +57,7 @@ A role-scoped counter POS where owner-only cost and profit data (product modal, 
 
 ## Product Principles
 
-1. Owner-only money data stays owner-only: product cost, pulsa saldo, and pulsa laba percent never appear in employee HTML, payloads, or responses.
+1. Owner-only money data stays owner-only: product cost, pulsa saldo, and pulsa laba percent never appear in employee HTML, payloads, or responses. Pulsa modal entered at Kasir is visible to both roles.
 2. Money and stock reconcile exactly: saldo never goes negative, deleting a pulsa sale returns its exact modal, stock never goes minus, and the server recomputes money values instead of trusting the client.
 3. One counter-ready tool on computer and phone: Indonesian labels, whole rupiah, Jakarta calendar days, touch-friendly and readable on small screens.
 4. Every sensitive change is accountable: edits, deletions, corrections, and pulsa settings changes are logged with actor and time.

@@ -614,11 +614,11 @@ export default function StockManager({
       <Modal
         open={pulsaOpen} onClose={() => setPulsaOpen(false)}
         title="Atur pulsa / kuota"
-        subtitle="Laba dihitung persen dari harga jual. Saldo berkurang sebesar harga jual."
+        subtitle="Persen laba jadi isi otomatis modal di Kasir. Saldo berkurang sebesar modal."
       >
         {pulsa && (
           <form onSubmit={submitPulsa} noValidate className="space-y-4">
-            <Field label="Saldo pulsa (Rp)" hint="Rupiah bulat, 0 atau lebih. Berkurang sebesar harga jual saat penjualan pulsa.">
+            <Field label="Saldo pulsa (Rp)" hint="Rupiah bulat, 0 atau lebih. Berkurang sebesar harga modal saat penjualan pulsa.">
               <input
                 type="text" inputMode="numeric" value={pulsaSaldo}
                 onChange={(e) => setPulsaSaldo(priceInput(e.target.value))}
@@ -626,7 +626,7 @@ export default function StockManager({
               />
             </Field>
             {pulsaSaldoBad && <p role="alert" className="-mt-2 text-xs text-red-700">Saldo pulsa harus rupiah bulat 0 atau lebih (maksimal 1.000.000.000.000).</p>}
-            <Field label="Laba (%)" hint="0 sampai 100 persen, maksimal 2 desimal. Contoh: 10% dari harga jual Rp 10.000 = laba Rp 1.000.">
+            <Field label="Laba (%)" hint="Isi otomatis harga modal di Kasir: laba = persen x harga jual. Contoh: 10% dari harga jual Rp 10.000 = modal Rp 9.000. Modal tetap bisa diubah di Kasir.">
               <input
                 type="text" inputMode="decimal" value={pulsaLaba}
                 onChange={(e) => setPulsaLaba(percentInput(e.target.value))}

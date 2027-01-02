@@ -1,6 +1,6 @@
 // Property checker model for pulsa percent/saldo parsing and pulsa money math (lib/pos-rules.ts).
 // Run: node verify/pulsa-check.mjs
-import { pulsaMath, pulsaSale, percentInput, percentOk, parsePercent, parseSaldo } from '../lib/pos-rules.ts';
+import { pulsaMath, pulsaSale, pulsaAutofillModal, percentInput, percentOk, parsePercent, parseSaldo } from '../lib/pos-rules.ts';
 
 const SALDO_INPUTS = ['0', '500', '1000', '9000', '-5', '12.5', 'abc', '', '1000000000001', '0010', '1000000000000'];
 const PCT_INPUTS = ['0', '10', '100', '12.5', '10,5', '-1', '101', '10.555', 'abc', '', '010'];
@@ -12,11 +12,17 @@ const MATH_CASES = [
   [10000, NaN], [500, null],
   [1500, 2.3], [5000, 2.01], [1500, 33.3], [25000, 1.15], [12345, 2.5], [1, 50], [1, 49.99], [3, 16.67],
 ];
+const MODAL_CASES = [
+  [0, 0], [10000, 9000], [505000, 500000], [500, 500], [500, 600], [12345, 11110], [12.5, 10.5], [-5, -5], [500, -100],
+];
 const SALE_CASES = [
-  [NaN, 500, 100], [Infinity, 500, 100], [-Infinity, 500, 100], [null, 500, 100], [-1, 500, 100],
-  [-1000000, 500, 0], [-1000000, 500, 10], [-1, 999999999999, 0],
-  [0, 500, 100], [0, 500, 0], [4500, 5000, 10], [4499, 5000, 10], [995500, 5000, 10], [500, 500, 100], [100, 10000, 10],
-  [5000, 5000, 10], [1000000, 100000, 10],
+  [NaN, 500, 400], [Infinity, 500, 400], [-Infinity, 500, 400], [null, 500, 400], [-1, 500, 400],
+  [-1000000, 500, 0], [-1000000, 500, 100],
+  [0, 500, 0], [4500, 5000, 4500], [4499, 5000, 4499], [995500, 5000, 4000],
+  [500, 500, 500], [100, 10000, 9000], [5000, 5000, 0],
+  [1000000, 505000, 500000], [1000000, 100000, 90000],
+  [1000000, 10000, 20000], [89999, 100000, 90000],
+  [1000, NaN, 500], [1000, 500, NaN], [500, 500, -100],
 ];
 // Raw values that only parsePercent receives, including non-strings and odd shapes the UI can never send.
 const PCT_RAW_CASES = [null, undefined, 0, 10, 100, 500, 1e21, '1e2', '+5', ' 10 ', '10.', '.5', '5,25', '5.255', '000', '099.99', '100.00', '100.01', '-0'];
@@ -39,19 +45,25 @@ const specParseSaldo = (raw) => {
   return n;
 };
 // Independent spec: exact decimal arithmetic in hundredths of a percent (halves up). Deliberately not the code's float formula.
-const specPulsaMath = (hargaJual, labaPercent) => {
+const specAutofillModal = (hargaJual, labaPercent) => {
   const price = Number.isFinite(hargaJual) ? BigInt(Math.max(0, Math.round(hargaJual))) : 0n;
   const pct = Number.isFinite(labaPercent) ? Math.min(100, Math.max(0, labaPercent)) : 0;
   // exact decimal percent to hundredths via integer scaling; laba = round(price * pct / 100), halves up, done in BigInt
   const pctHundredths = BigInt(Math.round(pct * 100));
   const laba = Number((price * pctHundredths + 5000n) / 10000n);
-  return { laba, modal: Number(price) - laba };
+  return Number(price) - laba;
 };
-const specSale = (saldo, priceInput, pct) => {
-  const m = specPulsaMath(priceInput, pct);
-  const price = Number.isFinite(priceInput) ? Math.max(0, Math.round(priceInput)) : NaN;
-  if (!Number.isFinite(saldo) || saldo < 0 || !Number.isFinite(price) || price > saldo) return null;
-  return { ...m, saldoAfter: saldo - price };
+const specPulsaMath = (hargaJual, modal) => {
+  const price = Math.max(0, Math.round(hargaJual));
+  const cost = Math.max(0, Math.round(modal));
+  return { laba: price - cost, modal: cost };
+};
+const specSale = (saldo, priceInput, modalInput) => {
+  if (!Number.isFinite(saldo) || !Number.isFinite(priceInput) || !Number.isFinite(modalInput)) return null;
+  const price = Math.max(0, Math.round(priceInput));
+  const cost = Math.max(0, Math.round(modalInput));
+  if (saldo < 0 || price < cost || cost > saldo) return null;
+  return { ...specPulsaMath(price, cost), saldoAfter: saldo - cost };
 };
 const sameSale = (a, b) => (a === null
   ? b === null
@@ -61,8 +73,8 @@ const model = {
   name: 'POS pulsa settings parsing and saldo money math',
   assumptions: [
     'the saldo account is modelled with one stored pulsa sale at a time; multiple concurrent sales and the Neon SQL update/delete statements are outside this model and are checked end-to-end against the live database',
-    'delete restore models the SQL saldo = saldo + unit_price in lib/actions.ts; the model checks that refunding the stored selling price returns to a non-negative balance',
-    'pulsa prices are whole rupiah > 0 (enforced by parseSaldo and the UI); pulsaMath itself is also checked directly on clamped and fractional inputs',
+    'delete restore models the SQL saldo = saldo + pulsa_saldo_used (modal) in lib/actions.ts; the model checks that refunding the stored modal returns to a non-negative balance',
+    'pulsa prices and modal are whole rupiah (enforced by parseSaldo and the UI); pulsaSale and pulsaMath are also checked directly on clamped and fractional inputs',
   ],
   refuses: 'throw',
   init: () => ({ saldo: 500, pct: 10, sale: null }),
@@ -92,22 +104,22 @@ const model = {
     },
     {
       name: 'sellPulsa',
-      leavesOut: 'a price above the largest tried has no finite ceiling in the pure rule; the UI/server still require saldo >= harga jual',
+      leavesOut: 'a modal above the largest tried has no finite ceiling in the pure rule; the UI/server still require saldo >= modal',
       params: () => PRICES,
-      pre: (s, p) => s.sale === null && typeof p === 'number' && Number.isInteger(p) && p > 0 && specSale(s.saldo, p, s.pct) !== null,
+      pre: (s, p) => s.sale === null && typeof p === 'number' && Number.isInteger(p) && p > 0 && specSale(s.saldo, p, specAutofillModal(p, s.pct)) !== null,
       apply: (s, p) => {
         if (s.sale !== null) throw new Error('another tracked sale is open');
         if (typeof p !== 'number' || !Number.isInteger(p) || p <= 0) throw new Error('price must be a whole rupiah above 0');
-        const result = pulsaSale(s.saldo, p, s.pct);
+        const result = pulsaSale(s.saldo, p, pulsaAutofillModal(p, s.pct));
         if (!result) throw new Error('insufficient saldo');
         return { ...s, saldo: result.saldoAfter, sale: { price: p, laba: result.laba, modal: result.modal } };
       },
       post: [
-        (b, a, p) => a.saldo === specSale(b.saldo, p, b.pct).saldoAfter || 'saldo after sale must be saldo minus selling price',
+        (b, a, p) => a.saldo === specSale(b.saldo, p, specAutofillModal(p, b.pct)).saldoAfter || 'saldo after sale must be saldo minus modal',
         (b, a, p) => a.sale.price === p || 'stored sale price must equal the typed price',
-        (b, a, p) => a.sale.laba === specSale(b.saldo, p, b.pct).laba || 'sale laba must be rounded percent of price',
-        (b, a, p) => a.sale.modal === specSale(b.saldo, p, b.pct).modal || 'sale modal must be price minus laba',
-        (b, a) => a.sale.price <= b.saldo || 'sale price must not exceed the previous saldo',
+        (b, a, p) => a.sale.modal === specAutofillModal(p, b.pct) || 'sale modal must equal the autofilled modal',
+        (b, a, p) => a.sale.laba === p - specAutofillModal(p, b.pct) || 'sale laba must be price minus modal',
+        (b, a, p) => a.sale.modal <= b.saldo || 'sale modal must not exceed the previous saldo',
       ],
     },
     {
@@ -116,11 +128,11 @@ const model = {
       pre: (s) => s.sale !== null,
       apply: (s) => {
         if (!s.sale) throw new Error('no open sale');
-        return { ...s, saldo: s.saldo + s.sale.price, sale: null };
+        return { ...s, saldo: s.saldo + s.sale.modal, sale: null };
       },
       post: [
         (b, a) => a.sale === null || 'delete must clear the stored sale',
-        (b, a) => a.saldo === b.saldo + b.sale.price || 'delete must restore the stored selling price exactly',
+        (b, a) => a.saldo === b.saldo + b.sale.modal || 'delete must restore the stored modal exactly',
       ],
     },
     {
@@ -141,11 +153,26 @@ const model = {
         && percentInput(p) === p) || 'parser functions disagree with spec on ' + p,
     },
     {
-      name: 'checkPulsaMath',
+      name: 'checkAutofillModal',
       params: () => MATH_CASES,
       pre: (s, p) => Array.isArray(p) && p.length === 2,
       apply: (s, p) => {
-        if (!Array.isArray(p) || p.length !== 2) throw new Error('math case needs price and percent');
+        if (!Array.isArray(p) || p.length !== 2) throw new Error('autofill case needs price and percent');
+        const got = pulsaAutofillModal(p[0], p[1]);
+        const want = specAutofillModal(p[0], p[1]);
+        if (got !== want) throw new Error('pulsaAutofillModal disagrees on ' + p.join(','));
+        const price = Math.max(0, Math.round(p[0]));
+        if (!Number.isInteger(got) || got < 0 || got > price) throw new Error('autofilled modal must stay within 0..price');
+        return { ...s };
+      },
+      post: (b, a, p) => pulsaAutofillModal(p[0], p[1]) === specAutofillModal(p[0], p[1]) || 'pulsaAutofillModal disagrees with spec',
+    },
+    {
+      name: 'checkPulsaMath',
+      params: () => MODAL_CASES,
+      pre: (s, p) => Array.isArray(p) && p.length === 2,
+      apply: (s, p) => {
+        if (!Array.isArray(p) || p.length !== 2) throw new Error('math case needs price and modal');
         const got = pulsaMath(p[0], p[1]);
         const want = specPulsaMath(p[0], p[1]);
         if (got.laba !== want.laba || got.modal !== want.modal) {
@@ -165,11 +192,11 @@ const model = {
       params: () => SALE_CASES,
       pre: (s, p) => Array.isArray(p) && p.length === 3,
       apply: (s, p) => {
-        if (!Array.isArray(p) || p.length !== 3) throw new Error('sale case needs saldo, price and percent');
+        if (!Array.isArray(p) || p.length !== 3) throw new Error('sale case needs saldo, price and modal');
         const got = pulsaSale(p[0], p[1], p[2]);
         const want = specSale(p[0], p[1], p[2]);
         if (!sameSale(got, want)) throw new Error('pulsaSale disagrees on ' + String(p[0]) + ',' + p[1] + ',' + p[2]);
-        if (got && (got.laba + got.modal !== Math.max(0, Math.round(p[1])) || got.modal < 0 || !Number.isFinite(got.saldoAfter) || got.saldoAfter < 0)) {
+        if (got && (got.laba + got.modal !== Math.max(0, Math.round(p[1])) || got.modal < 0 || got.laba < 0 || !Number.isFinite(got.saldoAfter) || got.saldoAfter < 0 || got.saldoAfter !== p[0] - got.modal)) {
           throw new Error('pulsaSale result breaks money invariants');
         }
         return { ...s };
@@ -201,27 +228,24 @@ const model = {
     {
       name: 'hand-cases',
       holds: () => {
-        const a = pulsaMath(12345, 10);
-        const b = pulsaMath(500, 100);
-        const c = pulsaSale(1000000, 10000, 10);
-        const d = pulsaSale(500, 500, 100);
-        const e = pulsaMath(1500, 2.3);
-        const f = pulsaMath(5000, 2.01);
-        const g = pulsaMath(25000, 1.15);
-        const h = pulsaMath(1500, 33.3);
-        const i = pulsaSale(1000000, 100000, 10);
-        const j = pulsaSale(90000, 100000, 10);
-        return (a.laba === 1235 && a.modal === 11110
-          && b.laba === 500 && b.modal === 0
-          && c && c.laba === 1000 && c.modal === 9000 && c.saldoAfter === 990000
-          && d && d.modal === 0 && d.saldoAfter === 0
-          && e.laba === 35 && e.modal === 1465
-          && f.laba === 101 && f.modal === 4899
-          && g.laba === 288 && g.modal === 24712
-          && h.laba === 500 && h.modal === 1000
-          && i && i.laba === 10000 && i.modal === 90000 && i.saldoAfter === 900000
-          && j === null)
-          || 'hand money cases disagree: integer and fractional percent rounds, saldo minus full selling price, 1,000,000 at 10% selling 100,000 leaves 900,000';
+        const a = pulsaAutofillModal(12345, 10);
+        const b = pulsaAutofillModal(500, 100);
+        const c = pulsaSale(1000000, 505000, 500000);
+        const d = pulsaSale(500, 500, 500);
+        const e = pulsaAutofillModal(1500, 2.3);
+        const f = pulsaAutofillModal(5000, 2.01);
+        const g = pulsaAutofillModal(25000, 1.15);
+        const h = pulsaAutofillModal(1500, 33.3);
+        const i = pulsaSale(1000000, 100000, 90000);
+        const j = pulsaSale(500, 10000, 9000);
+        const k = pulsaSale(1000000, 9000, 10000);
+        return (a === 11110 && b === 0
+          && c && c.laba === 5000 && c.modal === 500000 && c.saldoAfter === 500000
+          && d && d.laba === 0 && d.modal === 500 && d.saldoAfter === 0
+          && e === 1465 && f === 4899 && g === 24712 && h === 1000
+          && i && i.laba === 10000 && i.modal === 90000 && i.saldoAfter === 910000
+          && j === null && k === null)
+          || 'hand money cases disagree: autofill rounds percent, saldo drops by modal (1,000,000 with 500,000 modal and 505,000 price leaves 500,000), price below modal or modal above saldo is refused';
       },
     },
   ],

@@ -145,19 +145,28 @@ export function sortSales<T extends SortableSale>(sales: T[], sort: SortState<Sa
 
 export type PulsaMath = { laba: number; modal: number };
 
-export function pulsaMath(hargaJual: number, labaPercent: number): PulsaMath {
+// Suggested modal from the owner's laba percent (percent of selling price); the clerk can overwrite it.
+export function pulsaAutofillModal(hargaJual: number, labaPercent: number): number {
   const price = Math.max(0, Math.round(hargaJual));
   const pct = Number.isFinite(labaPercent) ? Math.min(100, Math.max(0, labaPercent)) : 0;
   // Integer hundredths of a percent avoid float slips like 1500 * 2.3% = 34.499999... rounding to 34.
   const laba = Math.round((price * Math.round(pct * 100)) / 10000);
-  return { laba, modal: price - laba };
+  return price - laba;
 }
 
-export function pulsaSale(saldo: number, hargaJual: number, labaPercent: number): (PulsaMath & { saldoAfter: number }) | null {
-  const { laba, modal } = pulsaMath(hargaJual, labaPercent);
+export function pulsaMath(hargaJual: number, modal: number): PulsaMath {
   const price = Math.max(0, Math.round(hargaJual));
-  if (!Number.isFinite(saldo) || saldo < 0 || !Number.isFinite(price) || price > saldo) return null;
-  return { laba, modal, saldoAfter: saldo - price };
+  const cost = Math.max(0, Math.round(modal));
+  return { laba: price - cost, modal: cost };
+}
+
+export function pulsaSale(saldo: number, hargaJual: number, modal: number): (PulsaMath & { saldoAfter: number }) | null {
+  if (!Number.isFinite(saldo) || !Number.isFinite(hargaJual) || !Number.isFinite(modal)) return null;
+  const price = Math.max(0, Math.round(hargaJual));
+  const cost = Math.max(0, Math.round(modal));
+  // Saldo pulsa is what the provider deducts (modal), not what the buyer pays.
+  if (saldo < 0 || price < cost || cost > saldo) return null;
+  return { laba: price - cost, modal: cost, saldoAfter: saldo - cost };
 }
 
 export function percentInput(next: string): string {

@@ -110,8 +110,8 @@ export default async function PanduanPage() {
             <p className="text-sm font-semibold text-slate-900 pt-1">Pulsa / Kuota</p>
             <ol className={stepCls}>
               <li>Klik tombol <b>Pulsa / Kuota</b> di bagian atas form.</li>
-              <li>Masukkan harga jual pulsa, lalu klik <b>Simpan transaksi</b>.</li>
-              <li>Saldo pulsa berkurang sebesar harga jual; laba dihitung otomatis dari persen laba yang diatur owner.</li>
+              <li>Masukkan harga jual dan harga modal pulsa, lalu klik <b>Simpan transaksi</b>.</li>
+              <li>Saldo pulsa berkurang sebesar harga modal; laba = harga jual - harga modal. Harga modal terisi otomatis dari persen laba (khusus owner) dan bisa diubah manual. Harga jual tidak boleh lebih kecil dari modal.</li>
             </ol>
             <p className={pCls}>
               Ketik angka polos tanpa titik atau koma, contoh <b>10000</b>. Daftar transaksi di bawah form punya tab <b>Hari ini</b>, <b>Kemarin</b>, dan <b>7 Hari Terakhir</b>.
@@ -161,13 +161,13 @@ export default async function PanduanPage() {
               <ol className={stepCls}>
                 <li>Di menu <b>Stok Barang</b>, klik tombol <b>Atur</b> pada baris <b>Pulsa / Kuota</b>.</li>
                 <li>Isi saldo pulsa dan persen laba (0 sampai 100 persen, maksimal 2 desimal), lalu klik <b>Simpan pulsa</b>.</li>
-                <li>Saat menjual pulsa di Kasir: saldo berkurang sebesar harga jual, laba = persen laba x harga jual.</li>
+                <li>Saat menjual pulsa di Kasir: saldo berkurang sebesar harga modal, laba = harga jual - harga modal. Persen laba hanya mengisi otomatis harga modal dan tetap bisa diubah.</li>
               </ol>
               <p className={pCls}>
-                Transaksi pulsa tidak bisa diedit. Untuk membatalkan transaksi pulsa, hapus transaksinya; saldo pulsa dikembalikan sebesar harga jual yang tercatat. Jika ada permintaan koreksi pulsa dari karyawan, kotak kuning usulan saldo dan laba muncul di baris Pulsa / Kuota dengan tombol <b>Setujui</b> dan <b>Tolak</b>.
+                Transaksi pulsa tidak bisa diedit. Untuk membatalkan transaksi pulsa, hapus transaksinya; saldo pulsa dikembalikan sebesar harga modal yang tercatat. Jika ada permintaan koreksi pulsa dari karyawan, kotak kuning usulan saldo dan laba muncul di baris Pulsa / Kuota dengan tombol <b>Setujui</b> dan <b>Tolak</b>.
               </p>
               <p className="text-xs text-slate-600">
-                Contoh: saldo Rp 1.000.000, laba 10%, harga jual Rp 100.000 &rarr; laba Rp 10.000, saldo menjadi Rp 900.000.
+                Contoh: saldo Rp 1.000.000, isi pulsa Rp 500.000 dijual Rp 505.000 &rarr; laba Rp 5.000, saldo menjadi Rp 500.000.
               </p>
             </div>
           </Card>
@@ -258,11 +258,11 @@ export default async function PanduanPage() {
           <div id="faq" className="scroll-mt-20 p-4 sm:p-5 space-y-3">
             <div>
               <p className="text-sm font-medium text-slate-900">Apakah karyawan bisa melihat harga modal?</p>
-              <p className={pCls}>Tidak. Harga modal, saldo pulsa, dan persen laba pulsa tidak pernah dikirim ke tampilan karyawan. Harga modal hanya terlihat dan diatur owner.</p>
+              <p className={pCls}>Harga modal barang tidak pernah dikirim ke tampilan karyawan, begitu juga saldo pulsa dan persen laba pulsa. Di Kasir, karyawan mengisi sendiri harga modal pulsa (potongan saldo) dan harga jualnya.</p>
             </div>
             <div>
               <p className="text-sm font-medium text-slate-900">Kenapa transaksi pulsa tidak bisa diedit?</p>
-              <p className={pCls}>Karena penjualan pulsa mengurangi saldo. Untuk membatalkan, owner menghapus transaksi pulsa tersebut dan saldo dikembalikan sebesar harga jual yang tercatat, lalu catat ulang bila perlu.</p>
+              <p className={pCls}>Karena penjualan pulsa mengurangi saldo. Untuk membatalkan, owner menghapus transaksi pulsa tersebut dan saldo dikembalikan sebesar modal yang tercatat, lalu catat ulang bila perlu.</p>
             </div>
             <div>
               <p className="text-sm font-medium text-slate-900">Kenapa tombol simpan transaksi tidak aktif?</p>

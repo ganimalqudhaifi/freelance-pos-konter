@@ -29,6 +29,7 @@ export type SaleRow = {
   correction_requested_by_name: string | null;
   correction_requested_at: string | null;
   is_pulsa: boolean;
+  pulsa_saldo_used: number | null;
 };
 
 const rupiah = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
@@ -166,6 +167,7 @@ export default function SalesTable({
         created_by_name: s.created_by_name,
         created_at: s.created_at,
         is_pulsa: s.is_pulsa,
+        pulsa_saldo_used: s.pulsa_saldo_used != null ? Number(s.pulsa_saldo_used) : null,
       });
       if (res.ok) {
         setUndoSale(null);
