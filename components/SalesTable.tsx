@@ -1,9 +1,9 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Pencil, Trash2, Loader2, ShieldOff, ReceiptText, Flag, Check, X, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
-import { updateSaleAction, deleteSaleAction, requestSaleCorrectionAction, approveSaleCorrectionAction, rejectSaleCorrectionAction } from '@/lib/actions';
+import { Pencil, Trash2, Loader2, ShieldOff, ReceiptText, Flag, Check, X, ArrowUpDown, ArrowUp, ArrowDown, RotateCcw } from 'lucide-react';
+import { updateSaleAction, deleteSaleAction, requestSaleCorrectionAction, approveSaleCorrectionAction, rejectSaleCorrectionAction, restoreSaleAction } from '@/lib/actions';
 import { qtyInput, priceInput, qtyOk, priceOk, parseSaleDate, sortSales, nextSort, type SaleSortKey, type SortState } from '@/lib/pos-rules';
 import Modal, { Field, inputCls, btnPrimary, btnSecondary, btnDanger, Notice } from './Modal';
 import { EmptyState, Badge } from './ui';
@@ -96,8 +96,17 @@ export default function SalesTable({
   const [corrNewNote, setCorrNewNote] = useState('');
   const [corrReason, setCorrReason] = useState('');
   const [corrMsg, setCorrMsg] = useState<string | null>(null);
-  const [rowMsg, setRowMsg] = useState<string | null>(null);
+  const [rowErr, setRowErr] = useState<{ id: number; text: string } | null>(null);
+  const [rowPending, setRowPending] = useState<{ id: number; kind: 'approve' | 'reject' } | null>(null);
+  const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
+  const [undoSale, setUndoSale] = useState<SaleRow | null>(null);
   const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (!undoSale) return;
+    const t = window.setTimeout(() => setUndoSale(null), 60000);
+    return () => window.clearTimeout(t);
+  }, [undoSale]);
 
   const qtyNum = Number(qty) || 0;
   const priceNum = Number(price) || 0;
@@ -122,24 +131,56 @@ export default function SalesTable({
     fd.set('sale_date', saleDate);
     startTransition(async () => {
       const res = await updateSaleAction(fd);
-      if (res.ok) { setEditing(null); router.refresh(); }
+      if (res.ok) { setEditing(null); setFlash({ ok: true, text: res.message || `Transaksi #${editing.id} diperbarui.` }); router.refresh(); }
       else setMsg({ ok: false, text: res.error });
     });
   };
 
   const confirmDelete = () => {
     if (!deleting) return;
+    const snapshot = deleting;
+    setMsg(null);
     startTransition(async () => {
-      const res = await deleteSaleAction(deleting.id);
-      if (res.ok) { setDeleting(null); router.refresh(); }
-      else setMsg({ ok: false, text: res.error });
+      const res = await deleteSaleAction(snapshot.id);
+      if (res.ok) {
+        setDeleting(null);
+        setUndoSale(snapshot);
+        setFlash({ ok: true, text: res.message || `Transaksi #${snapshot.id} dihapus.` });
+        router.refresh();
+      } else setMsg({ ok: false, text: res.error });
+    });
+  };
+
+  const undoDelete = () => {
+    if (!undoSale) return;
+    const s = undoSale;
+    startTransition(async () => {
+      const res = await restoreSaleAction({
+        product_id: s.product_id != null ? Number(s.product_id) : null,
+        product_name: s.product_name,
+        qty: Number(s.qty),
+        unit_cost: Number(s.unit_cost),
+        unit_price: Number(s.unit_price),
+        total: Number(s.total),
+        note: s.note,
+        created_by_name: s.created_by_name,
+        created_at: s.created_at,
+        is_pulsa: s.is_pulsa,
+      });
+      if (res.ok) {
+        setUndoSale(null);
+        setFlash({ ok: true, text: res.message || 'Transaksi dipulihkan.' });
+        router.refresh();
+      } else {
+        setFlash({ ok: false, text: res.error });
+      }
     });
   };
 
   const openRequest = (s: SaleRow) => {
     setRequesting(s);
     setCorrQty(String(s.qty)); setCorrPrice(String(s.unit_price)); setCorrDate(jakartaDay(s.created_at));
-    setCorrNewNote(s.note); setCorrReason(''); setCorrMsg(null); setRowMsg(null);
+    setCorrNewNote(s.note); setCorrReason(''); setCorrMsg(null); setRowErr(null);
   };
 
   const submitRequest = (e: React.FormEvent) => {
@@ -154,38 +195,61 @@ export default function SalesTable({
     fd.set('reason', corrReason);
     startTransition(async () => {
       const res = await requestSaleCorrectionAction(fd);
-      if (res.ok) { setRequesting(null); router.refresh(); }
+      if (res.ok) { setRequesting(null); setFlash({ ok: true, text: res.message || 'Permintaan koreksi dikirim.' }); router.refresh(); }
       else setCorrMsg(res.error);
     });
   };
 
   const approveCorrection = (s: SaleRow) => {
-    setRowMsg(null);
+    setRowErr(null);
+    setRowPending({ id: s.id, kind: 'approve' });
     startTransition(async () => {
       const res = await approveSaleCorrectionAction(s.id);
-      if (res.ok) router.refresh();
-      else setRowMsg(res.error);
+      setRowPending(null);
+      if (res.ok) { setFlash({ ok: true, text: res.message || `Koreksi transaksi #${s.id} disetujui.` }); router.refresh(); }
+      else setRowErr({ id: s.id, text: res.error });
     });
   };
 
   const rejectCorrection = (s: SaleRow) => {
-    setRowMsg(null);
+    setRowErr(null);
+    setRowPending({ id: s.id, kind: 'reject' });
     startTransition(async () => {
       const res = await rejectSaleCorrectionAction(s.id);
-      if (res.ok) router.refresh();
-      else setRowMsg(res.error);
+      setRowPending(null);
+      if (res.ok) { setFlash({ ok: true, text: res.message || `Permintaan koreksi transaksi #${s.id} ditolak.` }); router.refresh(); }
+      else setRowErr({ id: s.id, text: res.error });
     });
   };
 
+  const flashBar = flash ? (
+    <div className="mb-3 flex flex-wrap items-center gap-2">
+      <div className="flex-1 min-w-[220px]"><Notice kind={flash.ok ? 'ok' : 'error'}>{flash.text}</Notice></div>
+      {undoSale && (
+        <button
+          type="button" onClick={undoDelete} disabled={pending}
+          className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-800 hover:bg-slate-50 cursor-pointer transition-colors disabled:opacity-50"
+        >
+          {pending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <RotateCcw className="w-4 h-4" aria-hidden />} Urungkan hapus
+        </button>
+      )}
+    </div>
+  ) : null;
+
   if (sales.length === 0) {
-    return <EmptyState icon={<ReceiptText className="w-6 h-6" aria-hidden />} title="Belum ada transaksi" text={caption || 'Transaksi yang dicatat akan tampil di sini.'} />;
+    return (
+      <>
+        {flashBar}
+        <EmptyState icon={<ReceiptText className="w-6 h-6" aria-hidden />} title="Belum ada transaksi" text={caption || 'Transaksi yang dicatat akan tampil di sini.'} />
+      </>
+    );
   }
 
   return (
     <>
-      {rowMsg && <div className="mb-3"><Notice kind="error">{rowMsg}</Notice></div>}
+      {flashBar}
       <div className="hidden xl:block overflow-x-auto">
-        <table className="w-full text-sm min-w-[820px]">
+        <table className="w-full text-sm min-w-[880px]">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-200 bg-slate-50/70">
               <th scope="col" className="px-1.5 py-3 font-medium">#</th>
@@ -231,20 +295,21 @@ export default function SalesTable({
                             <button
                               type="button" onClick={() => approveCorrection(s)} disabled={pending}
                               aria-label={`Setujui koreksi transaksi #${s.id}`}
-                              className="inline-flex items-center gap-1 h-8 px-2 rounded-md bg-white border border-amber-200 text-xs font-medium text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors disabled:opacity-50"
+                              className="inline-flex items-center gap-1 h-11 px-3 rounded-md bg-white border border-amber-200 text-xs font-medium text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors disabled:opacity-50"
                             >
-                              <Check className="w-3.5 h-3.5" aria-hidden /> Setujui
+                              {rowPending?.id === s.id && rowPending.kind === 'approve' ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <Check className="w-3.5 h-3.5" aria-hidden />} Setujui
                             </button>
                           )}
                           <button
                             type="button" onClick={() => rejectCorrection(s)} disabled={pending}
                             aria-label={`Tolak koreksi transaksi #${s.id}`}
-                            className="inline-flex items-center gap-1 h-8 px-2 rounded-md bg-white border border-amber-200 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer transition-colors disabled:opacity-50"
+                            className="inline-flex items-center gap-1 h-11 px-3 rounded-md bg-white border border-amber-200 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer transition-colors disabled:opacity-50"
                           >
-                            <X className="w-3.5 h-3.5" aria-hidden /> Tolak
+                            {rowPending?.id === s.id && rowPending.kind === 'reject' ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <X className="w-3.5 h-3.5" aria-hidden />} Tolak
                           </button>
                         </div>
                       )}
+                      {rowErr?.id === s.id && <p role="alert" className="mt-1.5 text-xs font-medium text-red-700">{rowErr.text}</p>}
                     </div>
                   )}
                 </td>
@@ -261,26 +326,26 @@ export default function SalesTable({
                         {canEdit && canEditSale(s) ? (
                           <button
                             type="button" onClick={() => openEdit(s)} aria-label={`Edit transaksi #${s.id}`} title="Edit"
-                            className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer transition-colors"
+                            className="inline-flex items-center gap-1.5 h-11 px-2.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer transition-colors"
                           >
-                            <Pencil className="w-4 h-4" aria-hidden />
+                            <Pencil className="w-4 h-4" aria-hidden /> Edit
                           </button>
                         ) : (
                           <span title={canEditSale(s) ? 'Edit dinonaktifkan owner' : lockTitle(s)} aria-label={canEditSale(s) ? 'Edit dinonaktifkan owner' : lockTitle(s)} role="img" className="w-11 h-11 grid place-items-center text-slate-400"><ShieldOff className="w-4 h-4" aria-hidden /></span>
                         )}
                         <button
                           type="button" onClick={() => { setDeleting(s); setMsg(null); }} aria-label={`Hapus transaksi #${s.id}`} title="Hapus"
-                          className="w-11 h-11 grid place-items-center rounded-lg text-red-600 hover:bg-red-50 cursor-pointer transition-colors"
+                          className="inline-flex items-center gap-1.5 h-11 px-2.5 rounded-lg text-xs font-medium text-red-600 hover:bg-red-50 cursor-pointer transition-colors"
                         >
-                          <Trash2 className="w-4 h-4" aria-hidden />
+                          <Trash2 className="w-4 h-4" aria-hidden /> Hapus
                         </button>
                       </>
                     ) : canEdit && canEditSale(s) ? (
                       <button
                         type="button" onClick={() => openEdit(s)} aria-label={`Edit transaksi #${s.id}`} title="Edit"
-                        className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer transition-colors"
+                        className="inline-flex items-center gap-1.5 h-11 px-2.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 cursor-pointer transition-colors"
                       >
-                        <Pencil className="w-4 h-4" aria-hidden />
+                        <Pencil className="w-4 h-4" aria-hidden /> Edit
                       </button>
                     ) : canEdit ? (
                       <span title={lockTitle(s)} aria-label={lockTitle(s)} role="img" className="w-11 h-11 grid place-items-center text-slate-400"><ShieldOff className="w-4 h-4" aria-hidden /></span>
@@ -291,9 +356,9 @@ export default function SalesTable({
                     ) : (
                       <button
                         type="button" onClick={() => openRequest(s)} aria-label={`Minta koreksi transaksi #${s.id}`} title="Minta koreksi"
-                        className="w-11 h-11 grid place-items-center rounded-lg text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
+                        className="inline-flex items-center gap-1.5 h-11 px-2.5 rounded-lg text-xs font-medium text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
                       >
-                        <Flag className="w-4 h-4" aria-hidden />
+                        <Flag className="w-4 h-4" aria-hidden /> Minta koreksi
                       </button>
                     )}
                   </div>
@@ -355,6 +420,7 @@ export default function SalesTable({
                   </ul>
                 )}
                 {s.correction_note && <p className="mt-1 break-words">Alasan: {s.correction_note}</p>}
+                {rowErr?.id === s.id && <p role="alert" className="mt-1.5 text-xs font-medium text-red-700">{rowErr.text}</p>}
               </div>
             )}
             <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
@@ -392,7 +458,7 @@ export default function SalesTable({
                           aria-label={`Setujui koreksi transaksi #${s.id}`}
                           className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg text-xs font-medium text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors disabled:opacity-50"
                         >
-                          <Check className="w-4 h-4" aria-hidden /> Setujui
+                          {rowPending?.id === s.id && rowPending.kind === 'approve' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Check className="w-4 h-4" aria-hidden />} Setujui
                         </button>
                       )}
                       <button
@@ -400,7 +466,7 @@ export default function SalesTable({
                         aria-label={`Tolak koreksi transaksi #${s.id}`}
                         className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer transition-colors disabled:opacity-50"
                       >
-                        <X className="w-4 h-4" aria-hidden /> Tolak
+                        {rowPending?.id === s.id && rowPending.kind === 'reject' ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <X className="w-4 h-4" aria-hidden />} Tolak
                       </button>
                     </>
                   )}
@@ -412,7 +478,7 @@ export default function SalesTable({
                       <Pencil className="w-4 h-4" aria-hidden /> Edit
                     </button>
                   ) : (
-                    <span title={canEditSale(s) ? 'Edit dinonaktifkan owner' : lockTitle(s)} className="inline-flex items-center gap-1.5 h-11 px-3 text-xs font-medium text-slate-600">
+                    <span title={canEditSale(s) ? 'Edit dinonaktifkan owner' : lockTitle(s)} className="inline-flex items-center gap-1.5 h-11 px-3 text-xs font-medium text-slate-500">
                       <ShieldOff className="w-4 h-4" aria-hidden /> {s.is_pulsa ? 'Pulsa: hapus untuk koreksi' : 'Terkunci'}
                     </span>
                   )}
@@ -431,7 +497,7 @@ export default function SalesTable({
                   <Pencil className="w-4 h-4" aria-hidden /> Edit
                 </button>
               ) : canEdit ? (
-                <span title={lockTitle(s)} className="inline-flex items-center gap-1.5 h-11 px-3 text-xs font-medium text-slate-400">
+                <span title={lockTitle(s)} className="inline-flex items-center gap-1.5 h-11 px-3 text-xs font-medium text-slate-500">
                       <ShieldOff className="w-4 h-4" aria-hidden /> {s.is_pulsa ? 'Pulsa: hapus untuk koreksi' : 'Terkunci'}
                 </span>
               ) : s.correction_requested_at ? (
@@ -439,7 +505,7 @@ export default function SalesTable({
                   <Flag className="w-4 h-4" aria-hidden /> Menunggu koreksi
                 </span>
               ) : !canEditSale(s) ? (
-                <span title={lockTitle(s)} className="inline-flex items-center gap-1.5 h-11 px-3 text-xs font-medium text-slate-400">
+                <span title={lockTitle(s)} className="inline-flex items-center gap-1.5 h-11 px-3 text-xs font-medium text-slate-500">
                   <ShieldOff className="w-4 h-4" aria-hidden /> {s.is_pulsa ? 'Pulsa: hapus untuk koreksi' : 'Terkunci'}
                 </span>
               ) : (

@@ -6,10 +6,10 @@ import { Loader2, LockKeyhole, Mail, Store } from 'lucide-react';
 
 const DEMO = [
   { role: 'Owner', email: 'owner@konter.test', password: 'owner123', desc: 'Akses penuh: stok, transaksi, modal, laba, izin karyawan' },
-  { role: 'Karyawan', email: 'karyawan@konter.test', password: 'karyawan123', desc: 'Catat transaksi dan ubah stok masuk, keluar, return' },
+  { role: 'Karyawan', email: 'karyawan@konter.test', password: 'karyawan123', desc: 'Catat transaksi dan kelola stok barang' },
 ];
 
-export default function LoginForm() {
+export default function LoginForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(loginAction, null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -41,7 +41,7 @@ export default function LoginForm() {
           </ul>
         </div>
 
-        <p className="relative text-xs text-slate-500">Data toko tersimpan aman di database.</p>
+        <p className="relative text-xs text-slate-400">Data toko tersimpan aman di database.</p>
       </section>
 
       <section className="flex items-center justify-center p-6 sm:p-10">
@@ -57,6 +57,7 @@ export default function LoginForm() {
           <p className="text-sm text-slate-600 mt-1">Gunakan akun yang diberikan owner.</p>
 
           <form action={action} className="mt-8 space-y-5">
+            {next && <input type="hidden" name="next" value={next} />}
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1.5">Email</label>
               <div className="relative">
@@ -65,7 +66,7 @@ export default function LoginForm() {
                   id="email" name="email" type="email" autoComplete="username" required
                   value={email} onChange={(e) => setEmail(e.target.value)}
                   placeholder="nama@konter.test"
-                  className="w-full h-11 rounded-lg border border-slate-300 bg-white pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none transition"
+                  className="w-full h-11 rounded-lg border border-slate-300 bg-white pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none transition"
                 />
               </div>
             </div>
@@ -77,7 +78,7 @@ export default function LoginForm() {
                   id="password" name="password" type="password" autoComplete="current-password" required
                   value={password} onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full h-11 rounded-lg border border-slate-300 bg-white pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none transition"
+                  className="w-full h-11 rounded-lg border border-slate-300 bg-white pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none transition"
                 />
               </div>
             </div>
@@ -90,15 +91,18 @@ export default function LoginForm() {
 
             <button
               type="submit" disabled={pending}
-              className="w-full h-11 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-medium text-sm cursor-pointer transition-colors inline-flex items-center justify-center gap-2"
+              className="w-full h-11 rounded-lg bg-red-600 hover:bg-red-700 disabled:bg-red-100 disabled:text-red-800 disabled:cursor-not-allowed text-white font-medium text-sm cursor-pointer transition-colors inline-flex items-center justify-center gap-2"
             >
               {pending && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />}
               {pending ? 'Memeriksa...' : 'Masuk'}
             </button>
           </form>
+          <p className="mt-4 text-xs text-slate-600">
+            Lupa password? Minta owner mereset password lewat menu <b className="font-medium">Pengaturan</b>.
+          </p>
 
           <div className="mt-8 pt-6 border-t border-slate-200">
-            <p className="text-xs font-medium uppercase tracking-wide text-slate-500 mb-3">Akun demo</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-600 mb-3">Akun demo</p>
             <div className="space-y-2.5">
               {DEMO.map((d) => (
                 <button

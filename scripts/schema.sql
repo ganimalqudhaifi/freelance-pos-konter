@@ -82,7 +82,7 @@ CREATE TABLE IF NOT EXISTS stock_movements (
   id serial PRIMARY KEY,
   product_id integer REFERENCES products(id) ON DELETE SET NULL,
   product_name text NOT NULL,
-  kind text NOT NULL CHECK (kind IN ('in', 'out', 'return', 'sale', 'sale_edit', 'sale_void', 'create', 'adjust')),
+  kind text NOT NULL CHECK (kind IN ('in', 'out', 'return', 'sale', 'sale_edit', 'sale_void', 'sale_restore', 'create', 'adjust')),
   qty integer NOT NULL,
   stock_before integer,
   stock_after integer,

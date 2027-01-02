@@ -81,7 +81,7 @@ export default async function DashboardPage() {
         <div className="mb-4 grid gap-2">
           {pendingCorrections > 0 && (
             <Link
-              href="/kasir"
+              href="/kasir?view=koreksi"
               className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 hover:bg-amber-100 transition-colors"
             >
               <Flag className="w-5 h-5 shrink-0 text-amber-600" aria-hidden />
@@ -102,7 +102,7 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         <StatCard
           label="Penjualan Hari Ini"
           value={rupiah(Number(today.revenue))}
@@ -154,8 +154,9 @@ export default async function DashboardPage() {
         )}
       </div>
 
+      <div className="mt-4 flex flex-col gap-4">
       {isOwner && stockValue && (
-        <div className="mt-4 rounded-xl bg-slate-950 text-slate-100 p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="order-2 xl:order-1 rounded-xl bg-slate-950 text-slate-100 p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <span className="w-10 h-10 rounded-lg bg-slate-800 grid place-items-center text-red-400">
               <Boxes className="w-5 h-5" aria-hidden />
@@ -172,24 +173,30 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      <div className="mt-4 grid grid-cols-1 xl:grid-cols-3 gap-4">
+      <div className="order-1 xl:order-2 grid grid-cols-1 xl:grid-cols-3 gap-4 items-start">
         {isOwner && (
-          <Card title="Penjualan 7 Hari Terakhir" subtitle="Batang merah = omzet, angka di bawah = laba bersih" className="xl:col-span-2">
+          <Card title="Penjualan 7 Hari Terakhir" subtitle="Batang merah = omzet, angka di bawah = laba bersih" className="order-2 xl:order-1 xl:col-span-2">
             <div className="p-4 sm:p-5">
-              <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-52">
+              <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-52" role="group" aria-label="Grafik penjualan 7 hari terakhir">
                 {series.map((s) => {
                   const rev = Number(s.revenue);
                   const h = rev > 0 ? Math.max(4, Math.round((rev / maxRev) * 100)) : 0;
+                  const fullDay = new Date(s.day + 'T12:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' });
                   return (
-                    <div key={s.day} className="flex flex-col items-center justify-end h-full gap-1.5 group">
-                      <span className="text-[11px] text-slate-500 tabular opacity-0 group-hover:opacity-100 transition-opacity">{fmtShort(rev)}</span>
+                    <div
+                      key={s.day}
+                      role="img"
+                      aria-label={`${fullDay}: omzet ${rupiah(rev)}, laba bersih ${rupiah(Number(s.profit))}`}
+                      className="flex flex-col items-center justify-end h-full gap-1.5 group"
+                    >
+                      {rev > 0 && <span aria-hidden className="text-[11px] text-slate-500 tabular">{fmtShort(rev)}</span>}
                       <div
+                        aria-hidden
                         className="w-full max-w-10 rounded-t-md bg-red-500 group-hover:bg-red-600 transition-colors"
                         style={{ height: `${h}%` }}
-                        title={`${s.day}: ${rupiah(rev)}`}
                       />
-                      <span className="text-[11px] font-medium text-slate-600">{dayLabel(s.day)}</span>
-                      <span className="text-[11px] text-slate-500 tabular">{fmtShort(Number(s.profit))}</span>
+                      <span aria-hidden className="text-[11px] font-medium text-slate-600">{dayLabel(s.day)}</span>
+                      <span aria-hidden className="text-[11px] text-slate-500 tabular">{fmtShort(Number(s.profit))}</span>
                     </div>
                   );
                 })}
@@ -201,8 +208,8 @@ export default async function DashboardPage() {
         <Card
           title="Stok Perlu Perhatian"
           subtitle="Barang dengan stok menipis atau habis"
-          className={isOwner ? '' : 'xl:col-span-3'}
-          actions={<Link href="/stok" className="text-sm font-medium text-red-700 hover:text-red-800 inline-flex items-center gap-1">Kelola stok <ArrowRight className="w-4 h-4" aria-hidden /></Link>}
+          className={`order-1 xl:order-2 ${isOwner ? '' : 'xl:col-span-3'}`}
+          actions={<Link href="/stok" className="text-sm font-medium text-red-700 hover:text-red-800 inline-flex items-center gap-1 min-h-11 -my-3">Kelola stok <ArrowRight className="w-4 h-4" aria-hidden /></Link>}
         >
           {lowStock.length === 0 ? (
             <EmptyState icon={<Package className="w-6 h-6" aria-hidden />} title="Semua stok aman" text="Tidak ada barang yang menipis saat ini." />
@@ -224,42 +231,59 @@ export default async function DashboardPage() {
       <Card
         title="Transaksi Terbaru"
         subtitle="8 transaksi terakhir"
-        className="mt-4"
-        actions={<Link href="/kasir" className="text-sm font-medium text-red-700 hover:text-red-800 inline-flex items-center gap-1">Lihat semua <ArrowRight className="w-4 h-4" aria-hidden /></Link>}
+        className="order-3"
+        actions={<Link href="/kasir" className="text-sm font-medium text-red-700 hover:text-red-800 inline-flex items-center gap-1 min-h-11 -my-3">Lihat semua <ArrowRight className="w-4 h-4" aria-hidden /></Link>}
       >
         {recent.length === 0 ? (
           <EmptyState icon={<ReceiptText className="w-6 h-6" aria-hidden />} title="Belum ada transaksi" text="Transaksi yang dicatat karyawan atau owner akan muncul di sini.">
             <Link href="/kasir" className="inline-flex items-center gap-2 h-11 px-4 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium">Catat transaksi pertama</Link>
           </EmptyState>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm min-w-[640px]">
-              <thead>
-                <tr className="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-200">
-                  <th className="px-4 sm:px-5 py-3 font-medium">Waktu</th>
-                  <th className="px-4 py-3 font-medium">Barang</th>
-                  <th className="px-4 py-3 font-medium text-right">Qty</th>
-                  <th className="px-4 py-3 font-medium text-right">Total</th>
-                  <th className="px-4 py-3 font-medium">Petugas</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {recent.map((s) => (
-                  <tr key={s.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="px-4 sm:px-5 py-3 text-slate-600 whitespace-nowrap tabular">
-                      {new Date(s.created_at).toLocaleString('id-ID', { timeZone: TZ, day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                    </td>
-                    <td className="px-4 py-3 text-slate-900 font-medium">{s.product_name}</td>
-                    <td className="px-4 py-3 text-right tabular text-slate-700">{s.qty}</td>
-                    <td className="px-4 py-3 text-right tabular font-medium text-slate-900">{rupiah(Number(s.total))}</td>
-                    <td className="px-4 py-3 text-slate-600">{s.created_by_name}</td>
+          <>
+            <div className="hidden xl:block overflow-x-auto">
+              <table className="w-full text-sm min-w-[640px]">
+                <thead>
+                  <tr className="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-200">
+                    <th className="px-4 sm:px-5 py-3 font-medium">Waktu</th>
+                    <th className="px-4 py-3 font-medium">Barang</th>
+                    <th className="px-4 py-3 font-medium text-right">Qty</th>
+                    <th className="px-4 py-3 font-medium text-right">Total</th>
+                    <th className="px-4 py-3 font-medium">Petugas</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {recent.map((s) => (
+                    <tr key={s.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="px-4 sm:px-5 py-3 text-slate-600 whitespace-nowrap tabular">
+                        {new Date(s.created_at).toLocaleString('id-ID', { timeZone: TZ, day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                      </td>
+                      <td className="px-4 py-3 text-slate-900 font-medium">{s.product_name}</td>
+                      <td className="px-4 py-3 text-right tabular text-slate-700">{s.qty}</td>
+                      <td className="px-4 py-3 text-right tabular font-medium text-slate-900">{rupiah(Number(s.total))}</td>
+                      <td className="px-4 py-3 text-slate-600">{s.created_by_name}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <ul className="xl:hidden divide-y divide-slate-100">
+              {recent.map((s) => (
+                <li key={s.id} className="flex items-start justify-between gap-3 px-4 sm:px-5 py-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-slate-900 break-words">{s.product_name}</p>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      {new Date(s.created_at).toLocaleString('id-ID', { timeZone: TZ, day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                      {' '}&middot; {s.qty} unit &middot; {s.created_by_name}
+                    </p>
+                  </div>
+                  <p className="shrink-0 text-sm font-semibold text-slate-900 tabular">{rupiah(Number(s.total))}</p>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </Card>
+      </div>
     </>
   );
 }

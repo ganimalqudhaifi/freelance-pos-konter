@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Loader2, ShieldCheck, ShieldOff, UserCheck, UserX, Users, Info, UserPlus, KeyRound } from 'lucide-react';
 import { setEmployeeEditAction, createStaffAction, resetStaffPasswordAction, setStaffActiveAction } from '@/lib/actions';
 import { Card, Badge } from './ui';
-import Modal, { Field, inputCls, btnPrimary, btnSecondary, Notice } from './Modal';
+import Modal, { Field, inputCls, btnPrimary, btnSecondary, btnDanger, Notice } from './Modal';
 
 type Staff = { id: number; name: string; email: string; role: string; active: boolean };
 
@@ -24,6 +24,7 @@ export default function SettingsClient({ allowEdit, staff, currentUserId }: { al
   const [resetPw, setResetPw] = useState('');
   const [resetConfirm, setResetConfirm] = useState('');
   const [resetMsg, setResetMsg] = useState<string | null>(null);
+  const [activeTarget, setActiveTarget] = useState<Staff | null>(null);
 
   const toggle = () => {
     const next = !enabled;
@@ -88,6 +89,22 @@ export default function SettingsClient({ allowEdit, staff, currentUserId }: { al
     });
   };
 
+  const confirmDeactivate = () => {
+    if (!activeTarget) return;
+    const s = activeTarget;
+    startTransition(async () => {
+      const res = await setStaffActiveAction(s.id, false);
+      setActiveTarget(null);
+      if (res.ok) { setStaffMsg({ ok: true, text: res.message || `Akun ${s.name} dinonaktifkan.` }); router.refresh(); }
+      else setStaffMsg({ ok: false, text: res.error });
+    });
+  };
+
+  const requestToggleActive = (s: Staff) => {
+    if (s.active) { setStaffMsg(null); setActiveTarget(s); }
+    else toggleActive(s);
+  };
+
   return (
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
       <Card title="Izin Edit Transaksi Karyawan" subtitle="Default: nonaktif. Karyawan tetap bisa mengirim Minta koreksi; edit dan hapus hanya owner.">
@@ -109,9 +126,11 @@ export default function SettingsClient({ allowEdit, staff, currentUserId }: { al
             <button
               type="button" role="switch" aria-checked={enabled} aria-label="Izin karyawan mengubah transaksi"
               onClick={toggle} disabled={pending}
-              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full cursor-pointer transition-colors disabled:opacity-60 ${enabled ? 'bg-red-600' : 'bg-slate-300'}`}
+              className="-my-2 inline-flex h-11 w-12 shrink-0 items-center justify-center rounded-lg cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${enabled ? 'translate-x-6' : 'translate-x-1'}`} />
+              <span className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors ${enabled ? 'bg-red-600' : 'bg-slate-300'}`}>
+                <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${enabled ? 'translate-x-6' : 'translate-x-1'}`} />
+              </span>
             </button>
           </div>
           {pending && <p className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> Menyimpan pengaturan...</p>}
@@ -145,26 +164,27 @@ export default function SettingsClient({ allowEdit, staff, currentUserId }: { al
                   <p className="text-xs text-slate-500 truncate font-mono">{s.email}</p>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:shrink-0">
                 <Badge tone={s.role === 'owner' ? 'amber' : 'sky'}>{s.role === 'owner' ? 'Owner' : 'Karyawan'}</Badge>
                 <Badge tone={s.active ? 'green' : 'red'}>{s.active ? 'Aktif' : 'Nonaktif'}</Badge>
                 <button
                   type="button" onClick={() => openReset(s)}
                   aria-label={`Reset password ${s.name}`} title="Reset password"
-                  className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 h-11 px-2.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"
                 >
-                  <KeyRound className="w-4 h-4" aria-hidden />
+                  <KeyRound className="w-4 h-4" aria-hidden /> Reset password
                 </button>
                 {s.id !== currentUserId && (
                   <button
-                    type="button" onClick={() => toggleActive(s)} disabled={pending}
+                    type="button" onClick={() => requestToggleActive(s)} disabled={pending}
                     aria-label={s.active ? `Nonaktifkan ${s.name}` : `Aktifkan ${s.name}`}
                     title={s.active ? 'Nonaktifkan akun' : 'Aktifkan akun'}
-                    className={`w-11 h-11 grid place-items-center rounded-lg cursor-pointer transition-colors disabled:opacity-50 ${
+                    className={`inline-flex items-center gap-1.5 h-11 px-2.5 rounded-lg text-xs font-medium cursor-pointer transition-colors disabled:opacity-50 ${
                       s.active ? 'text-red-600 hover:bg-red-50' : 'text-emerald-700 hover:bg-emerald-50'
                     }`}
                   >
                     {s.active ? <UserX className="w-4 h-4" aria-hidden /> : <UserCheck className="w-4 h-4" aria-hidden />}
+                    {s.active ? 'Nonaktifkan' : 'Aktifkan'}
                   </button>
                 )}
               </div>
@@ -229,6 +249,26 @@ export default function SettingsClient({ allowEdit, staff, currentUserId }: { al
               </button>
             </div>
           </form>
+        )}
+      </Modal>
+
+      <Modal
+        open={!!activeTarget} onClose={() => setActiveTarget(null)}
+        title={activeTarget ? `Nonaktifkan ${activeTarget.name}?` : 'Nonaktifkan akun?'}
+        subtitle={activeTarget ? `${activeTarget.email} - sesi login aktifnya akan dikeluarkan.` : undefined}
+      >
+        {activeTarget && (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-700">
+              Karyawan ini tidak akan bisa masuk sampai akunnya diaktifkan lagi. Tindakan ini tercatat di Riwayat.
+            </p>
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+              <button type="button" onClick={() => setActiveTarget(null)} className={btnSecondary}>Batal</button>
+              <button type="button" onClick={confirmDeactivate} disabled={pending} className={btnDanger}>
+                {pending && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />} Ya, nonaktifkan
+              </button>
+            </div>
+          </div>
         )}
       </Modal>
     </div>

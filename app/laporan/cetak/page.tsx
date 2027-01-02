@@ -43,8 +43,8 @@ export default async function CetakLaporanPage({ searchParams }: { searchParams:
     <div className="min-h-screen bg-slate-100 py-8 px-4 print:bg-white print:p-0">
       <div className="mx-auto max-w-4xl">
         <div className="mb-4 flex justify-end gap-2 print:hidden">
-          <a href={`/laporan?dari=${fromDay}&sampai=${toDay}`} className="h-10 px-4 inline-flex items-center rounded-lg border border-slate-300 bg-white text-sm text-slate-700">Kembali</a>
-          <button type="button" className="h-10 px-4 rounded-lg bg-slate-900 text-white text-sm font-medium cursor-pointer" id="print-btn">Cetak / Simpan PDF</button>
+          <a href={`/laporan?dari=${fromDay}&sampai=${toDay}`} className="h-11 px-4 inline-flex items-center rounded-lg border border-slate-300 bg-white text-sm text-slate-700">Kembali</a>
+          <button type="button" className="h-11 px-4 rounded-lg bg-slate-900 text-white text-sm font-medium cursor-pointer" id="print-btn">Cetak / Simpan PDF</button>
         </div>
 
         <article className="bg-white rounded-xl border border-slate-200 p-8 print:border-0 print:rounded-none print:p-0">
@@ -75,55 +75,63 @@ export default async function CetakLaporanPage({ searchParams }: { searchParams:
             {perProduct.length === 0 ? (
               <p className="text-sm text-slate-500">Tidak ada transaksi pada periode ini.</p>
             ) : (
-              <table className="w-full text-xs border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-300 text-left text-slate-600">
-                    <th className="py-2 pr-2 font-semibold">No</th>
-                    <th className="py-2 pr-2 font-semibold">Barang</th>
-                    <th className="py-2 pr-2 font-semibold text-right">Unit</th>
-                    <th className="py-2 pr-2 font-semibold text-right">Omzet</th>
-                    <th className="py-2 pr-2 font-semibold text-right">Modal</th>
-                    <th className="py-2 font-semibold text-right">Laba Bersih</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {perProduct.map((r, i) => (
-                    <tr key={r.product_name as string} className="border-b border-slate-100">
-                      <td className="py-1.5 pr-2 text-slate-500">{i + 1}</td>
-                      <td className="py-1.5 pr-2 text-slate-900">{r.product_name as string}</td>
-                      <td className="py-1.5 pr-2 text-right tabular">{r.units as string}</td>
-                      <td className="py-1.5 pr-2 text-right tabular">{rupiah(Number(r.revenue))}</td>
-                      <td className="py-1.5 pr-2 text-right tabular text-slate-600">{rupiah(Number(r.cost))}</td>
-                      <td className="py-1.5 text-right tabular font-medium">{rupiah(Number(r.profit))}</td>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[520px] text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-300 text-left text-slate-600">
+                      <th className="py-2 pr-2 font-semibold">No</th>
+                      <th className="py-2 pr-2 font-semibold">Barang</th>
+                      <th className="py-2 pr-2 font-semibold text-right">Unit</th>
+                      <th className="py-2 pr-2 font-semibold text-right">Omzet</th>
+                      <th className="py-2 pr-2 font-semibold text-right">Modal</th>
+                      <th className="py-2 font-semibold text-right">Laba Bersih</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {perProduct.map((r, i) => (
+                      <tr key={r.product_name as string} className="border-b border-slate-100">
+                        <td className="py-1.5 pr-2 text-slate-500">{i + 1}</td>
+                        <td className="py-1.5 pr-2 text-slate-900">{r.product_name as string}</td>
+                        <td className="py-1.5 pr-2 text-right tabular whitespace-nowrap">{r.units as string}</td>
+                        <td className="py-1.5 pr-2 text-right tabular whitespace-nowrap">{rupiah(Number(r.revenue))}</td>
+                        <td className="py-1.5 pr-2 text-right tabular text-slate-600 whitespace-nowrap">{rupiah(Number(r.cost))}</td>
+                        <td className="py-1.5 text-right tabular font-medium whitespace-nowrap">{rupiah(Number(r.profit))}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </section>
 
           <section>
             <h2 className="text-sm font-semibold text-slate-900 mb-2">Per Petugas</h2>
-            <table className="w-full text-xs border-collapse">
-              <thead>
-                <tr className="border-b border-slate-300 text-left text-slate-600">
-                  <th className="py-2 pr-2 font-semibold">Petugas</th>
-                  <th className="py-2 pr-2 font-semibold text-right">Transaksi</th>
-                  <th className="py-2 pr-2 font-semibold text-right">Omzet</th>
-                  <th className="py-2 font-semibold text-right">Laba Bersih</th>
-                </tr>
-              </thead>
-              <tbody>
-                {perStaff.map((r) => (
-                  <tr key={r.name as string} className="border-b border-slate-100">
-                    <td className="py-1.5 pr-2 text-slate-900">{r.name as string}</td>
-                    <td className="py-1.5 pr-2 text-right tabular">{r.count as number}</td>
-                    <td className="py-1.5 pr-2 text-right tabular">{rupiah(Number(r.revenue))}</td>
-                    <td className="py-1.5 text-right tabular font-medium">{rupiah(Number(r.profit))}</td>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[420px] text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-300 text-left text-slate-600">
+                    <th className="py-2 pr-2 font-semibold">Petugas</th>
+                    <th className="py-2 pr-2 font-semibold text-right">Transaksi</th>
+                    <th className="py-2 pr-2 font-semibold text-right">Omzet</th>
+                    <th className="py-2 font-semibold text-right">Laba Bersih</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {perStaff.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-3 text-slate-500">Tidak ada transaksi pada periode ini.</td>
+                    </tr>
+                  ) : perStaff.map((r) => (
+                    <tr key={r.name as string} className="border-b border-slate-100">
+                      <td className="py-1.5 pr-2 text-slate-900">{r.name as string}</td>
+                      <td className="py-1.5 pr-2 text-right tabular whitespace-nowrap">{r.count as number}</td>
+                      <td className="py-1.5 pr-2 text-right tabular whitespace-nowrap">{rupiah(Number(r.revenue))}</td>
+                      <td className="py-1.5 text-right tabular font-medium whitespace-nowrap">{rupiah(Number(r.profit))}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
         </article>
       </div>

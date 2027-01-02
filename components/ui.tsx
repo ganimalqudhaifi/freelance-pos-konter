@@ -16,13 +16,12 @@ export function StatCard({
   label, value, sub, icon, tone = 'default', hint,
 }: {
   label: string; value: string; sub?: string; icon?: ReactNode;
-  tone?: 'default' | 'owner' | 'warn' | 'positive'; hint?: string;
+  tone?: 'default' | 'warn' | 'positive'; hint?: string;
 }) {
   const toneBg = {
     default: 'bg-slate-100 text-slate-700',
-    owner: 'bg-amber-100 text-amber-700',
     warn: 'bg-red-100 text-red-700',
-    positive: 'bg-red-100 text-red-700',
+    positive: 'bg-emerald-100 text-emerald-700',
   }[tone];
   return (
     <div className="rounded-xl bg-white border border-slate-200 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
@@ -30,7 +29,7 @@ export function StatCard({
         <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
         {icon && <span className={`w-9 h-9 rounded-lg grid place-items-center shrink-0 ${toneBg}`}>{icon}</span>}
       </div>
-      <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 tabular">{value}</p>
+      <p className="mt-2 text-xl sm:text-2xl font-semibold tracking-tight text-slate-900 tabular break-words">{value}</p>
       {sub && <p className="mt-1 text-xs text-slate-600">{sub}</p>}
       {hint && <p className="mt-2 text-[11px] text-slate-500">{hint}</p>}
     </div>

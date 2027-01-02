@@ -16,9 +16,19 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
-*:focus-visible {
-  outline: 2px solid #dc2626;
-  outline-offset: 2px;
+html { scrollbar-color: #cbd5e1 #f1f5f9; }
+
+::selection {
+  background: #fecaca;
+  color: #7f1d1d;
+}
+
+/* Layered so form controls can replace the ring with their own border + ring. */
+@layer base {
+  :where(:focus-visible) {
+    outline: 2px solid #dc2626;
+    outline-offset: 2px;
+  }
 }
 
 input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }

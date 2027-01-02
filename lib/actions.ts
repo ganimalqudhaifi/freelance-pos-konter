@@ -9,6 +9,7 @@ import {
   allowEmployeeEditSales, getPulsaSettings, logActivity, rupiah, pendingCorrectionCount, pendingPulsaCorrectionCount, SessionUser,
 } from './db';
 import { parseQty, parseSaldo, parsePercent, parseSaleDate, pulsaSale } from './pos-rules';
+import { safeNextPath } from './safe-next';
 
 const TZ = 'Asia/Jakarta';
 const todayJakarta = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ });
@@ -16,10 +17,11 @@ const todayJakarta = () => new Date().toLocaleDateString('en-CA', { timeZone: TZ
 type Result = { ok: true; message?: string } | { ok: false; error: string };
 
 function fail(e: unknown): Result {
-  const msg = e instanceof Error ? e.message : 'Terjadi kesalahan';
-  if (msg === 'UNAUTHENTICATED') return { ok: false, error: 'Sesi habis, silakan login ulang.' };
+  const msg = e instanceof Error ? e.message : '';
+  if (msg === 'UNAUTHENTICATED') redirect('/login');
   if (msg === 'FORBIDDEN') return { ok: false, error: 'Hanya owner yang bisa melakukan ini.' };
-  return { ok: false, error: msg };
+  console.error(e);
+  return { ok: false, error: 'Terjadi kesalahan pada server. Coba lagi.' };
 }
 
 function refresh() {
@@ -35,7 +37,7 @@ export async function loginAction(_prev: Result | null, formData: FormData): Pro
   const user = await verifyLogin(email, password);
   if (!user) return { ok: false, error: 'Email atau password salah.' };
   await createSession(user.id);
-  redirect('/dashboard');
+  redirect(safeNextPath(String(formData.get('next') || '')));
 }
 
 export async function logoutAction() {
@@ -182,6 +184,33 @@ export async function upsertProductAction(formData: FormData): Promise<Result> {
     }
     refresh();
     return { ok: true, message: 'Barang tersimpan.' };
+  } catch (e) { return fail(e); }
+}
+
+export type ProductSnapshot = {
+  name: string; category: string; cost_price: number; sell_price: number; stock: number; min_stock: number;
+};
+
+export async function restoreProductAction(snapshot: ProductSnapshot): Promise<Result> {
+  try {
+    const u = await requireOwner();
+    const name = String(snapshot.name || '').trim();
+    const category = String(snapshot.category || 'Lainnya').trim() || 'Lainnya';
+    const cost = Math.max(0, Math.round(Number(snapshot.cost_price) || 0));
+    const sell = Math.max(0, Math.round(Number(snapshot.sell_price) || 0));
+    const stock = Math.max(0, Math.round(Number(snapshot.stock) || 0));
+    const minStock = Math.max(0, Math.round(Number(snapshot.min_stock) || 0));
+    if (!name) return { ok: false, error: 'Nama barang tidak valid.' };
+    const rows = await sql`
+      INSERT INTO products (name, category, cost_price, sell_price, stock, min_stock)
+      VALUES (${name}, ${category}, ${cost}, ${sell}, ${stock}, ${minStock})
+      RETURNING id`;
+    await sql`
+      INSERT INTO stock_movements (product_id, product_name, kind, qty, stock_before, stock_after, note, actor_id, actor_name)
+      VALUES (${rows[0].id}, ${name}, 'create', ${stock}, 0, ${stock}, 'Pulihkan barang', ${u.id}, ${u.name})`;
+    await logActivity(u, 'pulihkan_barang', `${name}: modal ${cost}, jual ${sell}, stok ${stock} dipulihkan`);
+    refresh();
+    return { ok: true, message: `Barang ${name} dipulihkan.` };
   } catch (e) { return fail(e); }
 }
 
@@ -374,6 +403,73 @@ export async function deleteSaleAction(id: number): Promise<Result> {
     await logActivity(u, 'hapus_transaksi', `#${id} ${sale.product_name} x${sale.qty} @ ${sale.unit_price} = ${sale.total} dihapus`);
     refresh();
     return { ok: true, message: `Transaksi #${id} dihapus${sale.product_id ? ', stok dikembalikan.' : '.'}` };
+  } catch (e) { return fail(e); }
+}
+
+export type SaleSnapshot = {
+  product_id: number | null; product_name: string; qty: number; unit_cost: number;
+  unit_price: number; total: number; note: string; created_by_name: string; created_at: string; is_pulsa: boolean;
+};
+
+export async function restoreSaleAction(snapshot: SaleSnapshot): Promise<Result> {
+  try {
+    const u = await requireOwner();
+    const name = String(snapshot.product_name || '').trim();
+    const qty = Math.max(1, Math.round(Number(snapshot.qty) || 0));
+    const cost = Math.max(0, Math.round(Number(snapshot.unit_cost) || 0));
+    const price = Math.max(0, Math.round(Number(snapshot.unit_price) || 0));
+    const total = Math.max(0, Math.round(Number(snapshot.total) || price * qty));
+    const note = String(snapshot.note || '').trim();
+    const creator = String(snapshot.created_by_name || '').trim() || u.name;
+    const when = new Date(snapshot.created_at);
+    if (!name || !qty || !price || Number.isNaN(when.getTime())) return { ok: false, error: 'Data transaksi tidak valid.' };
+    const iso = when.toISOString();
+    if (snapshot.is_pulsa) {
+      const rows = await sql`
+        WITH upd AS (
+          UPDATE pulsa_settings SET saldo = saldo - ${price}::bigint, updated_at = now()
+          WHERE id = 1 AND saldo >= ${price}::bigint
+          RETURNING id
+        ), ins AS (
+          INSERT INTO sales (product_id, product_name, qty, unit_cost, unit_price, total, note, created_by, created_by_name, is_pulsa, created_at)
+          SELECT NULL, 'Pulsa / Kuota', ${qty}, ${cost}, ${price}, ${total}, ${note}, ${u.id}, ${creator}, TRUE, ${iso}::timestamptz
+          FROM upd
+          RETURNING id
+        )
+        SELECT ins.id FROM ins`;
+      if (!rows[0]) return { ok: false, error: 'Saldo pulsa tidak cukup untuk memulihkan transaksi ini.' };
+      await logActivity(u, 'pulihkan_transaksi', `#${rows[0].id} Pulsa / Kuota ${rupiah(price)} dipulihkan`);
+      refresh();
+      return { ok: true, message: `Transaksi #${rows[0].id} dipulihkan.` };
+    }
+    const productId = snapshot.product_id ? Number(snapshot.product_id) : null;
+    if (productId) {
+      const rows = await sql`
+        WITH upd AS (
+          UPDATE products SET stock = stock - ${qty}, updated_at = now()
+          WHERE id = ${productId} AND stock >= ${qty}
+          RETURNING id, name, stock AS stock_after
+        ), ins AS (
+          INSERT INTO sales (product_id, product_name, qty, unit_cost, unit_price, total, note, created_by, created_by_name, created_at)
+          SELECT upd.id, ${name}, ${qty}, ${cost}, ${price}, ${total}, ${note}, ${u.id}, ${creator}, ${iso}::timestamptz FROM upd
+          RETURNING id
+        ), mv AS (
+          INSERT INTO stock_movements (product_id, product_name, kind, qty, stock_before, stock_after, note, actor_id, actor_name)
+          SELECT upd.id, upd.name, 'sale_restore', ${-qty}, upd.stock_after + ${qty}, upd.stock_after, 'Pulihkan transaksi #' || ins.id, ${u.id}, ${u.name} FROM upd, ins
+        )
+        SELECT ins.id FROM ins`;
+      if (!rows[0]) return { ok: false, error: 'Stok barang tidak cukup atau barang sudah dihapus, transaksi tidak bisa dipulihkan.' };
+      await logActivity(u, 'pulihkan_transaksi', `#${rows[0].id} ${name} x${qty} @ ${price} = ${total} dipulihkan`);
+      refresh();
+      return { ok: true, message: `Transaksi #${rows[0].id} dipulihkan.` };
+    }
+    const rows = await sql`
+      INSERT INTO sales (product_id, product_name, qty, unit_cost, unit_price, total, note, created_by, created_by_name, created_at)
+      VALUES (NULL, ${name}, ${qty}, ${cost}, ${price}, ${total}, ${note}, ${u.id}, ${creator}, ${iso}::timestamptz)
+      RETURNING id`;
+    await logActivity(u, 'pulihkan_transaksi', `#${rows[0].id} ${name} x${qty} @ ${price} = ${total} dipulihkan`);
+    refresh();
+    return { ok: true, message: `Transaksi #${rows[0].id} dipulihkan.` };
   } catch (e) { return fail(e); }
 }
 

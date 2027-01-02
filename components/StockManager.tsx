@@ -1,10 +1,10 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, PackagePlus, Pencil, Loader2, AlertTriangle, Lock, Trash2, ArrowUpDown, ArrowUp, ArrowDown, Flag, Check, X } from 'lucide-react';
+import { Search, PackagePlus, Pencil, Loader2, AlertTriangle, Lock, Trash2, ArrowUpDown, ArrowUp, ArrowDown, Flag, Check, X, RotateCcw } from 'lucide-react';
 import {
-  upsertProductAction, deleteProductAction, setPulsaSettingsAction,
+  upsertProductAction, deleteProductAction, restoreProductAction, setPulsaSettingsAction,
   requestPulsaCorrectionAction, approvePulsaCorrectionAction, rejectPulsaCorrectionAction,
 } from '@/lib/actions';
 import {
@@ -26,6 +26,7 @@ export type PulsaRequest = { saldo: number | null; labaPercent: number | null; n
 
 const rupiah = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 const fmtPercent = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`;
+const PAGE_STEP = 24;
 
 function SortTh<K extends string>({
   label, sortKey, sort, onSort, right, className,
@@ -61,6 +62,16 @@ export default function StockManager({
   const [category, setCategory] = useState('Semua');
   const [status, setStatus] = useState<StockStatus>('Semua');
   const [sort, setSort] = useState<SortState<ProductSortKey>>({ key: null, dir: 'asc' });
+  const [visibleCount, setVisibleCount] = useState(PAGE_STEP);
+  const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
+  const [undoProduct, setUndoProduct] = useState<Product | null>(null);
+
+  useEffect(() => { setVisibleCount(PAGE_STEP); }, [query, category, status]);
+  useEffect(() => {
+    if (!undoProduct) return;
+    const t = window.setTimeout(() => setUndoProduct(null), 60000);
+    return () => window.clearTimeout(t);
+  }, [undoProduct]);
 
   const [pulsaOpen, setPulsaOpen] = useState(false);
   const [pulsaSaldo, setPulsaSaldo] = useState('');
@@ -103,6 +114,11 @@ export default function StockManager({
     () => sortProducts(filterProducts(products, { query, category, status }), sort),
     [products, query, category, status, sort],
   );
+  const shown = filtered.slice(0, visibleCount);
+  const qLower = query.trim().toLowerCase();
+  const pulsaMatchesFilter = status === 'Semua'
+    && (category === 'Semua' || category === 'Pulsa')
+    && (!qLower || 'pulsa / kuota'.includes(qLower) || 'pulsa'.includes(qLower) || 'kuota'.includes(qLower));
 
   const pickStatus = (key: StockStatus) => {
     setStatus((cur) => nextStatus(cur, key));
@@ -129,7 +145,7 @@ export default function StockManager({
     if (pulsa) fd.set('version', pulsa.updatedAt);
     startTransition(async () => {
       const res = await setPulsaSettingsAction(fd);
-      if (res.ok) { setPulsaOpen(false); router.refresh(); }
+      if (res.ok) { setPulsaOpen(false); setFlash({ ok: true, text: res.message || 'Pengaturan pulsa tersimpan.' }); router.refresh(); }
       else { setPulsaMsg(res.error); if (res.error.includes('sudah berubah')) router.refresh(); }
     });
   };
@@ -153,7 +169,7 @@ export default function StockManager({
     fd.set('reason', reqReason);
     startTransition(async () => {
       const res = await requestPulsaCorrectionAction(fd);
-      if (res.ok) { setPulsaReqOpen(false); router.refresh(); }
+      if (res.ok) { setPulsaReqOpen(false); setFlash({ ok: true, text: res.message || 'Permintaan koreksi pulsa dikirim.' }); router.refresh(); }
       else setReqMsg(res.error);
     });
   };
@@ -162,7 +178,7 @@ export default function StockManager({
     setPulsaCorrMsg(null);
     startTransition(async () => {
       const res = await approvePulsaCorrectionAction();
-      if (res.ok) router.refresh();
+      if (res.ok) { setFlash({ ok: true, text: res.message || 'Koreksi pulsa disetujui.' }); router.refresh(); }
       else setPulsaCorrMsg(res.error);
     });
   };
@@ -171,7 +187,7 @@ export default function StockManager({
     setPulsaCorrMsg(null);
     startTransition(async () => {
       const res = await rejectPulsaCorrectionAction();
-      if (res.ok) router.refresh();
+      if (res.ok) { setFlash({ ok: true, text: res.message || 'Permintaan koreksi pulsa ditolak.' }); router.refresh(); }
       else setPulsaCorrMsg(res.error);
     });
   };
@@ -204,24 +220,42 @@ export default function StockManager({
     fd.set('stock', form.stock); fd.set('min_stock', form.min_stock);
     startTransition(async () => {
       const res = await upsertProductAction(fd);
-      if (res.ok) { setEditProduct(null); router.refresh(); }
+      if (res.ok) { setEditProduct(null); setFlash({ ok: true, text: res.message || 'Barang tersimpan.' }); router.refresh(); }
       else setEditMsg({ ok: false, text: res.error });
     });
   };
 
   const confirmDelete = () => {
     if (!deleteTarget) return;
+    const snapshot = deleteTarget;
+    setDeleteMsg(null);
     startTransition(async () => {
-      const res = await deleteProductAction(deleteTarget.id);
-      if (res.ok) { setDeleteTarget(null); router.refresh(); }
-      else setDeleteMsg(res.error);
+      const res = await deleteProductAction(snapshot.id);
+      if (res.ok) {
+        setDeleteTarget(null);
+        setUndoProduct(isOwner ? snapshot : null);
+        setFlash({ ok: true, text: res.message || `Barang ${snapshot.name} dihapus.` });
+        router.refresh();
+      } else setDeleteMsg(res.error);
+    });
+  };
+
+  const undoDeleteProduct = () => {
+    if (!undoProduct) return;
+    const p = undoProduct;
+    startTransition(async () => {
+      const res = await restoreProductAction({
+        name: p.name, category: p.category, cost_price: Number(p.cost_price),
+        sell_price: Number(p.sell_price), stock: Number(p.stock), min_stock: Number(p.min_stock),
+      });
+      if (res.ok) { setUndoProduct(null); setFlash({ ok: true, text: res.message || 'Barang dipulihkan.' }); router.refresh(); }
+      else setFlash({ ok: false, text: res.error });
     });
   };
 
   return (
     <>
       <Card>
-        {pulsaCorrMsg && <div className="m-3 sm:m-5"><Notice kind="error">{pulsaCorrMsg}</Notice></div>}
         <div className="grid grid-cols-4 gap-2 p-3 sm:p-5 sm:gap-3 border-b border-slate-200">
           {cards.map((c) => {
             const on = status === c.key;
@@ -239,7 +273,7 @@ export default function StockManager({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 px-4 sm:px-5 py-4 border-b border-slate-200">
+        <div className="sticky top-14 lg:top-0 z-10 flex flex-wrap items-center gap-3 px-4 sm:px-5 py-4 border-b border-slate-200 bg-white">
           <div className="relative flex-1 min-w-[220px]">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden />
             <input
@@ -285,25 +319,45 @@ export default function StockManager({
           </button>
         </div>
 
+        {flash && (
+          <div className="px-4 sm:px-5 py-3 border-b border-slate-100 flex flex-wrap items-center gap-2">
+            <div className="flex-1 min-w-[220px]"><Notice kind={flash.ok ? 'ok' : 'error'}>{flash.text}</Notice></div>
+            {undoProduct && isOwner && (
+              <button
+                type="button" onClick={undoDeleteProduct} disabled={pending}
+                className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-800 hover:bg-slate-50 cursor-pointer transition-colors disabled:opacity-50"
+              >
+                {pending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <RotateCcw className="w-4 h-4" aria-hidden />} Urungkan hapus
+              </button>
+            )}
+          </div>
+        )}
+        {!pulsaMatchesFilter && (
+          <p className="px-4 sm:px-5 py-2 text-xs text-slate-600 bg-slate-50 border-b border-slate-100">
+            Baris Pulsa / Kuota disembunyikan karena filter aktif.
+          </p>
+        )}
+
         <div className="hidden xl:block overflow-x-auto">
-          <table className="w-full text-sm min-w-[780px]">
+          <table className="w-full text-sm min-w-[900px]">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-slate-500 border-b border-slate-200 bg-slate-50/70">
                 <SortTh label="Barang" sortKey="name" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} className="pl-3 pr-2 sm:pl-4" />
                 <SortTh label="Kategori" sortKey="category" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} />
                 {isOwner && <SortTh label="Harga modal" sortKey="cost_price" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} right />}
                 <SortTh label="Harga jual" sortKey="sell_price" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} right />
-                {isOwner && <SortTh label="Laba" sortKey="margin" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} right />}
+                {isOwner && <SortTh label="Laba %" sortKey="margin" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} right />}
                 <SortTh label="Stok" sortKey="stock" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} right />
                 <SortTh label="Status" sortKey="status" sort={sort} onSort={(k) => setSort((s) => nextSort(s, k))} />
                 <th scope="col" className="pl-2 pr-4 sm:pr-5 py-3 font-medium text-right">Aksi</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              <tr className="bg-red-50/50">
+              {pulsaMatchesFilter && (
+              <tr className="bg-sky-50/50">
                 <td className="pl-4 pr-2 sm:pl-5 py-3">
                   <p className="text-slate-900 font-medium">Pulsa / Kuota</p>
-                  <p className="text-xs text-slate-500 mt-0.5">{isOwner ? 'Saldo & laba dipakai di Kasir' : 'Saldo & laba hanya terlihat owner'}</p>
+                  <p className="text-xs text-slate-600 mt-0.5">{isOwner ? 'Saldo & laba dipakai di Kasir' : 'Saldo & laba hanya terlihat owner'}</p>
                   {isOwner && pulsaRequest && (
                     <div className="mt-1.5 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-2 text-xs text-amber-800">
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -318,7 +372,7 @@ export default function StockManager({
                           <button
                             type="button" onClick={approvePulsa} disabled={pending}
                             aria-label="Setujui koreksi pulsa"
-                            className="inline-flex items-center gap-1 h-8 px-2 rounded-md bg-white border border-amber-200 text-xs font-medium text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors disabled:opacity-50"
+                            className="inline-flex items-center gap-1 h-11 px-3 rounded-md bg-white border border-amber-200 text-xs font-medium text-emerald-700 hover:bg-emerald-50 cursor-pointer transition-colors disabled:opacity-50"
                           >
                             <Check className="w-3.5 h-3.5" aria-hidden /> Setujui
                           </button>
@@ -326,11 +380,12 @@ export default function StockManager({
                         <button
                           type="button" onClick={rejectPulsa} disabled={pending}
                           aria-label="Tolak koreksi pulsa"
-                          className="inline-flex items-center gap-1 h-8 px-2 rounded-md bg-white border border-amber-200 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer transition-colors disabled:opacity-50"
+                          className="inline-flex items-center gap-1 h-11 px-3 rounded-md bg-white border border-amber-200 text-xs font-medium text-red-700 hover:bg-red-50 cursor-pointer transition-colors disabled:opacity-50"
                         >
                           <X className="w-3.5 h-3.5" aria-hidden /> Tolak
                         </button>
                       </div>
+                      {pulsaCorrMsg && <p role="alert" className="mt-1.5 text-xs font-medium text-red-700">{pulsaCorrMsg}</p>}
                     </div>
                   )}
                 </td>
@@ -338,46 +393,46 @@ export default function StockManager({
                 {isOwner && (
                   <td className="px-2 py-3 text-right tabular whitespace-nowrap">
                     <span className="block font-medium text-slate-900">{pulsa ? rupiah(pulsa.saldo) : '-'}</span>
-                    <span className="block text-xs text-slate-500">saldo</span>
+                    <span className="block text-xs text-slate-600">saldo</span>
                   </td>
                 )}
-                <td className="px-2 py-3 text-right tabular text-slate-500 whitespace-nowrap">-</td>
+                <td className="px-2 py-3 text-right tabular text-slate-600 whitespace-nowrap">-</td>
                 {isOwner && <td className="px-2 py-3 text-right tabular font-medium text-slate-900 whitespace-nowrap">{pulsa ? fmtPercent(pulsa.labaPercent) : '-'}</td>}
-                <td className="px-2 py-3 text-right tabular text-slate-500">-</td>
+                <td className="px-2 py-3 text-right tabular text-slate-600">-</td>
                 <td className="px-2 py-3"><Badge tone="sky">Pulsa</Badge></td>
                 <td className="pl-2 pr-4 sm:pr-5 py-3">
                   <div className="flex items-center justify-end">
                     {isOwner ? (
                       pulsa ? (
-                        <button type="button" onClick={openPulsa} title="Atur saldo & laba pulsa" aria-label="Atur saldo dan laba pulsa" className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-red-100 cursor-pointer transition-colors"><Pencil className="w-4 h-4" aria-hidden /></button>
+                        <button type="button" onClick={openPulsa} title="Atur saldo & laba pulsa" aria-label="Atur saldo dan laba pulsa" className="inline-flex items-center gap-1.5 h-11 px-2.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-red-100 cursor-pointer transition-colors"><Pencil className="w-4 h-4" aria-hidden /> Atur</button>
                       ) : <span className="text-xs text-slate-600">-</span>
                     ) : pulsaPending ? (
                       <span title="Menunggu persetujuan owner" className="inline-flex items-center gap-1.5 h-11 px-2 text-xs font-medium text-amber-700 whitespace-nowrap"><Flag className="w-4 h-4" aria-hidden /> Menunggu</span>
                     ) : (
                       <button
                         type="button" onClick={openPulsaReq} title="Minta koreksi pulsa" aria-label="Minta koreksi pulsa / kuota"
-                        className="w-11 h-11 grid place-items-center rounded-lg text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
+                        className="inline-flex items-center gap-1.5 h-11 px-2.5 rounded-lg text-xs font-medium text-amber-700 hover:bg-amber-50 cursor-pointer transition-colors"
                       >
-                        <Flag className="w-4 h-4" aria-hidden />
+                        <Flag className="w-4 h-4" aria-hidden /> Minta koreksi
                       </button>
                     )}
                   </div>
                 </td>
               </tr>
+              )}
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={isOwner ? 8 : 6}>
                     <EmptyState icon={<AlertTriangle className="w-6 h-6" aria-hidden />} title="Tidak ada barang" text="Coba ubah kata kunci atau filter." />
                   </td>
                 </tr>
-              ) : filtered.map((p) => {
+              ) : shown.map((p) => {
                 const label = stockStatusLabel(p);
                 const low = label === 'Menipis' || label === 'Habis';
                 return (
                   <tr key={p.id} className="hover:bg-slate-50 transition-colors">
                     <td className="pl-4 pr-2 sm:pl-5 py-3">
                       <p className="text-slate-900 font-medium">{p.name}</p>
-                      {isOwner && <p className="text-xs text-slate-500 mt-0.5">Modal {rupiah(p.cost_price)} - margin {rupiah(p.sell_price - p.cost_price)}</p>}
                     </td>
                     <td className="px-2 py-3 text-slate-600">{p.category}</td>
                     {isOwner && <td className="px-2 py-3 text-right tabular text-slate-700 whitespace-nowrap">{rupiah(p.cost_price)}</td>}
@@ -394,8 +449,8 @@ export default function StockManager({
                     </td>
                     <td className="pl-2 pr-4 sm:pr-5 py-3">
                       <div className="flex items-center justify-end gap-1">
-                        <button type="button" onClick={() => openEdit(p)} title="Edit barang" aria-label={`Edit ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><Pencil className="w-4 h-4" aria-hidden /></button>
-                        <button type="button" onClick={() => { setDeleteTarget(p); setDeleteMsg(null); }} title="Hapus barang" aria-label={`Hapus ${p.name}`} className="w-11 h-11 grid place-items-center rounded-lg text-red-600 hover:bg-red-50 cursor-pointer transition-colors"><Trash2 className="w-4 h-4" aria-hidden /></button>
+                        <button type="button" onClick={() => openEdit(p)} title="Edit barang" aria-label={`Edit ${p.name}`} className="inline-flex items-center gap-1.5 h-11 px-2.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><Pencil className="w-4 h-4" aria-hidden /> Edit</button>
+                        <button type="button" onClick={() => { setDeleteTarget(p); setDeleteMsg(null); }} title="Hapus barang" aria-label={`Hapus ${p.name}`} className="inline-flex items-center gap-1.5 h-11 px-2.5 rounded-lg text-xs font-medium text-red-600 hover:bg-red-50 cursor-pointer transition-colors"><Trash2 className="w-4 h-4" aria-hidden /> Hapus</button>
                       </div>
                     </td>
                   </tr>
@@ -404,21 +459,32 @@ export default function StockManager({
             </tbody>
           </table>
         </div>
+        <div className="hidden xl:flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3 border-t border-slate-100">
+          <p className="text-xs text-slate-600">Menampilkan {shown.length} dari {filtered.length} barang</p>
+          {shown.length < filtered.length && (
+            <button type="button" onClick={() => setVisibleCount((n) => n + PAGE_STEP)} className={btnSecondary}>
+              Tampilkan {Math.min(PAGE_STEP, filtered.length - shown.length)} lagi
+            </button>
+          )}
+        </div>
 
         {!isOwner && (
           <p className="flex items-start gap-2 px-4 sm:px-5 py-3 border-t border-slate-200 text-xs text-slate-600">
             <Lock className="w-4 h-4 shrink-0 mt-0.5 text-slate-400" aria-hidden />
-            Harga modal dan pengaturan pulsa / kuota hanya bisa diubah owner. Untuk pulsa / kuota, ajukan <b className="font-medium">Minta koreksi</b> agar owner cukup menyetujuinya.
+            <span>
+              Harga modal dan pengaturan pulsa / kuota hanya bisa diubah owner. Untuk pulsa / kuota, ajukan <b className="font-medium">Minta koreksi</b> agar owner cukup menyetujuinya.
+            </span>
           </p>
         )}
       </Card>
 
       <ul className="xl:hidden mt-3 grid gap-2 md:grid-cols-2">
-        <li className="rounded-xl bg-red-50/60 border border-red-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] px-4 py-3">
+        {pulsaMatchesFilter && (
+        <li className="rounded-xl bg-sky-50/60 border border-sky-200 shadow-[0_1px_2px_rgba(15,23,42,0.04)] px-4 py-3">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="text-sm font-medium text-slate-900 break-words">Pulsa / Kuota</p>
-              <p className="text-xs text-slate-500 mt-0.5 break-words">{isOwner ? 'Saldo & laba dipakai di Kasir' : 'Saldo & laba hanya terlihat owner'}</p>
+              <p className="text-xs text-slate-600 mt-0.5 break-words">{isOwner ? 'Saldo & laba dipakai di Kasir' : 'Saldo & laba hanya terlihat owner'}</p>
             </div>
             <span className="shrink-0"><Badge tone="sky">Pulsa</Badge></span>
           </div>
@@ -426,11 +492,11 @@ export default function StockManager({
             <>
               <dl className="mt-2.5 grid grid-cols-2 gap-x-4">
                 <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Saldo</dt>
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-600">Saldo</dt>
                   <dd className="text-sm font-medium text-slate-900 tabular break-words">{rupiah(pulsa.saldo)}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">Laba</dt>
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-600">Laba %</dt>
                   <dd className="text-sm font-medium text-slate-900 tabular break-words">{fmtPercent(pulsa.labaPercent)}</dd>
                 </div>
               </dl>
@@ -458,9 +524,10 @@ export default function StockManager({
                       <X className="w-4 h-4" aria-hidden /> Tolak
                     </button>
                   </div>
+                  {pulsaCorrMsg && <p role="alert" className="mt-1.5 text-xs font-medium text-red-700">{pulsaCorrMsg}</p>}
                 </div>
               )}
-              <div className="mt-2.5 pt-2 border-t border-red-200/70">
+              <div className="mt-2.5 pt-2 border-t border-sky-200/70">
                 <button
                   type="button" onClick={openPulsa}
                   className="inline-flex items-center gap-1.5 h-11 px-3 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors"
@@ -471,7 +538,7 @@ export default function StockManager({
             </>
           )}
           {!isOwner && (
-            <div className="mt-2.5 pt-2 border-t border-red-200/70">
+            <div className="mt-2.5 pt-2 border-t border-sky-200/70">
               {pulsaPending ? (
                 <span title="Menunggu persetujuan owner" className="inline-flex items-center gap-1.5 h-11 text-xs font-medium text-amber-700">
                   <Flag className="w-4 h-4" aria-hidden /> Menunggu koreksi owner
@@ -487,11 +554,12 @@ export default function StockManager({
             </div>
           )}
         </li>
+        )}
         {filtered.length === 0 ? (
           <li className="rounded-xl bg-white border border-slate-200 md:col-span-2">
             <EmptyState icon={<AlertTriangle className="w-6 h-6" aria-hidden />} title="Tidak ada barang" text="Coba ubah kata kunci atau filter." />
           </li>
-        ) : filtered.map((p) => {
+        ) : shown.map((p) => {
           const label = stockStatusLabel(p);
           const low = label === 'Menipis' || label === 'Habis';
           return (
@@ -520,19 +588,27 @@ export default function StockManager({
               </dl>
               {isOwner && (
                 <p className="mt-1.5 text-xs text-slate-500">
-                  Modal <span className="text-slate-700 tabular">{rupiah(p.cost_price)}</span> &middot; margin <span className="text-slate-700 tabular">{rupiah(p.sell_price - p.cost_price)}</span>
+                  Modal <span className="text-slate-700 tabular">{rupiah(p.cost_price)}</span> &middot; Laba / unit <span className="text-slate-700 tabular">{rupiah(p.sell_price - p.cost_price)}</span>
                 </p>
               )}
               <div className="mt-2.5 pt-2 border-t border-slate-100">
-                <div className="grid grid-cols-2 max-w-[110px]">
-                  <button type="button" onClick={() => openEdit(p)} title="Edit barang" aria-label={`Edit ${p.name}`} className="h-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><Pencil className="w-[18px] h-[18px]" aria-hidden /></button>
-                  <button type="button" onClick={() => { setDeleteTarget(p); setDeleteMsg(null); }} title="Hapus barang" aria-label={`Hapus ${p.name}`} className="h-11 grid place-items-center rounded-lg text-red-600 hover:bg-red-50 cursor-pointer transition-colors"><Trash2 className="w-[18px] h-[18px]" aria-hidden /></button>
+                <div className="flex items-center gap-1">
+                  <button type="button" onClick={() => openEdit(p)} title="Edit barang" aria-label={`Edit ${p.name}`} className="inline-flex items-center gap-1.5 h-11 px-2.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 cursor-pointer transition-colors"><Pencil className="w-4 h-4" aria-hidden /> Edit</button>
+                  <button type="button" onClick={() => { setDeleteTarget(p); setDeleteMsg(null); }} title="Hapus barang" aria-label={`Hapus ${p.name}`} className="inline-flex items-center gap-1.5 h-11 px-2.5 rounded-lg text-xs font-medium text-red-600 hover:bg-red-50 cursor-pointer transition-colors"><Trash2 className="w-4 h-4" aria-hidden /> Hapus</button>
                 </div>
               </div>
             </li>
           );
         })}
       </ul>
+      <div className="xl:hidden mt-3 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-slate-600">Menampilkan {shown.length} dari {filtered.length} barang</p>
+        {shown.length < filtered.length && (
+          <button type="button" onClick={() => setVisibleCount((n) => n + PAGE_STEP)} className={btnSecondary}>
+            Tampilkan {Math.min(PAGE_STEP, filtered.length - shown.length)} lagi
+          </button>
+        )}
+      </div>
 
       {/* owner pulsa settings modal */}
       <Modal
